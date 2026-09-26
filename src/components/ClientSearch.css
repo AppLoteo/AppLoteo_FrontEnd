@@ -1,0 +1,387 @@
+/* =========================================
+   CONTENEDOR PRINCIPAL
+   ========================================= */
+
+.clientsearch-element-0 {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 1.5rem;
+  background-color: #fff;
+  padding: 1.25rem;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+}
+
+/* =========================================
+   ENCABEZADO
+   ========================================= */
+
+.clientsearch-element-1 {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.clientsearch-element-2 {
+  margin: 0;
+  color: var(--brand);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+}
+
+.clientsearch-element-3 {
+  margin: 0.25rem 0 0;
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+}
+
+.clientsearch-element-4 {
+  margin: 0.25rem 0 0;
+  color: var(--muted-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* =========================================
+   SELECTOR DNI / LOTE
+   ========================================= */
+
+.clientsearch-element-5 {
+  display: flex;
+  align-self: flex-start;
+  box-sizing: border-box;
+  border-radius: 1.25rem;
+  background-color: var(--cream);
+  padding: 0.25rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.search-mode-button {
+  border: 0;
+  border-radius: 1.25rem;
+  padding: 0.5rem 0.75rem;
+  background: transparent;
+  font-family: inherit;
+  font-size: inherit;
+  font-weight: inherit;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.search-mode-active {
+  background-color: #fff;
+  border-radius: 1.25rem;
+  color: var(--brand);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%);
+}
+
+.search-mode-inactive {
+  color: var(--muted-text);
+}
+
+/* =========================================
+   BUSCADOR
+   ========================================= */
+
+.clientsearch-element-6 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+
+.clientsearch-element-7 {
+  position: relative;
+  width: 100%;
+  flex: 1;
+}
+
+.clientsearch-element-8 {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted-text);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.clientsearch-element-9 {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.75rem;
+  padding: 0 0.75rem 0 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background-color: #fff;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: none;
+}
+
+.clientsearch-element-9:focus {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--brand) 15%, transparent);
+}
+
+.clientsearch-element-10 {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* =========================================
+   RESULTADOS
+   ========================================= */
+
+.clientsearch-element-11 {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.clientsearch-element-12 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  gap: 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background-color: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: all 150ms ease;
+}
+
+.clientsearch-element-12:hover {
+  border-color: color-mix(in srgb, var(--brand) 50%, transparent);
+  background-color: var(--soft);
+}
+
+.clientsearch-result-info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.clientsearch-element-13 {
+  display: block;
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.clientsearch-element-14 {
+  display: block;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.clientsearch-element-15 {
+  flex-shrink: 0;
+  color: var(--brand);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.clientsearch-element-16 {
+  box-sizing: border-box;
+  margin: 0;
+  border-radius: 1.25rem;
+  background-color: var(--cream);
+  padding: 0.75rem;
+  color: var(--muted-text);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+/* =========================================
+   CLIENTE SELECCIONADO
+   ========================================= */
+
+.clientsearch-element-17 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 1rem;
+  padding: 1rem;
+  border: 1px solid color-mix(in srgb, var(--brand) 25%, transparent);
+  border-radius: 1.25rem;
+  background-color: var(--soft);
+}
+
+.clientsearch-element-18 {
+  margin: 0;
+  color: var(--brand);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.clientsearch-element-19 {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.clientsearch-element-20 {
+  display: block;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* =========================================
+   DESKTOP / TABLET
+   ========================================= */
+
+@media (min-width: 640px) {
+  .clientsearch-element-0 {
+    padding: 1.5rem;
+  }
+
+  /* Encabezado horizontal */
+  .clientsearch-element-1 {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .clientsearch-element-5 {
+    flex-shrink: 0;
+  }
+
+  /* Buscador horizontal */
+  .clientsearch-element-6 {
+    flex-direction: row;
+  }
+
+  .clientsearch-element-6 > button {
+    flex-shrink: 0;
+  }
+
+  /* Cliente seleccionado horizontal */
+  .clientsearch-element-17 {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+/* =========================================
+   CELULAR
+   ========================================= */
+
+@media (max-width: 639px) {
+  .clientsearch-element-0 {
+    padding: 1rem;
+    border-radius: 1.25rem;
+  }
+
+  .clientsearch-element-1 {
+    width: 100%;
+  }
+
+  .clientsearch-element-3 {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+
+  .clientsearch-element-4 {
+    max-width: 100%;
+  }
+
+  /*
+   * El selector ocupa solamente
+   * el ancho necesario.
+   */
+  .clientsearch-element-5 {
+    width: fit-content;
+  }
+
+  /*
+   * Input y botón uno debajo del otro.
+   */
+  .clientsearch-element-6 {
+    width: 100%;
+  }
+
+  .clientsearch-element-6 > button {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /*
+   * Los resultados se adaptan al
+   * ancho de la pantalla.
+   */
+  .clientsearch-element-12 {
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+
+  .clientsearch-element-15 {
+    white-space: nowrap;
+  }
+
+  /*
+   * Cliente seleccionado en columna.
+   */
+  .clientsearch-element-17 {
+    align-items: flex-start;
+  }
+
+  .clientsearch-element-17 > div {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .clientsearch-element-17 > .status {
+    align-self: flex-start;
+  }
+}
+
+/* =========================================
+   CELULARES PEQUEÑOS
+   ========================================= */
+
+@media (max-width: 380px) {
+  .clientsearch-element-0 {
+    padding: 0.875rem;
+  }
+
+  .clientsearch-element-12 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .clientsearch-element-15 {
+    align-self: flex-end;
+  }
+
+  .clientsearch-element-17 {
+    padding: 0.875rem;
+  }
+}

@@ -1,0 +1,340 @@
+/* =========================================
+   CONTENEDOR DE CONFIRMACIÓN
+   ========================================= */
+
+.sales-container {
+  width: 100%;
+  max-width: 48rem;
+  box-sizing: border-box;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background-color: #fff;
+  padding: 1.75rem;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+}
+
+
+/* =========================================
+   CONFIRMACIÓN DE VENTA
+   ========================================= */
+
+.sales-element-1 {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 2.5rem;
+  padding-bottom: 2.5rem;
+  text-align: center;
+}
+
+.sales-element-2 {
+  display: flex;
+  width: 4rem;
+  height: 4rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background-color: var(--soft);
+  color: var(--brand);
+}
+
+.sales-element-3 {
+  width: 2rem;
+  height: 2rem;
+}
+
+.sales-element-4 {
+  margin-top: 1.25rem;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sales-element-5 {
+  width: 100%;
+  max-width: 24rem;
+  margin-top: 0.5rem;
+  color: var(--muted-text);
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+}
+
+.sales-element-6 {
+  margin-top: 1.5rem;
+}
+
+
+/* =========================================
+   CONTENEDOR GENERAL
+   ========================================= */
+
+.sales-element-7 {
+  display: grid;
+  gap: 1.5rem;
+  width: 100%;
+  min-width: 0;
+}
+
+
+/* =========================================
+   FORMULARIO
+   ========================================= */
+
+.sales-element-8 {
+  width: 100%;
+  max-width: 64rem;
+  box-sizing: border-box;
+  margin: 0 auto;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background-color: #fff;
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+}
+
+
+/* =========================================
+   SECCIONES
+   ========================================= */
+
+.sales-section {
+  width: 100%;
+  padding: 0 0 2rem;
+  margin-bottom: 2rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.sales-section:last-of-type {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+
+/* =========================================
+   ENCABEZADO DE SECCIÓN
+   ========================================= */
+
+.sales-section-header {
+  margin-bottom: 1.25rem;
+}
+
+.sales-section-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.05rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.sales-section-description {
+  margin: 0.3rem 0 0;
+  color: var(--muted-text);
+  font-size: 0.8125rem;
+  line-height: 1.35rem;
+}
+
+.sales-section-optional {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  background-color: var(--soft);
+  color: var(--muted-text);
+  font-size: 0.7rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+
+/* =========================================
+   GRID DE CAMPOS
+   ========================================= */
+
+.sales-section-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  width: 100%;
+}
+
+
+/* =========================================
+   BLOQUE DE GARANTE
+   ========================================= */
+
+.guarantor-block {
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.guarantor-block:first-of-type {
+  padding-top: 0;
+  border-top: none;
+}
+
+.guarantor-block:last-of-type {
+  padding-bottom: 0;
+}
+
+.guarantor-title {
+  margin-bottom: 1rem;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+
+/* =========================================
+   BOTONES
+   ========================================= */
+
+.sales-element-10 {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  width: 100%;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--line);
+}
+
+.sales-element-11 {
+  width: 1rem;
+  height: 1rem;
+}
+
+
+/* =========================================
+   BOTÓN CANCELAR
+   ========================================= */
+
+.sales-cancel-button {
+  background-color: #fff;
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+
+.sales-cancel-button:hover {
+  background-color: var(--cream);
+}
+
+
+/* =========================================
+   TABLET / DESKTOP
+   ========================================= */
+
+@media (min-width: 640px) {
+  .sales-element-8 {
+    padding: 1.75rem;
+  }
+}
+
+
+/* =========================================
+   CELULAR
+   ========================================= */
+
+@media (max-width: 639px) {
+  .sales-container {
+    width: calc(100% - 2rem);
+    padding: 1rem;
+    border-radius: 0.875rem;
+  }
+
+  .sales-element-1 {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+  }
+
+  .sales-element-4 {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+
+  .sales-element-5 {
+    font-size: 0.8125rem;
+    line-height: 1.35rem;
+  }
+
+  .sales-element-8 {
+    width: calc(100% - 2rem);
+    padding: 1rem;
+    border-radius: 0.875rem;
+  }
+
+  .sales-section {
+    padding-bottom: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+
+  .sales-section-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .sales-section-title {
+    font-size: 1rem;
+  }
+
+  .sales-section-description {
+    font-size: 0.75rem;
+  }
+
+  .sales-element-10 {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .sales-element-10 button {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+
+/* =========================================
+   CELULARES PEQUEÑOS
+   ========================================= */
+
+@media (max-width: 380px) {
+  .sales-container {
+    width: calc(100% - 1rem);
+  }
+
+  .sales-element-8 {
+    width: 100%;
+    padding: 0.875rem;
+  }
+
+  .sales-element-1 {
+    padding-top: 1.5rem;
+    padding-bottom: 1.5rem;
+  }
+
+  .sales-element-2 {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
+  .sales-element-3 {
+    width: 1.75rem;
+    height: 1.75rem;
+  }
+
+  .sales-element-4 {
+    font-size: 1.125rem;
+    line-height: 1.5rem;
+  }
+}

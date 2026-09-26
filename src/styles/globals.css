@@ -1,0 +1,64 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@600;700;800&display=swap');
+
+:root {
+  color-scheme: light;
+  --background: #f7f5ef;
+  --foreground: #17261f;
+  --card: #ffffff;
+  --card-foreground: #17261f;
+  --popover: #ffffff;
+  --popover-foreground: #17261f;
+  --primary: #087443;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf3e6;
+  --secondary-foreground: #087443;
+  --muted: #edf0eb;
+  --muted-foreground: #64716a;
+  --accent: #f2dfaa;
+  --accent-foreground: #17261f;
+  --destructive: #b54235;
+  --border: #e0e6de;
+  --input: #e0e6de;
+  --ring: #087443;
+  --brand: #087443;
+  --brand-foreground: #ffffff;
+  --deep: #10291f;
+  --cream: #f7f5ef;
+  --soft: #eaf3e6;
+  --line: #e0e6de;
+  --ink: #17261f;
+  --muted-text: #64716a;
+  --gold: #d6ad4f;
+  --radius: 1rem;
+  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; border-color: var(--line); }
+html { background: var(--cream); }
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+img { max-width: 100%; }
+.font-display { font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif; }
+.shadow-soft { box-shadow: 0 25px 80px rgb(16 41 31 / 12%); }
+.shadow-card { box-shadow: 0 10px 30px rgb(16 41 31 / 5%); }
+::selection { background: #b8d8aa; color: #10291f; }
+
+.lot-status-free { border-color: #a7e8d2; background: #eafaf4; }
+.lot-status-reserved { border-color: #f0d889; background: #fff9e8; }
+.lot-status-sold { border-color: #f1b4c0; background: #fff0f3; }
+
+@media (max-width: 639px) {
+  html, body { overflow-x: hidden; }
+  button, input, select { max-width: 100%; }
+  main { min-width: 0; }
+}

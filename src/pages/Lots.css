@@ -1,0 +1,549 @@
+/* =========================================================
+   CONTENEDOR PRINCIPAL
+   ========================================================= */
+
+.lots-container {
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* =========================================================
+   ICONOS
+   ========================================================= */
+
+.lots-element-1 {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* =========================================================
+   CONTENEDOR DEL INVENTARIO
+   ========================================================= */
+
+.lots-element-2 {
+  border-radius: 1rem;
+  border: 1px solid var(--line);
+  background-color: #fff;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+}
+
+/* =========================================================
+   FILTROS
+   ========================================================= */
+
+.lots-filters {
+  display: grid;
+  grid-template-columns:
+    minmax(150px, 1fr)
+    minmax(150px, 1fr)
+    minmax(150px, 1fr)
+    minmax(220px, 1.4fr)
+    auto;
+  gap: 1rem;
+  align-items: end;
+  padding: 1.25rem;
+  border-bottom: 1px solid var(--line);
+  background: #fff;
+}
+
+.lots-filter-field,
+.lots-filter-search {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.lots-filter-field label,
+.lots-filter-search label {
+  color: var(--muted-text);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.lots-filter-field select {
+  height: 2.5rem;
+  width: 100%;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background-color: #fff;
+  padding: 0 0.75rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  outline: none;
+  cursor: pointer;
+}
+
+.lots-filter-field select:focus {
+  border-color: var(--brand);
+}
+
+.lots-filter-field select:disabled {
+  background-color: #f7f5ef;
+  color: var(--muted-text);
+  cursor: not-allowed;
+}
+
+.lots-filter-clear {
+  height: 2.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background-color: #fff;
+  padding: 0 1rem;
+  color: var(--ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    border-color 0.2s ease;
+}
+
+.lots-filter-clear:hover {
+  border-color: var(--brand);
+  background-color: var(--soft);
+}
+
+/* =========================================================
+   RESUMEN
+   ========================================================= */
+
+.lots-element-3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  border-bottom: 1px solid var(--line);
+  padding: 1rem 1.25rem;
+}
+
+.lots-results-info {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  color: var(--muted-text);
+  font-size: 0.875rem;
+}
+
+.lots-results-info strong {
+  color: var(--ink);
+  font-size: 1rem;
+}
+
+.lots-element-7 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 600;
+}
+
+.lots-element-8,
+.lots-element-9,
+.lots-element-44 {
+  border-radius: 9999px;
+  padding: 0.5rem 0.75rem;
+}
+
+/* LIBRES */
+
+.lots-element-8 {
+  background-color: var(--soft);
+  color: var(--brand);
+}
+
+/* RESERVADOS */
+
+.lots-element-9 {
+  background-color: rgb(214 173 79 / 15%);
+  color: #8b6914;
+}
+
+/* VENDIDOS */
+
+.lots-element-44 {
+  background-color: rgb(220 38 38 / 10%);
+  color: #b91c1c;
+}
+
+/* =========================================================
+   BUSCADOR
+   ========================================================= */
+
+.lots-element-4 {
+  position: relative;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.lots-element-5 {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted-text);
+  pointer-events: none;
+}
+
+.lots-element-6 {
+  height: 2.5rem;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding-left: 2.25rem;
+  padding-right: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: none;
+  background: #fff;
+  color: var(--ink);
+}
+
+.lots-element-6:focus {
+  border-color: var(--brand);
+}
+
+/* =========================================================
+   TARJETAS MOBILE
+   ========================================================= */
+
+.lots-mobile-list {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+}
+
+.lots-element-11 {
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  background: #fff;
+}
+
+.lots-element-12 {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.lots-element-13 {
+  display: block;
+  color: var(--ink);
+}
+
+.lots-card-location {
+  display: block;
+  margin-top: 0.25rem;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}
+
+.lots-element-14 {
+  margin-top: 0.75rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.lots-element-15,
+.lots-element-17,
+.lots-element-19,
+.lots-element-21 {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ink);
+}
+
+.lots-element-16,
+.lots-element-18,
+.lots-element-20,
+.lots-element-22 {
+  color: var(--muted-text);
+}
+
+.lots-element-23 {
+  margin-top: 0.75rem;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.lots-element-24,
+.lots-element-25 {
+  width: 1rem;
+  height: 1rem;
+}
+
+.lots-element-26 {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--muted-text);
+}
+
+/* =========================================================
+   TABLA DESKTOP
+   ========================================================= */
+
+.lots-element-27 {
+  display: none;
+  overflow-x: auto;
+}
+
+.lots-element-28 {
+  width: 100%;
+  min-width: 900px;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+.lots-element-29 {
+  background-color: rgb(247 245 239 / 70%);
+  font-size: 0.75rem;
+  line-height: 1rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-text);
+}
+
+.lots-element-30 {
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.lots-element-31 {
+  border-top: 1px solid var(--line);
+}
+
+.lots-element-32 {
+  padding: 1rem 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.lots-element-33,
+.lots-element-34,
+.lots-element-37 {
+  padding: 1rem 1.25rem;
+  color: var(--muted-text);
+}
+
+.lots-element-35 {
+  padding: 1rem 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.lots-element-36 {
+  padding: 1rem 1.25rem;
+}
+
+.lots-element-38 {
+  padding: 1rem 1.25rem;
+}
+
+.lots-element-39 {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.lots-element-40,
+.lots-element-42 {
+  width: 2.25rem;
+  height: 2.25rem;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.lots-element-42 {
+  color: #dc2626;
+}
+
+.lots-element-41,
+.lots-element-43 {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* =========================================================
+   FORMULARIO DEL MODAL
+   ========================================================= */
+
+.lots-form {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1.5rem;
+}
+
+/* =========================================================
+   SECCIONES
+   ========================================================= */
+
+.lots-form-section {
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: #fff;
+  padding: 1.25rem;
+}
+
+.lots-form-section-header {
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.9rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.lots-form-section-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.lots-form-section-description {
+  margin: 0.35rem 0 0;
+  color: var(--muted-text);
+  font-size: 0.8rem;
+  line-height: 1.4;
+}
+
+/* =========================================================
+   GRID DEL FORMULARIO
+   ========================================================= */
+
+.lots-form-grid {
+  display: grid;
+  gap: 1.1rem;
+}
+
+@media (min-width: 640px) {
+  .lots-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* =========================================================
+   WRAPPER DE CAMPOS
+   ========================================================= */
+
+.lots-field-wrapper {
+  min-width: 0;
+}
+
+/* =========================================================
+   ERRORES
+   ========================================================= */
+
+.field-error {
+  display: block;
+  margin-top: 0.4rem;
+  color: #dc2626;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  font-weight: 500;
+}
+
+/* =========================================================
+   SERVICIOS
+   ========================================================= */
+
+.lots-element-45 {
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.lots-element-46 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.lots-element-46 input[type="checkbox"] {
+  width: 1rem;
+  height: 1rem;
+  margin: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
+}
+
+/* =========================================================
+   BOTONES DEL FORMULARIO
+   ========================================================= */
+
+.lots-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  padding-top: 0.25rem;
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (min-width: 640px) {
+  .lots-mobile-list {
+    display: none;
+  }
+
+  .lots-element-27 {
+    display: block;
+  }
+}
+
+@media (max-width: 1100px) {
+  .lots-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lots-filter-clear {
+    width: fit-content;
+  }
+}
+
+@media (max-width: 639px) {
+  .lots-filters {
+    grid-template-columns: 1fr;
+  }
+
+  .lots-element-3 {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .lots-element-4 {
+    max-width: none;
+  }
+
+  .lots-element-7 {
+    width: 100%;
+  }
+
+  .lots-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .lots-form-actions button {
+    width: 100%;
+  }
+}

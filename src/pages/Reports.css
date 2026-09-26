@@ -1,0 +1,293 @@
+/* =========================================================
+   CONTENEDOR PRINCIPAL
+========================================================= */
+
+.reports-element-0 {
+  display: grid;
+  gap: 1.5rem;
+}
+
+
+/* =========================================================
+   TARJETAS DE REPORTES
+========================================================= */
+
+.reports-element-1 {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 768px) {
+  .reports-element-1 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+
+/* =========================================================
+   TARJETA - ESTADO DE VENTAS
+========================================================= */
+
+.reports-element-2 {
+  border-radius: 1.5rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--line);
+  background-color: #fff;
+  padding: 1.5rem;
+  text-align: left;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+  transition: all 150ms ease;
+  cursor: pointer;
+}
+
+.reports-element-2:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--brand) 50%,
+    transparent
+  );
+}
+
+
+/* Icono Estado de ventas */
+
+.reports-element-3 {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.25rem;
+  background-color: var(--soft);
+  color: var(--brand);
+}
+
+
+/* Icono */
+
+.reports-element-4 {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+
+/* Título */
+
+.reports-element-5 {
+  margin-top: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+
+/* Descripción */
+
+.reports-element-6 {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--muted-text);
+}
+
+
+/* Acción */
+
+.reports-element-7 {
+  margin-top: 1.25rem;
+  display: inline-flex;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+
+/* =========================================================
+   TARJETA - COBRANZAS POR CLIENTE
+========================================================= */
+
+.reports-element-8 {
+  border-radius: 1.5rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--line);
+  background-color: #fff;
+  padding: 1.5rem;
+  text-align: left;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+  transition: all 150ms ease;
+  cursor: pointer;
+}
+
+.reports-element-8:hover {
+  border-color: color-mix(
+    in srgb,
+    var(--brand) 50%,
+    transparent
+  );
+}
+
+
+/* Icono cobranzas */
+
+.reports-element-9 {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 1.25rem;
+  background-color: color-mix(
+    in srgb,
+    var(--gold) 15%,
+    transparent
+  );
+  color: #8B6914;
+}
+
+
+/* Icono */
+
+.reports-element-10 {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+
+/* Título */
+
+.reports-element-11 {
+  margin-top: 1.25rem;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+
+/* Descripción */
+
+.reports-element-12 {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.5rem;
+  color: var(--muted-text);
+}
+
+
+/* Acción */
+
+.reports-element-13 {
+  margin-top: 1.25rem;
+  display: inline-flex;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  color: var(--brand);
+}
+
+
+/* =========================================================
+   LISTADO DE CLIENTES DEUDORES
+========================================================= */
+
+.reports-element-14 {
+  border-radius: 1.5rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--line);
+  background-color: #fff;
+  padding: 1.5rem;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+}
+
+
+/* Título del listado */
+
+.reports-element-15 {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+
+/* Contenedor de clientes */
+
+.reports-element-16 {
+  margin-top: 1.25rem;
+}
+
+
+/* Separador entre clientes */
+
+.reports-element-16 > * + * {
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-top-color: var(--line);
+}
+
+
+/* =========================================================
+   CLIENTE DEUDOR
+========================================================= */
+
+.reports-element-17 {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 1rem;
+  padding-bottom: 1rem;
+}
+
+@media (min-width: 640px) {
+  .reports-element-17 {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+
+/* Nombre */
+
+.reports-element-18 {
+  color: var(--ink);
+}
+
+
+/* DNI / Lote */
+
+.reports-element-19 {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--muted-text);
+}
+
+
+/* =========================================================
+   RESPONSIVE
+========================================================= */
+
+@media (max-width: 639px) {
+  .reports-element-0 {
+    gap: 1rem;
+  }
+
+  .reports-element-1 {
+    grid-template-columns: 1fr;
+  }
+
+  .reports-element-2,
+  .reports-element-8,
+  .reports-element-14 {
+    padding: 1.25rem;
+  }
+}

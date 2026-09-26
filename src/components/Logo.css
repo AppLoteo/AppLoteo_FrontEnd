@@ -1,0 +1,49 @@
+/* CSS equivalent to the original Tailwind utilities for Logo */
+.logo-container {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.logo-element-1 {
+  gap: 0.5rem;
+}
+
+.logo-element-2 {
+  display: flex;
+  width: 2.5rem;
+  height: 2.5rem;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: 0.75rem;
+  background-color: transparent;
+  padding: 0.375rem;
+}
+
+.logo-element-3 {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.logo-element-4 {
+  line-height: 1.25;
+}
+
+.logo-element-5 {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.logo-element-6 {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.16em;
+  color: var(--brand);
+}

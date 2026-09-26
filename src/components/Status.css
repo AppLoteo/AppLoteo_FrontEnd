@@ -1,0 +1,28 @@
+/* CSS equivalent to the original Tailwind utilities for Status */
+.status-badge {
+  display:inline-flex;
+  border-radius:9999px;
+  padding-left:0.625rem;
+  padding-right:0.625rem;
+  padding-top:0.25rem;
+  padding-bottom:0.25rem;
+  font-size:0.75rem;
+  line-height:1rem;
+  font-weight:700;
+}
+
+.status-element-1 {
+  background-color:var(--soft);
+  color:var(--brand);
+}
+
+.status-element-2 {
+  background-color:var(--destructive);
+  color:#fcd7d7;
+}
+
+.status-element-3 {
+  background-color:rgb(214 173 79 / 0.15);
+  color:#8B6914;
+}
+

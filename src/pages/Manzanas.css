@@ -1,0 +1,214 @@
+.manzanas-container {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.manzanas-element-1 {
+  width: 1rem;
+  height: 1rem;
+}
+
+.manzanas-element-2 {
+  display: grid;
+  gap: 1rem;
+}
+
+@media (min-width: 640px) {
+  .manzanas-element-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .manzanas-element-2 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.manzanas-element-3 {
+  border-radius: 1rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--line);
+  background-color: #fff;
+  padding: 1.25rem;
+  text-align: left;
+  box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
+}
+
+.manzanas-element-3:hover {
+  border-color: var(--brand);
+}
+
+.manzanas-element-4 {
+  display: flex;
+  width: 2.75rem;
+  height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  background-color: var(--soft);
+  color: var(--brand);
+}
+
+.manzanas-element-5 {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.manzanas-element-6 {
+  margin-top: 1.25rem;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.25rem;
+  line-height: 1.75rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.manzanas-element-7 {
+  margin-top: 0.25rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--muted-text);
+}
+
+.manzanas-element-8 {
+  margin-top: 1.25rem;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  border-top-width: 1px;
+  border-top-style: solid;
+  border-color: var(--line);
+  padding-top: 1rem;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+.manzanas-element-9 {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ink);
+}
+
+.manzanas-element-10 {
+  color: var(--muted-text);
+}
+
+.manzanas-element-11 {
+  display: block;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: var(--ink);
+}
+
+.manzanas-element-12 {
+  color: var(--muted-text);
+}
+
+/* =========================================================
+   FORMULARIO
+   ========================================================= */
+
+.manzanas-form {
+  margin-top: 1.5rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+/* =========================================================
+   SECCIONES
+   ========================================================= */
+
+.manzanas-form-section {
+  border: 1px solid var(--line);
+  border-radius: 0.875rem;
+  background-color: #fff;
+  padding: 1.25rem;
+}
+
+.manzanas-form-section-header {
+  margin-bottom: 1.25rem;
+}
+
+.manzanas-form-section-title {
+  margin: 0;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.manzanas-form-section-description {
+  margin: 0.25rem 0 0;
+  font-size: 0.8125rem;
+  line-height: 1.25rem;
+  color: var(--muted-text);
+}
+
+/* =========================================================
+   GRID DE CAMPOS
+   ========================================================= */
+
+.manzanas-form-grid {
+  display: grid;
+  gap: 1.25rem;
+}
+
+@media (min-width: 640px) {
+  .manzanas-form-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.manzanas-field-wrapper {
+  min-width: 0;
+}
+
+/* =========================================================
+   ERRORES
+   ========================================================= */
+
+.manzanas-field-wrapper .field-error {
+  display: block;
+  margin-top: 0.375rem;
+  color: #dc2626;
+  font-size: 0.75rem;
+  line-height: 1rem;
+}
+
+/* =========================================================
+   BOTONES
+   ========================================================= */
+
+.manzanas-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.75rem;
+}
+
+@media (min-width: 640px) {
+  .manzanas-form-actions {
+    grid-column: span 1;
+  }
+}
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
+
+@media (max-width: 639px) {
+  .manzanas-form-section {
+    padding: 1rem;
+  }
+
+  .manzanas-form-actions {
+    flex-direction: column-reverse;
+  }
+
+  .manzanas-form-actions > * {
+    width: 100%;
+  }
+}

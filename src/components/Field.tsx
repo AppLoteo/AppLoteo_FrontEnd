@@ -1,0 +1,60 @@
+// @ts-nocheck
+import { forwardRef } from "react";
+import { cn } from "../lib/utils.ts";
+import "./Field.css";
+
+const Field = forwardRef(function Field(
+  {
+    label,
+    placeholder,
+    type = "text",
+    value,
+    onChange,
+    onBlur,
+    inputMode,
+    pattern,
+    name,
+    id,
+    error,
+    disabled = false,
+    readOnly = false,
+    min,
+    max,
+    step,
+    className,
+    ...props
+  },
+  ref,
+) {
+  return (
+    <label className="field-label">
+      <span>{label}</span>
+
+      <input
+        ref={ref}
+        id={id || name}
+        name={name}
+        type={type}
+        placeholder={placeholder}
+        className={cn("field-input", error && "field-input-error", className)}
+        inputMode={inputMode}
+        pattern={pattern}
+        disabled={disabled}
+        readOnly={readOnly}
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={onChange}
+        onBlur={onBlur}
+        {...props}
+      />
+
+      {error && <span className="field-error">{error}</span>}
+    </label>
+  );
+});
+
+Field.displayName = "Field";
+
+export default Field;

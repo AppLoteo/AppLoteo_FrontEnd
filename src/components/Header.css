@@ -1,0 +1,139 @@
+/* CSS equivalent to the original Tailwind utilities for Header */
+.header-container {
+  position:sticky;
+  top:0;
+  z-index:20;
+  display:flex;
+  height:76px;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom-width:1px;
+  border-bottom-style:solid;
+  border-color:var(--line);
+  background-color:rgb(255 255 255 / 0.9);
+  padding-left:1.25rem;
+  padding-right:1.25rem;
+  backdrop-filter:blur(8px);
+}
+
+@media (min-width: 640px) {
+  .header-container {
+    padding-left:2rem;
+    padding-right:2rem;
+  }
+}
+
+.header-element-1 {
+  display:flex;
+  align-items:center;
+  gap:1rem;
+}
+
+.header-element-2 {
+  margin-left:-0.5rem;
+  width:2.5rem;
+  height:2.5rem;
+  padding-left:0;
+  padding-right:0;
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .header-element-2 {
+    display: flex;
+  }
+}
+
+.header-element-3 {
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+}
+
+.header-element-4 {
+  display:none;
+  border-radius:9999px;
+  background-color:var(--soft);
+  padding-left:0.75rem;
+  padding-right:0.75rem;
+  padding-top:0.375rem;
+  padding-bottom:0.375rem;
+  font-size:0.75rem;
+  line-height:1rem;
+  font-weight:600;
+  color:var(--brand);
+}
+
+@media (min-width: 640px) {
+  .header-element-4 {
+    display:inline-flex;
+  }
+}
+
+.header-element-5 {
+  display:flex;
+  align-items:center;
+  gap:0.5rem;
+  border-radius:0.75rem;
+  padding:0.375rem;
+  padding-right:0.75rem;
+background-color: white;
+border: none;
+}
+
+.header-element-5:hover {
+  background-color:var(--soft);
+}
+
+.header-element-6 {
+  display:flex;
+  width:2.25rem;
+  height:2.25rem;
+  align-items:center;
+  justify-content:center;
+  border-radius:9999px;
+  background-color:var(--deep);
+  font-size:0.875rem;
+  line-height:1.25rem;
+  font-weight:700;
+  color:#fff;
+}
+
+.header-element-7 {
+  display:none;
+  text-align:left;
+}
+
+@media (min-width: 640px) {
+  .header-element-7 {
+    display:block;
+  }
+}
+
+.header-element-8 {
+  display:block;
+  font-size:0.875rem;
+  line-height:1.25rem;
+  font-weight:600;
+  color:var(--ink);
+}
+
+.header-element-9 {
+  display:block;
+  font-size:0.75rem;
+  line-height:1rem;
+  color:var(--muted-text);
+}
+
+.header-element-10 {
+  width:2.5rem;
+  height:2.5rem;
+  padding-left:0;
+  padding-right:0;
+}
+
+.header-element-11 {
+  width:1rem;
+  height:1rem;
+}
+

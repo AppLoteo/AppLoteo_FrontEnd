@@ -1,0 +1,179 @@
+/* CSS equivalent to the original Tailwind utilities for Login */
+.login-container {
+  min-height: 100vh;
+  background-color: var(--cream);
+  padding-left: 1.25rem;
+  padding-right: 1.25rem;
+  padding-top: 2rem;
+  padding-bottom: 2rem;
+}
+
+.login-element-1 {
+  margin-left: auto;
+  margin-right: auto;
+  display: flex;
+  min-height: calc(100vh - 4rem);
+  max-width: 72rem;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 2rem;
+  border-width: 1px;
+  border-style: solid;
+  border-color: var(--line);
+  background-color: #fff;
+  box-shadow: 0 25px 80px rgb(16 41 31 / 12%);
+}
+
+@media (min-width: 1024px) {
+  .login-element-1 {
+    flex-direction: row;
+  }
+}
+
+.login-element-2 {
+  position: relative;
+  display: flex;
+  flex: 1 1 0%;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+  background-color: #0e151f;
+  padding: 3rem 2rem 2rem;
+  color: #fff;
+}
+
+@media (min-width: 1024px) {
+  .login-element-2 {
+    padding: 3rem;
+  }
+}
+
+.login-element-3 {
+  display: block;
+  width: 15rem;
+  height: auto;
+  margin: 0 auto 0;
+  object-fit: contain;
+}
+
+.login-element-4 {
+  max-width: 28rem;
+}
+
+.login-element-5 {
+  margin-bottom: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  color: var(--gold);
+}
+
+.login-element-6 {
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 2.25rem;
+  line-height: 2.5rem;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 640px) {
+  .login-element-6 {
+    font-size: 3rem;
+    line-height: 1;
+  }
+}
+
+.login-element-7 {
+  margin-top: 1.25rem;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  line-height: 1.75rem;
+  color: rgb(255 255 255 / 0.65);
+}
+
+.login-element-8 {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  color: rgb(255 255 255 / 0.5);
+}
+
+.login-element-9 {
+  width: 1rem;
+  height: 1rem;
+  color: var(--gold);
+}
+
+.login-element-10 {
+  display: flex;
+  flex: 1 1 0%;
+  align-items: center;
+  justify-content: center;
+  padding: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .login-element-10 {
+    padding: 3rem;
+  }
+}
+
+.login-element-11 {
+  width: 100%;
+  max-width: 28rem;
+}
+
+.login-element-12 {
+  margin-top: 3.5rem;
+}
+
+.login-element-13 {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  font-weight: 600;
+  color: #0e151f;
+}
+
+.login-element-14 {
+  margin-top: 0.5rem;
+  font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  font-size: 1.875rem;
+  line-height: 2.25rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.login-element-15 {
+  margin-top: 0.5rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  line-height: 1.5rem;
+  color: var(--muted-text);
+}
+
+.login-element-16 {
+  margin-top: 2rem;
+  display: grid;
+  gap: 1.25rem;
+}
+
+.login-element-16 .field-input:focus {
+  border-color: #0e151f;
+  box-shadow: 0 0 0 3px rgb(14 21 31 / 12%);
+}
+
+.login-element-17 {
+  margin-top: 0.5rem;
+  height: 3rem;
+  background-color: #0e151f;
+}
+
+.login-element-17:hover {
+  background-color: #0e151f;
+}

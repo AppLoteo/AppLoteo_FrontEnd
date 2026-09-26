@@ -1,0 +1,16 @@
+.users-container {
+    color: var(--gold);
+    background-color: var(--card-foreground);
+    border: 2px solid var(--gold);
+    align-content: center;
+    justify-content: center;
+    display: flex;
+    margin: 100px auto;
+    align-items: center;
+    align-self: center;
+    width: 80%;
+    height: 60vh;
+    border-radius: 4rem;
+    font-weight: bold;
+    font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
+}
