@@ -278,7 +278,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     if (!callePar1) {
       setError("calle_par_1", {
         type: "manual",
-        message: "Ingresá la Calle Par 1.",
+        message: "Ingresá la Calle Par/Nombre 1.",
       });
 
       return;
@@ -295,7 +295,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     if (!callePar2) {
       setError("calle_par_2", {
         type: "manual",
-        message: "Ingresá la Calle Par 2.",
+        message: "Ingresá la Calle Par/Nombre 2.",
       });
 
       return;
@@ -312,7 +312,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     if (!calleImpar1) {
       setError("calle_impar_1", {
         type: "manual",
-        message: "Ingresá la Calle Impar 1.",
+        message: "Ingresá la Calle Impar/Nombre 1.",
       });
 
       return;
@@ -329,7 +329,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     if (!calleImpar2) {
       setError("calle_impar_2", {
         type: "manual",
-        message: "Ingresá la Calle Impar 2.",
+        message: "Ingresá la Calle Impar/Nombre 2.",
       });
 
       return;
@@ -470,7 +470,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                   {m.calle_par_1 || "—"}
                 </strong>
 
-                <span className="manzanas-element-12">Calle Par 1</span>
+                <span className="manzanas-element-12">Calle Par/Nombre 1</span>
               </span>
 
               <span>
@@ -478,7 +478,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                   {m.calle_par_2 || "—"}
                 </strong>
 
-                <span className="manzanas-element-12">Calle Par 2</span>
+                <span className="manzanas-element-12">Calle Par/Nombre 2</span>
               </span>
 
               <span>
@@ -486,7 +486,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                   {m.calle_impar_1 || "—"}
                 </strong>
 
-                <span className="manzanas-element-12">Calle Impar 1</span>
+                <span className="manzanas-element-12">Calle Impar/Nombre 1</span>
               </span>
 
               <span>
@@ -494,7 +494,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                   {m.calle_impar_2 || "—"}
                 </strong>
 
-                <span className="manzanas-element-12">Calle Impar 2</span>
+                <span className="manzanas-element-12">Calle Impar/Nombre 2</span>
               </span>
             </div>
           </button>
@@ -688,15 +688,15 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Par 1 *"
+                    label="Calle Par/Nombre 1 *"
                     placeholder="Ej. Calle 10"
                     error={errors.calle_par_1?.message}
                     {...register("calle_par_1", {
-                      required: "Ingresá la Calle Par 1.",
+                      required: "Ingresá la Calle Par/Nombre 1.",
 
                       validate: (value) =>
                         String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Par 1 válida.",
+                        "Ingresá una Calle Par/Nombre 1 válida.",
                     })}
                   />
                 </div>
@@ -705,15 +705,15 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Par 2 *"
+                    label="Calle Par/Nombre 2 *"
                     placeholder="Ej. Calle 12"
                     error={errors.calle_par_2?.message}
                     {...register("calle_par_2", {
-                      required: "Ingresá la Calle Par 2.",
+                      required: "Ingresá la Calle Par/Nombre 2.",
 
                       validate: (value) =>
                         String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Par 2 válida.",
+                        "Ingresá una Calle Par/Nombre 2 válida.",
                     })}
                   />
                 </div>
@@ -722,15 +722,15 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Impar 1 *"
+                    label="Calle Impar/Nombre 1 *"
                     placeholder="Ej. Calle 07"
                     error={errors.calle_impar_1?.message}
                     {...register("calle_impar_1", {
-                      required: "Ingresá la Calle Impar 1.",
+                      required: "Ingresá la Calle Impar/Nombre 1.",
 
                       validate: (value) =>
                         String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Impar 1 válida.",
+                        "Ingresá una Calle Impar/Nombre 1 válida.",
                     })}
                   />
                 </div>
@@ -739,15 +739,15 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Impar 2 *"
+                    label="Calle Impar/Nombre 2 *"
                     placeholder="Ej. Calle 09"
                     error={errors.calle_impar_2?.message}
                     {...register("calle_impar_2", {
-                      required: "Ingresá la Calle Impar 2.",
+                      required: "Ingresá la Calle Impar/Nombre 2.",
 
                       validate: (value) =>
                         String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Impar 2 válida.",
+                        "Ingresá una Calle Impar/Nombre 2 válida.",
                     })}
                   />
                 </div>
