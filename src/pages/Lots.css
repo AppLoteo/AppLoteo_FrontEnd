@@ -547,3 +547,43 @@
     width: 100%;
   }
 }
+/* ===== Modal de confirmacion de eliminacion ===== */
+.lots-delete-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.lots-delete-modal p {
+  margin: 0;
+  color: #1f2937;
+  font-size: 0.95rem;
+}
+.lots-delete-modal-hint {
+  color: #6b7280;
+  font-size: 0.85rem !important;
+}
+
+/* =========================================================
+   INTERACCION: ver detalle del lote al hacer click
+   El hover agranda levemente la fila/tarjeta con transicion.
+========================================================= */
+.lots-card-clickable {
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+  transform-origin: center;
+}
+.lots-card-clickable:hover {
+  transform: scale(1.02);
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.12);
+}
+
+.lots-row-clickable {
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease,
+    background-color 0.18s ease;
+}
+.lots-row-clickable:hover {
+  transform: scale(1.01);
+  background-color: rgba(37, 99, 235, 0.06);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
+}

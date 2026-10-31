@@ -238,3 +238,136 @@
   width: 1rem;
   height: 1rem;
 }
+
+/* ===== Resumen deuda / pagado ===== */
+.clientprofile-resumen {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .clientprofile-resumen {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.clientprofile-resumen-card {
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.clientprofile-resumen-pago {
+  background-color: #ecfdf3;
+  border-color: #bbf7d0;
+}
+
+.clientprofile-resumen-deuda {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.clientprofile-resumen-cuota {
+  background-color: var(--cream);
+}
+
+.clientprofile-resumen-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-text);
+}
+
+.clientprofile-resumen-valor {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 2rem;
+  color: var(--ink);
+}
+
+.clientprofile-resumen-pago .clientprofile-resumen-valor {
+  color: #15803d;
+}
+
+.clientprofile-resumen-deuda .clientprofile-resumen-valor {
+  color: #b91c1c;
+}
+
+.clientprofile-resumen-detalle {
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+/* ===== Historial de pagos ===== */
+.clientprofile-historial {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.clientprofile-historial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.clientprofile-historial-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.clientprofile-historial-tabla-wrap {
+  max-height: 20rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.clientprofile-historial-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.clientprofile-historial-tabla th,
+.clientprofile-historial-tabla td {
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.clientprofile-historial-tabla th {
+  position: sticky;
+  top: 0;
+  background-color: var(--soft);
+  color: var(--brand);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.clientprofile-historial-tabla td.pag {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.clientprofile-historial-tabla td.imp {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+/* Elementos que solo se ven al imprimir */
+.clientprofile-print-only {
+  display: none;
+}

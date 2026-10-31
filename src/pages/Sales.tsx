@@ -8,6 +8,7 @@ import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import PageHeading from "../components/PageHeading.tsx";
+import * as api from "../lib/api.ts";
 
 import "./Sales.css";
 
@@ -45,6 +46,27 @@ const belongsToBlock = (lot, loteo, block) =>
   normalize(lot?.loteo) === normalize(loteo) &&
   normalize(getBlockName(lot?.block)) === normalize(getBlockName(block));
 
+// Convierte un texto de moneda/numero a numero puro
+const toNumber = (value) => {
+  const digits = String(value ?? "").replace(/[^0-9.]/g, "");
+  const n = Number(digits);
+  return Number.isFinite(n) ? n : 0;
+};
+
+// Formatea un numero como moneda USD (dólares)
+const money = (n) => {
+  const v = Number(n || 0);
+  try {
+    return v.toLocaleString("es-AR", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    });
+  } catch {
+    return `US$${v}`;
+  }
+};
+
 // =====================================================
 // VALORES INICIALES
 // =====================================================
@@ -57,13 +79,6 @@ const DEFAULT_VALUES = {
   telefono: "",
   mail: "",
 
-  // TITULAR 2
-  titular2Nombre: "",
-  titular2Apellido: "",
-  titular2Dni: "",
-  titular2Telefono: "",
-  titular2Mail: "",
-
   // LOTE
   loteo: "",
   bonificacion: "Sin bonificación",
@@ -73,6 +88,14 @@ const DEFAULT_VALUES = {
   // PLAN
   plan: "",
   formatoPago: "",
+
+  // CONDICIONES ECONOMICAS
+  bonificacionPorcentaje: "",
+  bonificacionImporte: "",
+  anticipo: "",
+  cantidadCuotas: "",
+  valorCuota: "",
+  interes: "",
 
   // VENDEDOR
   vendedor: "",
@@ -91,11 +114,39 @@ const DEFAULT_VALUES = {
   garante2Apellido: "",
   garante2Dni: "",
   garante2Telefono: "",
+
+  // GARANTE 3
+  garante3Nombre: "",
+  garante3Apellido: "",
+  garante3Dni: "",
+  garante3Telefono: "",
 };
 
 // =====================================================
 // SALES
 // =====================================================
+
+// Clave para guardar el borrador de la venta en el navegador. Asi, si el
+// vendedor sale de la pantalla y vuelve, no pierde lo que venia cargando.
+const DRAFT_KEY = "loteo_venta_draft";
+
+const loadDraft = () => {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    if (raw) return { ...DEFAULT_VALUES, ...JSON.parse(raw) };
+  } catch {
+    /* si el borrador esta corrupto, arrancamos limpio */
+  }
+  return DEFAULT_VALUES;
+};
+
+const clearDraft = () => {
+  try {
+    localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* no pasa nada si no se puede limpiar */
+  }
+};
 
 function Sales({
   loteos = [],
@@ -104,8 +155,42 @@ function Sales({
   setLots,
   onSuccess,
   onCancel,
+  onReloadLots,
 }) {
   const [done, setDone] = useState(false);
+  const [submitError, setSubmitError] = useState("");
+
+  // Secciones plegables (desplegables)
+  const [showGarantes, setShowGarantes] = useState(false);
+
+  // Clientes y rol Cliente (para resolver / crear el comprador en la BD)
+  const [clientes, setClientes] = useState([]);
+  const [clienteRoleId, setClienteRoleId] = useState(null);
+  // Reservas activas: para detectar la seña del cliente sobre un lote.
+  const [reservas, setReservas] = useState([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const [usuarios, roles, reservasBack] = await Promise.all([
+          api.getUsuarios(),
+          api.getRoles(),
+          api.getReservas(),
+        ]);
+        if (cancelled) return;
+        const rolCliente = roles.find((r) => api.esRolCliente(r.nombre));
+        setClienteRoleId(rolCliente?.id ?? null);
+        setClientes(usuarios.map(api.mapUsuario).filter((u) => api.esRolCliente(u.role)));
+        setReservas((reservasBack || []).map(api.mapReserva));
+      } catch {
+        /* si falla, se intentará crear el comprador al guardar */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const {
     register,
@@ -117,9 +202,22 @@ function Sales({
     clearErrors,
     formState: { errors, isSubmitting },
   } = useForm({
-    defaultValues: DEFAULT_VALUES,
+    defaultValues: loadDraft(),
     mode: "onBlur",
   });
+
+  // Guardamos el borrador cada vez que cambia un campo, para no perderlo
+  // si el vendedor cambia de pantalla y despues vuelve a "Ventas".
+  useEffect(() => {
+    const sub = watch((values) => {
+      try {
+        localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+      } catch {
+        /* el navegador podria no permitir guardar; se ignora */
+      }
+    });
+    return () => sub.unsubscribe();
+  }, [watch]);
 
   // ===================================================
   // WATCH
@@ -190,15 +288,12 @@ function Sales({
       return [];
     }
 
-    return lots.filter((lot) => {
-      if (!belongsToBlock(lot, loteoSeleccionado, blockSeleccionado)) {
-        return false;
-      }
-
-      const status = normalize(lot?.status);
-
-      return status === "libre" || status === "reservado" || status === "";
-    });
+    // Mostramos todos los lotes de la manzana. Los libres se pueden
+    // elegir; los reservados y los vendidos aparecen deshabilitados
+    // (en gris) para que se vea el estado del mapa.
+    return lots.filter((lot) =>
+      belongsToBlock(lot, loteoSeleccionado, blockSeleccionado),
+    );
   }, [lots, loteoSeleccionado, blockSeleccionado]);
 
   // ===================================================
@@ -218,6 +313,38 @@ function Sales({
       ) || null
     );
   }, [lots, lotSeleccionado, loteoSeleccionado, blockSeleccionado]);
+
+  // ===================================================
+  // RESERVA DEL CLIENTE (seña ya abonada)
+  // ===================================================
+  //
+  // Si el titular ingresado por DNI tiene una reserva ACTIVA sobre un
+  // lote, ese lote reservado se puede elegir igual (es su propia
+  // reserva) y la seña se descuenta como entrega ya abonada.
+  // ===================================================
+  const dniTitular = watch("dni");
+
+  const reservaActivaDe = (loteBackId) => {
+    const dni = String(dniTitular || "").trim();
+    if (!dni || loteBackId == null) return null;
+    return (
+      reservas.find(
+        (r) =>
+          String(r.estado || "").toUpperCase() === "ACTIVA" &&
+          String(r.loteId) === String(loteBackId) &&
+          normalize(r.clienteDni) === normalize(dni),
+      ) || null
+    );
+  };
+
+  const reservaDelLote = useMemo(
+    () => (loteSeleccionado ? reservaActivaDe(loteSeleccionado._id) : null),
+    [reservas, loteSeleccionado, dniTitular],
+  );
+
+  const senaReserva = reservaDelLote
+    ? toNumber(reservaDelLote.monto || loteSeleccionado?.montoReserva)
+    : 0;
 
   // ===================================================
   // CUANDO CAMBIA EL LOTEO
@@ -348,9 +475,12 @@ function Sales({
     const estado = normalize(lote.status);
 
     // Seguridad adicional:
-    // aunque alguien intentara seleccionar manualmente
-    // un reservado, no lo dejamos pasar.
-    if (estado === "reservado") {
+    // los vendidos nunca se pueden elegir. Los reservados solo se
+    // permiten si la reserva activa es de ESTE mismo cliente (por DNI).
+    if (estado === "vendido") {
+      return;
+    }
+    if (estado === "reservado" && !reservaActivaDe(lote._id)) {
       return;
     }
 
@@ -383,10 +513,64 @@ function Sales({
   }, [planSeleccionado]);
 
   // ===================================================
+  // CÁLCULO AUTOMÁTICO DE LA VENTA (precio, bonif, cuota)
+  // ===================================================
+
+  const anticipoWatch = watch("anticipo");
+  const cantidadCuotasWatch = watch("cantidadCuotas");
+  const bonPctWatch = watch("bonificacionPorcentaje");
+  const bonImpWatch = watch("bonificacionImporte");
+  const interesWatch = watch("interes");
+
+  const calculoVenta = useMemo(() => {
+    const precioLista = toNumber(
+      loteSeleccionado?.precioListaNumber ??
+        loteSeleccionado?.precioNumber ??
+        loteSeleccionado?.price,
+    );
+    const tieneImporte = String(bonImpWatch || "").trim().length > 0;
+    const bonImp = tieneImporte
+      ? toNumber(bonImpWatch)
+      : (precioLista * toNumber(bonPctWatch)) / 100;
+    const precioFinal = Math.max(0, precioLista - bonImp);
+    const anticipoIngresado = toNumber(anticipoWatch);
+    // La seña de la reserva del cliente cuenta como entrega ya abonada.
+    const anticipo = anticipoIngresado + senaReserva;
+    const importeFinanciado = Math.max(0, precioFinal - anticipo);
+    const cantidad = Math.max(0, Math.trunc(toNumber(cantidadCuotasWatch)));
+    const interes = Math.max(0, toNumber(interesWatch));
+    const totalConInteres = importeFinanciado * (1 + interes / 100);
+    const valorCuota = cantidad > 0 ? totalConInteres / cantidad : 0;
+    return {
+      precioLista,
+      bonImp,
+      precioFinal,
+      anticipoIngresado,
+      senaReserva,
+      anticipo,
+      importeFinanciado,
+      cantidad,
+      interes,
+      valorCuota,
+    };
+  }, [
+    loteSeleccionado,
+    bonImpWatch,
+    bonPctWatch,
+    anticipoWatch,
+    cantidadCuotasWatch,
+    interesWatch,
+    senaReserva,
+  ]);
+
+  const fmtMoneda = (valor) =>
+    "US$ " + Math.round(toNumber(valor)).toLocaleString("es-AR");
+
+  // ===================================================
   // SUBMIT
   // ===================================================
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     const loteo = String(data.loteo || "").trim();
 
     const block = getBlockName(data.block || "");
@@ -491,10 +675,27 @@ function Sales({
 
     const estadoActual = normalize(lote.status);
 
-    if (estadoActual && estadoActual !== "libre") {
+    // Reserva activa de ESTE cliente (por DNI) sobre el lote: permite
+    // vender un lote reservado si la reserva es del propio comprador.
+    const dniTit = String(data.dni || "").trim();
+    const reservaDeLoteSubmit = reservas.find(
+      (r) =>
+        String(r.estado || "").toUpperCase() === "ACTIVA" &&
+        String(r.loteId) === String(lote._id ?? lote.id) &&
+        normalize(r.clienteDni) === normalize(dniTit),
+    );
+
+    if (
+      estadoActual &&
+      estadoActual !== "libre" &&
+      !(estadoActual === "reservado" && reservaDeLoteSubmit)
+    ) {
       setError("lotId", {
         type: "manual",
-        message: "Ese lote ya no está disponible.",
+        message:
+          estadoActual === "reservado"
+            ? "Ese lote está reservado por otro cliente."
+            : "Ese lote ya no está disponible.",
       });
 
       return;
@@ -566,132 +767,159 @@ function Sales({
     }
 
     // -----------------------------------------------
-    // DATOS DE LA VENTA
+    // GUARDAR LA VENTA EN EL BACKEND
     // -----------------------------------------------
 
-    const venta = {
-      // =============================================
-      // TITULAR 1
-      // =============================================
+    setSubmitError("");
 
-      nombre: String(data.nombre || "").trim(),
+    // Datos del titular 1 (será el comprador de la venta)
+    const nombre = String(data.nombre || "").trim();
+    const apellido = String(data.apellido || "").trim();
+    const dni = String(data.dni || "").trim();
+    const telefono = String(data.telefono || "").trim();
+    const mail = String(data.mail || "").trim();
 
-      apellido: String(data.apellido || "").trim(),
+    try {
+      // 1) Resolver el comprador.
+      //    Si ya existe un cliente con ese DNI, lo usamos.
+      //    Si no existe, lo creamos como usuario con rol Cliente.
+      let comprador = clientes.find(
+        (c) => normalize(c.dni) === normalize(dni),
+      );
 
-      dni: String(data.dni || "").trim(),
+      if (!comprador) {
+        if (!dni) {
+          setError("dni", {
+            type: "manual",
+            message:
+              "Ingresá el DNI del titular para poder registrar la venta.",
+          });
+          return;
+        }
 
-      telefono: String(data.telefono || "").trim(),
+        if (!clienteRoleId) {
+          setSubmitError(
+            "No se encontró el rol Cliente en el sistema. Revisá que la base " +
+              "de datos del backend tenga los roles cargados.",
+          );
+          return;
+        }
 
-      mail: String(data.mail || "").trim(),
+        const creado = await api.createUsuario({
+          roleId: clienteRoleId,
+          nombre: nombre || "Cliente",
+          apellido: apellido || dni,
+          dni,
+          email: mail || `${dni}@sincorreo.com`,
+          telefono: telefono || "0000000000",
+          password: "Cliente123!",
+        });
 
-      // =============================================
-      // TITULAR 2
-      // =============================================
+        comprador = api.mapUsuario(creado);
+        setClientes((prev) => [...prev, comprador]);
+      }
 
-      titular2: {
-        nombre: String(data.titular2Nombre || "").trim(),
+      // 2) Lote real: usamos el id numérico del backend (_id).
+      const loteIdBack = lote._id ?? lote.id;
 
-        apellido: String(data.titular2Apellido || "").trim(),
+      // 3) Montos.
+      const precioLista = toNumber(
+        lote.precioListaNumber ?? lote.precioNumber ?? lote.price,
+      );
+      const tieneImporteBon =
+        String(data.bonificacionImporte || "").trim().length > 0;
+      const bonPct = tieneImporteBon ? 0 : toNumber(data.bonificacionPorcentaje);
+      const bonImp = tieneImporteBon
+        ? toNumber(data.bonificacionImporte)
+        : (precioLista * bonPct) / 100;
+      const precioFinal = Math.max(0, precioLista - bonImp);
+      // Seña de la reserva del cliente: cuenta como entrega ya abonada.
+      const sena = reservaDeLoteSubmit
+        ? toNumber(reservaDeLoteSubmit.monto || lote.montoReserva)
+        : 0;
+      const anticipoIngresado = toNumber(data.anticipo);
+      const anticipo = anticipoIngresado + sena;
+      const cantidadCuotas = Math.max(
+        0,
+        Math.trunc(toNumber(data.cantidadCuotas)),
+      );
+      const interes = Math.max(0, toNumber(data.interes));
+      const importeFinanciado = Math.max(0, precioFinal - anticipo);
 
-        dni: String(data.titular2Dni || "").trim(),
+      // Un garante se envía solo si tiene al menos un dato cargado.
+      const limpiarGarante = (g) => {
+        const obj = {
+          nombre: String(g.nombre || "").trim(),
+          apellido: String(g.apellido || "").trim(),
+          dni: String(g.dni || "").trim(),
+          telefono: String(g.telefono || "").trim(),
+        };
+        const tieneAlgo =
+          obj.nombre || obj.apellido || obj.dni || obj.telefono;
+        return tieneAlgo ? obj : null;
+      };
 
-        telefono: String(data.titular2Telefono || "").trim(),
-
-        mail: String(data.titular2Mail || "").trim(),
-      },
-
-      // =============================================
-      // LOTE
-      // =============================================
-
-      loteo,
-
-      block,
-
-      lotId,
-
-      bonificacion,
-
-      // =============================================
-      // PLAN
-      // =============================================
-
-      plan,
-
-      formatoPago,
-
-      // =============================================
-      // VENDEDOR
-      // =============================================
-
-      vendedor,
-
-      // =============================================
-      // GARANTE 1
-      // =============================================
-
-      garante1: {
-        nombre: String(data.garante1Nombre || "").trim(),
-
-        apellido: String(data.garante1Apellido || "").trim(),
-
-        dni: String(data.garante1Dni || "").trim(),
-
-        telefono: String(data.garante1Telefono || "").trim(),
-      },
-
-      // =============================================
-      // GARANTE 2
-      // =============================================
-
-      garante2: {
-        nombre: String(data.garante2Nombre || "").trim(),
-
-        apellido: String(data.garante2Apellido || "").trim(),
-
-        dni: String(data.garante2Dni || "").trim(),
-
-        telefono: String(data.garante2Telefono || "").trim(),
-      },
-
-      // =============================================
-      // FECHA
-      // =============================================
-
-      fechaBoleto,
-    };
-
-    console.log("Venta generada:", venta);
-
-    // -----------------------------------------------
-    // CAMBIAR LOTE A VENDIDO
-    // -----------------------------------------------
-
-    if (typeof setLots === "function") {
-      setLots((items) =>
-        items.map((item) => {
-          const mismoLote =
-            normalize(item.id) === normalize(lotId) &&
-            normalize(item.loteo) === normalize(loteo) &&
-            normalize(getBlockName(item.block)) === normalize(block);
-
-          if (!mismoLote) {
-            return item;
-          }
-
-          return {
-            ...item,
-            status: "Vendido",
-          };
+      const payload = {
+        compradorId: comprador.id,
+        loteId: loteIdBack,
+        fechaVenta: fechaBoleto,
+        fechaBoleto,
+        precioLista,
+        bonificacionPorcentaje: bonPct,
+        bonificacionImporte: bonImp,
+        precioFinal,
+        anticipo,
+        importeFinanciado,
+        cantidadCuotas,
+        interes,
+        formatoPago,
+        garante1: limpiarGarante({
+          nombre: data.garante1Nombre,
+          apellido: data.garante1Apellido,
+          dni: data.garante1Dni,
+          telefono: data.garante1Telefono,
         }),
+        garante2: limpiarGarante({
+          nombre: data.garante2Nombre,
+          apellido: data.garante2Apellido,
+          dni: data.garante2Dni,
+          telefono: data.garante2Telefono,
+        }),
+        garante3: limpiarGarante({
+          nombre: data.garante3Nombre,
+          apellido: data.garante3Apellido,
+          dni: data.garante3Dni,
+          telefono: data.garante3Telefono,
+        }),
+      };
+
+      await api.createVenta(payload);
+
+      // 4) El backend ya dejó el lote como VENDIDO y generó las cuotas.
+      //    Refrescamos los lotes para que el mapa lo muestre al instante.
+      if (typeof onReloadLots === "function") {
+        await onReloadLots();
+      } else if (typeof setLots === "function") {
+        setLots((items) =>
+          items.map((item) => {
+            const mismoLote =
+              normalize(item.id) === normalize(lotId) &&
+              normalize(item.loteo) === normalize(loteo) &&
+              normalize(getBlockName(item.block)) === normalize(block);
+
+            return mismoLote ? { ...item, status: "Vendido" } : item;
+          }),
+        );
+      }
+
+      clearDraft();
+      setDone(true);
+    } catch (err) {
+      setSubmitError(
+        err?.message ||
+          "No se pudo registrar la venta. Verificá que el backend esté encendido e intentá nuevamente.",
       );
     }
-
-    // -----------------------------------------------
-    // FINALIZAR
-    // -----------------------------------------------
-
-    setDone(true);
   };
 
   // ===================================================
@@ -716,6 +944,7 @@ function Sales({
             onClick={() => {
               setDone(false);
 
+              clearDraft();
               reset(DEFAULT_VALUES);
 
               onSuccess();
@@ -848,93 +1077,6 @@ function Sales({
         </section>
 
         {/* =================================================
-            SECCIÓN 2 - TITULAR 2
-        ================================================= */}
-
-        <section className="sales-section">
-          <div className="sales-section-header">
-            <h3 className="sales-section-title">
-              Titular 2<span className="sales-section-optional">Opcional</span>
-            </h3>
-
-            <p className="sales-section-description">
-              Completá estos datos solamente si la venta tiene un segundo
-              titular.
-            </p>
-          </div>
-
-          <div className="sales-section-grid">
-            <Field
-              label="Nombre"
-              placeholder="Nombre del titular"
-              {...register("titular2Nombre")}
-            />
-
-            <Field
-              label="Apellido"
-              placeholder="Apellido del titular"
-              {...register("titular2Apellido")}
-            />
-
-            <Field
-              label="DNI"
-              placeholder="Número de documento sin puntos"
-              inputMode="numeric"
-              maxLength={8}
-              {...register("titular2Dni", {
-                validate: (value) => {
-                  const dni = String(value || "");
-
-                  if (!dni) {
-                    return true;
-                  }
-
-                  if (!/^\d+$/.test(dni)) {
-                    return "El DNI debe contener solamente números";
-                  }
-
-                  if (dni.length > 8) {
-                    return "El DNI no puede superar los 8 números";
-                  }
-
-                  return true;
-                },
-
-                onChange: (event) => {
-                  const value = String(event.target.value || "");
-
-                  event.target.value = value.replace(/\D/g, "").slice(0, 8);
-                },
-              })}
-            />
-
-            <Field
-              label="Número de teléfono"
-              placeholder="Ej. 2266 123456"
-              {...register("titular2Telefono")}
-            />
-
-            <Field
-              label="Mail"
-              placeholder="correo@ejemplo.com"
-              type="email"
-              {...register("titular2Mail", {
-                validate: (value) => {
-                  if (!value) {
-                    return true;
-                  }
-
-                  return (
-                    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value).trim()) ||
-                    "Ingresá un mail válido"
-                  );
-                },
-              })}
-            />
-          </div>
-        </section>
-
-        {/* =================================================
             SECCIÓN 3 - LOTE
         ================================================= */}
 
@@ -985,13 +1127,26 @@ function Sales({
                 const status = normalize(lot.status);
 
                 const esReservado = status === "reservado";
+                const esVendido = status === "vendido";
 
-                const estado = esReservado ? "Reservado" : "Libre";
+                // Si el lote está reservado por el cliente que estamos
+                // cargando (mismo DNI), se habilita para venderlo.
+                const reservaCliente = esReservado
+                  ? reservaActivaDe(lot._id)
+                  : null;
+
+                const estado = esVendido
+                  ? "Vendido"
+                  : esReservado
+                    ? reservaCliente
+                      ? "Reservado por este cliente"
+                      : "Reservado"
+                    : "Libre";
 
                 return {
                   value: String(lot.id),
                   label: `${String(lot.id)} (${estado})`,
-                  disabled: esReservado,
+                  disabled: esVendido || (esReservado && !reservaCliente),
                 };
               })}
               value={lotSeleccionado || ""}
@@ -1095,6 +1250,110 @@ function Sales({
                 required: "Seleccioná la fecha de celebración del boleto",
               })}
             />
+
+            <Field
+              label="Anticipo / Entrega ($)"
+              placeholder="Ej. 3600000"
+              inputMode="numeric"
+              {...register("anticipo")}
+            />
+
+            <Field
+              label="Cantidad de cuotas"
+              placeholder="Ej. 36"
+              inputMode="numeric"
+              {...register("cantidadCuotas")}
+            />
+
+            <Field
+              label="Interés (%)"
+              placeholder="Ej. 0"
+              inputMode="numeric"
+              {...register("interes")}
+            />
+
+            <Field
+              label="Bonificación (%)"
+              placeholder="Ej. 10"
+              inputMode="numeric"
+              disabled={String(bonImpWatch || "").trim().length > 0}
+              {...register("bonificacionPorcentaje")}
+            />
+
+            <Field
+              label="Bonificación (importe en $)"
+              placeholder="Dejá vacío para usar el %"
+              inputMode="numeric"
+              disabled={String(bonPctWatch || "").trim().length > 0}
+              {...register("bonificacionImporte")}
+            />
+          </div>
+
+          {/* Aviso de reserva: el cliente ya dejó una seña por este lote */}
+          {reservaDelLote && senaReserva > 0 && (
+            <div
+              style={{
+                marginTop: "12px",
+                padding: "12px 16px",
+                borderRadius: "10px",
+                background: "#ecfdf5",
+                border: "1px solid #a7f3d0",
+                color: "#065f46",
+                fontSize: "14px",
+                lineHeight: 1.5,
+              }}
+            >
+              <strong>Este cliente tiene una reserva sobre este lote.</strong>{" "}
+              Ya abonó una seña de {fmtMoneda(senaReserva)}, que se descuenta
+              como entrega del total a financiar. Al registrar la venta, la
+              reserva queda convertida automáticamente.
+            </div>
+          )}
+
+          {/* Resumen calculado automáticamente (no editable) */}
+          <div className="sales-resumen">
+            <div className="sales-resumen-item">
+              <span className="sales-resumen-label">Precio de lista del lote</span>
+              <span className="sales-resumen-value">
+                {fmtMoneda(calculoVenta.precioLista)}
+              </span>
+            </div>
+            <div className="sales-resumen-item">
+              <span className="sales-resumen-label">Bonificación aplicada</span>
+              <span className="sales-resumen-value">
+                {fmtMoneda(calculoVenta.bonImp)}
+              </span>
+            </div>
+            <div className="sales-resumen-item">
+              <span className="sales-resumen-label">Precio final</span>
+              <span className="sales-resumen-value">
+                {fmtMoneda(calculoVenta.precioFinal)}
+              </span>
+            </div>
+            {calculoVenta.senaReserva > 0 && (
+              <div className="sales-resumen-item">
+                <span className="sales-resumen-label">
+                  Seña de reserva (ya abonada)
+                </span>
+                <span className="sales-resumen-value">
+                  − {fmtMoneda(calculoVenta.senaReserva)}
+                </span>
+              </div>
+            )}
+            <div className="sales-resumen-item">
+              <span className="sales-resumen-label">Importe financiado</span>
+              <span className="sales-resumen-value">
+                {fmtMoneda(calculoVenta.importeFinanciado)}
+              </span>
+            </div>
+            <div className="sales-resumen-item sales-resumen-destacado">
+              <span className="sales-resumen-label">Valor de cada cuota</span>
+              <span className="sales-resumen-value">
+                {calculoVenta.cantidad > 0
+                  ? `${fmtMoneda(calculoVenta.valorCuota)} × ${calculoVenta.cantidad} cuotas`
+                  : "Ingresá la cantidad de cuotas"}
+              </span>
+            </div>
           </div>
         </section>
 
@@ -1110,10 +1369,20 @@ function Sales({
             </h3>
 
             <p className="sales-section-description">
-              Podés cargar hasta 2 garantes. Todos los campos son opcionales.
+              Podés cargar hasta 3 garantes. Todos los campos son opcionales.
             </p>
+
+            <button
+              type="button"
+              className="sales-toggle-button"
+              onClick={() => setShowGarantes((v) => !v)}
+            >
+              {showGarantes ? "− Ocultar garantes" : "+ Agregar garantes"}
+            </button>
           </div>
 
+          {showGarantes && (
+          <>
           {/* GARANTE 1 */}
 
           <div className="guarantor-block">
@@ -1229,11 +1498,77 @@ function Sales({
               />
             </div>
           </div>
+
+          {/* GARANTE 3 */}
+
+          <div className="guarantor-block">
+            <div className="guarantor-title">Garante 3</div>
+
+            <div className="sales-section-grid">
+              <Field
+                label="Nombre"
+                placeholder="Nombre del garante"
+                {...register("garante3Nombre")}
+              />
+
+              <Field
+                label="Apellido"
+                placeholder="Apellido del garante"
+                {...register("garante3Apellido")}
+              />
+
+              <Field
+                label="DNI"
+                placeholder="Número de documento sin puntos"
+                inputMode="numeric"
+                maxLength={8}
+                {...register("garante3Dni", {
+                  validate: (value) => {
+                    const dni = String(value || "");
+
+                    if (!dni) {
+                      return true;
+                    }
+
+                    if (!/^\d+$/.test(dni)) {
+                      return "El DNI debe contener solamente números";
+                    }
+
+                    if (dni.length > 8) {
+                      return "El DNI no puede superar los 8 números";
+                    }
+
+                    return true;
+                  },
+
+                  onChange: (event) => {
+                    const value = String(event.target.value || "");
+
+                    event.target.value = value.replace(/\D/g, "").slice(0, 8);
+                  },
+                })}
+              />
+
+              <Field
+                label="Número de teléfono"
+                placeholder="Ej. 2266 123456"
+                {...register("garante3Telefono")}
+              />
+            </div>
+          </div>
+          </>
+          )}
         </section>
 
         {/* =================================================
             BOTONES
         ================================================= */}
+
+        {submitError && (
+          <p className="sales-submit-error" role="alert">
+            {submitError}
+          </p>
+        )}
 
         <div className="sales-element-10">
           <Button

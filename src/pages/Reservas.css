@@ -1,0 +1,154 @@
+.reservas-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.reservas-card {
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
+  border-radius: 16px;
+  padding: 1.5rem;
+  box-shadow: 0 1px 2px rgba(16, 24, 40, 0.04);
+}
+
+.reservas-card-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #111827;
+  margin: 0 0 1rem 0;
+}
+
+.reservas-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+@media (max-width: 720px) {
+  .reservas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.reservas-resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: #f9fafb;
+  border: 1px solid #eef0f3;
+  border-radius: 12px;
+}
+
+.reservas-resumen > div {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.reservas-resumen-k {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.reservas-resumen-destacado {
+  color: #047857;
+  font-weight: 700;
+}
+
+.reservas-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 1.25rem;
+}
+
+.reservas-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.reservas-alert {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.reservas-alert-error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.reservas-alert-ok {
+  background: #ecfdf5;
+  border: 1px solid #a7f3d0;
+  color: #047857;
+}
+
+.reservas-empty {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin: 0;
+}
+
+.reservas-table-wrap {
+  overflow-x: auto;
+}
+
+.reservas-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.reservas-table th,
+.reservas-table td {
+  text-align: left;
+  padding: 0.75rem 0.85rem;
+  border-bottom: 1px solid #eef0f3;
+  vertical-align: top;
+}
+
+.reservas-table th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #6b7280;
+}
+
+.reservas-sub {
+  font-size: 0.78rem;
+  color: #9ca3af;
+}
+
+.reservas-row-actions {
+  white-space: nowrap;
+}
+
+.reservas-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.reservas-badge-activa {
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+
+.reservas-badge-convertida {
+  background: #ecfdf5;
+  color: #047857;
+}
+
+.reservas-badge-cancelada {
+  background: #f3f4f6;
+  color: #6b7280;
+}

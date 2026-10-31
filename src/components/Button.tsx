@@ -1,4 +1,5 @@
-// @ts-nocheck
+
+ // @ts-nocheck
 import { cn } from "../lib/utils.ts";
 import "./Button.css";
 
@@ -8,11 +9,14 @@ function Button({
   onClick,
   className = "",
   type = "button",
+  disabled = false,
+  ...props
 }) {
   return (
     <button
       type={type}
       onClick={onClick}
+      disabled={disabled}
       className={cn(
         "button-base",
         variant === "primary" && "button-element-1",
@@ -21,6 +25,7 @@ function Button({
         variant === "danger" && "button-element-4",
         className,
       )}
+      {...props}
     >
       {children}
     </button>
