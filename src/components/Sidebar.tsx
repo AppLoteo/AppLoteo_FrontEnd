@@ -5,7 +5,15 @@ import { navItems, SIFRAN_LOGO } from "../data/data.ts";
 import Button from "../components/Button.tsx";
 import "./Sidebar.css";
 
-function Sidebar({ view, setView, onClose }) {
+function Sidebar({ view, setView, onClose, allowedKeys, hidden = false }) {
+  // Si recibimos una lista de keys permitidas, filtramos el menu segun el rol.
+  const items =
+    Array.isArray(allowedKeys) && allowedKeys.length > 0
+      ? navItems.filter((it) => allowedKeys.includes(it.key))
+      : navItems;
+
+  // Para roles con una sola pantalla (ej. Cobranza) no mostramos el menu.
+  if (hidden) return null;
   return (
     <>
       <div className="sidebar-overlay" onClick={onClose} />
@@ -32,7 +40,7 @@ function Sidebar({ view, setView, onClose }) {
         <p className="sidebar-element-8">Menú principal</p>
 
         <nav className="sidebar-element-9">
-          {navItems.map(({ key, label, icon: Icon }) => (
+          {items.map(({ key, label, icon: Icon }) => (
             <button
               key={key}
               onClick={() => {

@@ -291,3 +291,96 @@
     padding: 1.25rem;
   }
 }
+
+/* =====================================================
+   REPORTES - AGREGADOS (resumen real, tabla, deudores)
+===================================================== */
+
+.reports-alert {
+  margin: 0.75rem 0;
+  padding: 0.75rem 1rem;
+  border-radius: 0.5rem;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.9rem;
+}
+
+.reports-resumen {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+
+.reports-resumen-card {
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  padding: 0.9rem 1rem;
+  background: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.reports-resumen-label {
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.reports-resumen-valor {
+  font-size: 1.5rem;
+}
+
+.reports-resumen-libre {
+  border-left: 4px solid #22c55e;
+}
+.reports-resumen-reservado {
+  border-left: 4px solid #f59e0b;
+}
+.reports-resumen-vendido {
+  border-left: 4px solid #ef4444;
+}
+
+.reports-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.reports-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+.reports-table th,
+.reports-table td {
+  border-bottom: 1px solid #e2e8f0;
+  padding: 0.6rem 0.8rem;
+  text-align: left;
+}
+
+.reports-table th {
+  background: #f1f5f9;
+}
+
+.reports-deudores-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.reports-deudores-total {
+  font-size: 0.9rem;
+  color: #475569;
+}
+
+.reports-empty {
+  color: #64748b;
+  font-size: 0.9rem;
+}

@@ -137,3 +137,67 @@ border: none;
   height:1rem;
 }
 
+.header-loteo-selector {
+  display:flex;
+  flex-direction:column;
+  gap:0.15rem;
+  margin-right:0.5rem;
+}
+
+.header-loteo-selector-label {
+  font-size:0.7rem;
+  line-height:1rem;
+  color:var(--muted-text);
+  text-transform:uppercase;
+  letter-spacing:0.03em;
+}
+
+.header-loteo-selector-input {
+  padding:0.4rem 0.6rem;
+  border:1px solid var(--border, #e2e8f0);
+  border-radius:0.5rem;
+  background:#fff;
+  font-size:0.85rem;
+  color:var(--text, #0f172a);
+  min-width:11rem;
+  cursor:pointer;
+}
+
+/* ===== Cotizacion del dolar en el header ===== */
+.header-dolar {
+  display:flex;
+  align-items:center;
+  gap:0.4rem;
+  border-radius:9999px;
+  background:linear-gradient(135deg,#ecfdf3,#d1fae5);
+  border:1px solid #a7f3d0;
+  padding:0.35rem 0.8rem;
+  color:#15803d;
+  font-weight:700;
+  white-space:nowrap;
+}
+
+.header-dolar-icon {
+  width:1rem;
+  height:1rem;
+}
+
+.header-dolar-label {
+  display:none;
+  font-size:0.72rem;
+  text-transform:uppercase;
+  letter-spacing:0.03em;
+  font-weight:600;
+  opacity:0.85;
+}
+
+@media (min-width: 640px) {
+  .header-dolar-label {
+    display:inline;
+  }
+}
+
+.header-dolar-valor {
+  font-size:0.9rem;
+}
+

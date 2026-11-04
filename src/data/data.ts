@@ -1,13 +1,14 @@
-import { BarChart3, Building2, CircleDollarSign, ClipboardList, Home, Map, MapPinned, Users, User } from 'lucide-react';
+import { BarChart3, Building2, CircleDollarSign, ClipboardList, Home, Map, MapPinned, Users, User, BookmarkCheck } from 'lucide-react';
 
-export const BALCARCE_LOGO = 'public/loteo-balcarce-norte-logo.jpeg';
-export const SIFRAN_LOGO = 'public/sifran-invin-logo.jpeg';
+export const BALCARCE_LOGO = '/loteo-balcarce-norte-logo.jpeg';
+export const SIFRAN_LOGO = '/sifran-invin-logo.jpeg';
 
 export const navItems = [
   { key: 'dashboard', label: 'Resumen general', icon: Home },
   { key: 'loteos', label: 'Loteo', icon: Building2 },
   { key: 'manzanas', label: 'Manzanas', icon: Map },
   { key: 'lotes', label: 'Lotes', icon: MapPinned },
+  { key: 'reservas', label: 'Reservas', icon: BookmarkCheck },
   { key: 'clientes', label: 'Clientes', icon: Users },
   { key: 'ventas', label: 'Ventas', icon: CircleDollarSign },
   { key: 'cobranzas', label: 'Cobranzas', icon: ClipboardList },

@@ -212,3 +212,183 @@
     width: 100%;
   }
 }
+
+/* ===== Tarjeta de manzana: acciones (lapiz / tacho) ===== */
+.manzanas-card {
+  cursor: pointer;
+}
+
+.manzanas-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.manzanas-card-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.manzanas-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 0.6rem;
+  border: 1px solid var(--line);
+  background: #fff;
+  color: var(--muted-text);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.manzanas-icon-btn:hover {
+  background: var(--soft);
+  color: var(--brand);
+  border-color: var(--brand);
+}
+
+.manzanas-icon-btn-danger:hover {
+  background: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.manzanas-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* ===== Modal de confirmacion de borrado ===== */
+.manzanas-delete-modal {
+  margin-top: 1rem;
+  display: grid;
+  gap: 0.5rem;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+
+.manzanas-delete-modal-hint {
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
+/* ===== Filtros de manzanas (selector + buscador) ===== */
+.manzanas-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: flex-end;
+  margin-bottom: 1.25rem;
+}
+.manzanas-loteo-selector {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  min-width: 200px;
+}
+.manzanas-loteo-selector-label {
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.7;
+}
+.manzanas-loteo-selector-input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  background: #fff;
+  color: var(--ink);
+}
+.manzanas-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 260px;
+  max-width: 420px;
+}
+.manzanas-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  width: 1rem;
+  height: 1rem;
+  color: var(--muted-text);
+  opacity: 0.6;
+  pointer-events: none;
+}
+.manzanas-search-input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 2.5rem;
+  padding: 0 0.75rem 0 2.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  outline: none;
+  background: #fff;
+  color: inherit;
+}
+.manzanas-loteo-selector-input:focus,
+.manzanas-search-input:focus {
+  outline: none;
+  border-color: var(--brand, var(--gold, #c9a23f));
+}
+
+/* ===== Resaltado de la manzana consultada ===== */
+.manzanas-card {
+  transition: box-shadow 0.15s ease, border-color 0.15s ease,
+    transform 0.15s ease;
+}
+.manzanas-card-active {
+  border-color: var(--gold, #c9a23f) !important;
+  box-shadow: 0 0 0 2px var(--gold, #c9a23f);
+}
+
+/* ===== Estadisticas por manzana ===== */
+.manzanas-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+.manzanas-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 0.25rem;
+  border-radius: 0.5rem;
+  background: rgba(0, 0, 0, 0.04);
+}
+.manzanas-stat-num {
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+.manzanas-stat-label {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  opacity: 0.75;
+}
+.manzanas-stat-libre .manzanas-stat-num {
+  color: #15803d;
+}
+.manzanas-stat-reservado .manzanas-stat-num {
+  color: #b45309;
+}
+.manzanas-stat-vendido .manzanas-stat-num {
+  color: #b91c1c;
+}
+.manzanas-stat-total .manzanas-stat-num {
+  color: var(--gold, #c9a23f);
+}
+.manzanas-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 2rem;
+  opacity: 0.7;
+}
