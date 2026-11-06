@@ -86,7 +86,6 @@ function Header({
         <Button variant="ghost" onClick={onMenu} className="header-element-2">
           ☰
         </Button>
-        <Logo compact />
       </div>
 
       <div className="header-element-3">

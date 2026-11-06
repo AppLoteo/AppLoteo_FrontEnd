@@ -5,11 +5,11 @@ export const SIFRAN_LOGO = '/sifran-invin-logo.jpeg';
 
 export const navItems = [
   { key: 'dashboard', label: 'Resumen general', icon: Home },
-  { key: 'loteos', label: 'Loteo', icon: Building2 },
+  { key: 'loteos', label: 'Loteos', icon: Building2 },
   { key: 'manzanas', label: 'Manzanas', icon: Map },
   { key: 'lotes', label: 'Lotes', icon: MapPinned },
-  { key: 'reservas', label: 'Reservas', icon: BookmarkCheck },
   { key: 'clientes', label: 'Clientes', icon: Users },
+  { key: 'reservas', label: 'Reservas', icon: BookmarkCheck },
   { key: 'ventas', label: 'Ventas', icon: CircleDollarSign },
   { key: 'cobranzas', label: 'Cobranzas', icon: ClipboardList },
   { key: 'reportes', label: 'Reportes', icon: BarChart3 },
