@@ -109,6 +109,8 @@ function Manzanas({
   } = useForm({
     defaultValues: getDefaultValues(loteos, localLoteo),
     mode: "onBlur",
+    reValidateMode: "onChange",
+    criteriaMode: "firstError",
   });
 
   const loteoSeleccionado = watch("loteo");
@@ -409,7 +411,7 @@ function Manzanas({
   return (
     <div className="manzanas-container">
       <PageHeading
-        title="Manzana del lote correspondiente"
+        title="Manzanas"
         description="Organizá y consultá las manzanas que componen el loteo."
         action={
           <Button type="button" onClick={openCreateModal}>
@@ -422,9 +424,7 @@ function Manzanas({
       {/* FILTROS: selector local + buscador libre */}
       <div className="manzanas-filters">
         <label className="manzanas-loteo-selector">
-          <span className="manzanas-loteo-selector-label">
-            Loteo
-          </span>
+          <span className="manzanas-loteo-selector-label">Loteo</span>
           <select
             value={localLoteo}
             onChange={(e) => setLocalLoteo(e.target.value)}
@@ -457,148 +457,150 @@ function Manzanas({
           const stats = statsDeManzana(lots, m);
           const activa = highlightedKey === cardKey;
           return (
-          <div
-            key={cardKey}
-            onClick={() =>
-              setHighlightedKey((prev) =>
-                prev === cardKey ? "" : cardKey,
-              )
-            }
-            className={`manzanas-element-3 manzanas-card${
-              activa ? " manzanas-card-active" : ""
-            }`}
-            role="button"
-            tabIndex={0}
-            aria-pressed={activa}
-          >
-            <div className="manzanas-card-top">
-              <span className="manzanas-element-4">
-                <Map className="manzanas-element-5" />
-              </span>
-
-              <div className="manzanas-card-actions">
-                <button
-                  type="button"
-                  className="manzanas-icon-btn"
-                  aria-label={`Modificar ${m.name}`}
-                  title="Modificar"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    openEditModal(m);
-                  }}
-                >
-                  <Pencil className="manzanas-icon" />
-                </button>
-                <button
-                  type="button"
-                  className="manzanas-icon-btn manzanas-icon-btn-danger"
-                  aria-label={`Eliminar ${m.name}`}
-                  title="Eliminar"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setDeleteError("");
-                    setDeleteTarget(m);
-                  }}
-                >
-                  <Trash2 className="manzanas-icon" />
-                </button>
-              </div>
-            </div>
-
-            <h2 className="manzanas-element-6">{m.name}</h2>
-
-            <p className="manzanas-element-7">Loteo {m.loteo}</p>
-
-            <div className="manzanas-element-8">
-              <span>
-                <strong className="manzanas-element-9">
-                  {m.circunscripcion || "—"}
-                </strong>
-
-                <span className="manzanas-element-10">Circunscripción</span>
-              </span>
-
-              <span>
-                <strong className="manzanas-element-9">
-                  {m.seccion || "—"}
-                </strong>
-
-                <span className="manzanas-element-10">Sección</span>
-              </span>
-
-              <span>
-                <strong className="manzanas-element-9">
-                  {m.quinta || "—"}
-                </strong>
-
-                <span className="manzanas-element-10">Quinta/Chacra</span>
-              </span>
-
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.parcela || "—"}
-                </strong>
-
-                <span className="manzanas-element-12">Parcela</span>
-              </span>
-
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_par_1 || "—"}
-                </strong>
-
-                <span className="manzanas-element-12">Calle Par/Nombre 1</span>
-              </span>
-
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_par_2 || "—"}
-                </strong>
-
-                <span className="manzanas-element-12">Calle Par/Nombre 2</span>
-              </span>
-
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_impar_1 || "—"}
-                </strong>
-
-                <span className="manzanas-element-12">
-                  Calle Impar/Nombre 1
+            <div
+              key={cardKey}
+              onClick={() =>
+                setHighlightedKey((prev) => (prev === cardKey ? "" : cardKey))
+              }
+              className={`manzanas-element-3 manzanas-card${
+                activa ? " manzanas-card-active" : ""
+              }`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={activa}
+            >
+              <div className="manzanas-card-top">
+                <span className="manzanas-element-4">
+                  <Map className="manzanas-element-5" />
                 </span>
-              </span>
 
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_impar_2 || "—"}
-                </strong>
+                <div className="manzanas-card-actions">
+                  <button
+                    type="button"
+                    className="manzanas-icon-btn"
+                    aria-label={`Modificar ${m.name}`}
+                    title="Modificar"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditModal(m);
+                    }}
+                  >
+                    <Pencil className="manzanas-icon" />
+                  </button>
+                  <button
+                    type="button"
+                    className="manzanas-icon-btn manzanas-icon-btn-danger"
+                    aria-label={`Eliminar ${m.name}`}
+                    title="Eliminar"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteError("");
+                      setDeleteTarget(m);
+                    }}
+                  >
+                    <Trash2 className="manzanas-icon" />
+                  </button>
+                </div>
+              </div>
 
-                <span className="manzanas-element-12">
-                  Calle Impar/Nombre 2
+              <h2 className="manzanas-element-6">{m.name}</h2>
+
+              <p className="manzanas-element-7">Loteo {m.loteo}</p>
+
+              <div className="manzanas-element-8">
+                <span>
+                  <strong className="manzanas-element-9">
+                    {m.circunscripcion || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-10">Circunscripción</span>
                 </span>
-              </span>
-            </div>
 
-            {/* ESTADISTICAS POR MANZANA (datos reales) */}
-            <div className="manzanas-stats">
-              <div className="manzanas-stat manzanas-stat-libre">
-                <span className="manzanas-stat-num">{stats.libres}</span>
-                <span className="manzanas-stat-label">Libres</span>
+                <span>
+                  <strong className="manzanas-element-9">
+                    {m.seccion || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-10">Sección</span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-9">
+                    {m.quinta || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-10">Quinta/Chacra</span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.parcela || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">Parcela</span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_par_1 || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">
+                    Calle Par/Nombre 1
+                  </span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_par_2 || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">
+                    Calle Par/Nombre 2
+                  </span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_impar_1 || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">
+                    Calle Impar/Nombre 1
+                  </span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_impar_2 || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">
+                    Calle Impar/Nombre 2
+                  </span>
+                </span>
               </div>
-              <div className="manzanas-stat manzanas-stat-reservado">
-                <span className="manzanas-stat-num">{stats.reservados}</span>
-                <span className="manzanas-stat-label">Reservados</span>
-              </div>
-              <div className="manzanas-stat manzanas-stat-vendido">
-                <span className="manzanas-stat-num">{stats.vendidos}</span>
-                <span className="manzanas-stat-label">Vendidos</span>
-              </div>
-              <div className="manzanas-stat manzanas-stat-total">
-                <span className="manzanas-stat-num">{stats.total}</span>
-                <span className="manzanas-stat-label">Total</span>
+
+              {/* ESTADISTICAS POR MANZANA (datos reales) */}
+              <div className="manzanas-stats">
+                <div className="manzanas-stat manzanas-stat-libre">
+                  <span className="manzanas-stat-num">{stats.libres}</span>
+                  <span className="manzanas-stat-label">Libres</span>
+                </div>
+                <div className="manzanas-stat manzanas-stat-reservado">
+                  <span className="manzanas-stat-num">{stats.reservados}</span>
+                  <span className="manzanas-stat-label">Reservados</span>
+                </div>
+                <div className="manzanas-stat manzanas-stat-vendido">
+                  <span className="manzanas-stat-num">{stats.vendidos}</span>
+                  <span className="manzanas-stat-label">Vendidos</span>
+                </div>
+                <div className="manzanas-stat manzanas-stat-total">
+                  <span className="manzanas-stat-num">{stats.total}</span>
+                  <span className="manzanas-stat-label">Total</span>
+                </div>
               </div>
             </div>
-          </div>
           );
         })}
 
@@ -705,7 +707,8 @@ function Manzanas({
                 </h3>
 
                 <p className="manzanas-form-section-description">
-                  Completá los datos catastrales correspondientes a la manzana (opcionales).
+                  Completá los datos catastrales correspondientes a la manzana
+                  (opcionales).
                 </p>
               </div>
 
@@ -774,48 +777,73 @@ function Manzanas({
 
               <div className="manzanas-form-grid">
                 {/* CALLE PAR 1 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Par/Nombre 1"
                     placeholder="Ej. Calle 10"
                     error={errors.calle_par_1?.message}
-                    {...register("calle_par_1")}
+                    {...register("calle_par_1", {
+                      required: "Ingresá la calle Par/Nombre 1.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle par 1 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
                 </div>
-
                 {/* CALLE PAR 2 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Par/Nombre 2"
                     placeholder="Ej. Calle 12"
                     error={errors.calle_par_2?.message}
-                    {...register("calle_par_2")}
+                    {...register("calle_par_2", {
+                      required: "Ingresá la calle Par/Nombre 2.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle par 2 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
                 </div>
-
                 {/* CALLE IMPAR 1 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Impar/Nombre 1"
                     placeholder="Ej. Calle 07"
                     error={errors.calle_impar_1?.message}
-                    {...register("calle_impar_1")}
+                    {...register("calle_impar_1", {
+                      required: "Ingresá la calle Impar/Nombre 1.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle impar 1 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
                 </div>
-
                 {/* CALLE IMPAR 2 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Impar/Nombre 2"
                     placeholder="Ej. Calle 09"
                     error={errors.calle_impar_2?.message}
-                    {...register("calle_impar_2")}
+                    {...register("calle_impar_2", {
+                      required: "Ingresá la calle Impar/Nombre 2.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle impar 2 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
-                </div>
+                </div>{" "}
               </div>
             </section>
 
