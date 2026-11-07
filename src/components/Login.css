@@ -219,7 +219,7 @@
 .login-forgot-link {
   background: none;
   border: none;
-  color: #2563eb;
+  color: #0e151f;
   font-size: 0.9rem;
   font-weight: 600;
   cursor: pointer;
@@ -228,9 +228,7 @@
   align-self: center;
   text-decoration: underline;
 }
-.login-forgot-link:hover {
-  color: #1d4ed8;
-}
+
 .login-forgot-ok {
   color: #15803d;
   font-size: 0.9rem;

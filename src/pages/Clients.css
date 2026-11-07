@@ -72,7 +72,10 @@
   background-color: #fff;
   text-align: left;
   cursor: pointer;
-  transition: background-color 150ms ease;
+  transition:
+    transform 0.18s ease,
+    box-shadow 0.18s ease,
+    background-color 0.18s ease;
 }
 
 .clients-element-7:last-child {
@@ -80,7 +83,9 @@
 }
 
 .clients-element-7:hover {
-  background-color: color-mix(in srgb, var(--cream) 40%, transparent);
+  transform: scale(1.01);
+  background-color: #f6f2e8;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 
 .clients-element-8 {

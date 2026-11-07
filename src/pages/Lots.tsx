@@ -436,15 +436,13 @@ function Lots({
    * ---------------------------------------------------------
    */
 
-
   const filtered = useMemo(() => {
     const search = normalize(query);
 
     return lots
       .filter((lot) => {
         const matchesSelectedLoteo =
-          !selectedLoteo ||
-          normalize(lot.loteo) === normalize(selectedLoteo);
+          !selectedLoteo || normalize(lot.loteo) === normalize(selectedLoteo);
 
         const searchableText = normalize(
           `${lot.id ?? ""} ${lot.block ?? ""} ${lot.status ?? ""} ${
@@ -452,20 +450,17 @@ function Lots({
           } ${lot.direccion ?? ""}`,
         );
 
-        const matchesQuery =
-          !search || searchableText.includes(search);
+        const matchesQuery = !search || searchableText.includes(search);
 
         const matchesLoteo =
-          !filterLoteo ||
-          normalize(lot.loteo) === normalize(filterLoteo);
+          !filterLoteo || normalize(lot.loteo) === normalize(filterLoteo);
 
         const matchesBlock =
           !filterBlock ||
           normalize(getBlockName(lot.block)) === normalize(filterBlock);
 
         const matchesStatus =
-          !filterStatus ||
-          normalize(lot.status) === normalize(filterStatus);
+          !filterStatus || normalize(lot.status) === normalize(filterStatus);
 
         return (
           matchesSelectedLoteo &&
@@ -476,9 +471,7 @@ function Lots({
         );
       })
       .sort((a, b) => {
-        const blockCompare = normalize(
-          getBlockName(a.block),
-        ).localeCompare(
+        const blockCompare = normalize(getBlockName(a.block)).localeCompare(
           normalize(getBlockName(b.block)),
           "es",
           { numeric: true, sensitivity: "base" },
@@ -486,21 +479,12 @@ function Lots({
 
         if (blockCompare !== 0) return blockCompare;
 
-        return normalize(a.id).localeCompare(
-          normalize(b.id),
-          "es",
-          { numeric: true, sensitivity: "base" },
-        );
+        return normalize(a.id).localeCompare(normalize(b.id), "es", {
+          numeric: true,
+          sensitivity: "base",
+        });
       });
-  }, [
-    lots,
-    query,
-    filterLoteo,
-    filterBlock,
-    filterStatus,
-    selectedLoteo,
-  ]);
-
+  }, [lots, query, filterLoteo, filterBlock, filterStatus, selectedLoteo]);
 
   /*
    * ---------------------------------------------------------
@@ -863,21 +847,17 @@ function Lots({
   return (
     <div className="lots-container">
       <PageHeading
-  title={
-    selectedLoteo
-      ? `Lotes del Loteo ${selectedLoteo}`
-      : "Lotes"
-  }
-  description="Consultá el estado y la información comercial de cada lote."
-  action={
-    canCreate ? (
-      <Button type="button" onClick={openCreateModal}>
-        <Plus className="lots-element-1" />
-        Crear lote
-      </Button>
-    ) : null
-  }
-/>
+        title={selectedLoteo ? `Lotes del Loteo ${selectedLoteo}` : "Lotes"}
+        description="Consultá el estado y la información comercial de cada lote."
+        action={
+          canCreate ? (
+            <Button type="button" onClick={openCreateModal}>
+              <Plus className="lots-element-1" />
+              Crear lote
+            </Button>
+          ) : null
+        }
+      />
 
       <div className="lots-element-2">
         {deleteError && (

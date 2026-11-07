@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Building2, Plus, Pencil, Trash2, MapPin, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, MapPin, Search } from "lucide-react";
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import Modal from "../components/Modal.tsx";
@@ -188,9 +188,8 @@ function Loteos({
           return (
             <div key={nombre} className="loteos-element-3">
               <div className="loteos-card-top">
-                <span className="loteos-element-4">
-                  <Building2 className="loteos-element-5" />
-                </span>
+                <h2 className="loteos-element-6">{nombre}</h2>
+
                 <div className="loteos-card-actions">
                   <button
                     type="button"
@@ -201,6 +200,7 @@ function Loteos({
                   >
                     <Pencil className="loteos-icon" />
                   </button>
+
                   <button
                     type="button"
                     className="loteos-icon-btn loteos-icon-btn-danger"
@@ -215,9 +215,6 @@ function Loteos({
                   </button>
                 </div>
               </div>
-
-              <h2 className="loteos-element-6">{nombre}</h2>
-
               {obj.descripcion ? (
                 <p className="loteos-element-7">{obj.descripcion}</p>
               ) : (
