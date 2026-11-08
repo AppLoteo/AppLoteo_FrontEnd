@@ -43,39 +43,46 @@ function Login({ onLogin }) {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
 
-    if (!dni.trim()) {
-      setError("Ingresá tu DNI.");
+
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
+
+  if (!dni.trim()) {
+    setError("Ingresá el DNI.");
+    return;
+  }
+
+  if (!/^\d{7,8}$/.test(dni)) {
+    setError("El DNI debe tener entre 7 y 8 números.");
+    return;
+  }
+
+  if (!password.trim()) {
+    setError("Ingresá tu contraseña.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const data = await apiLogin(dni, password);
+    const user = data?.user;
+
+    if (!user) {
+      setError("DNI o contraseña incorrectos");
       return;
     }
 
-    if (!password) {
-      setError("Ingresá tu contraseña.");
-      return;
-    }
+    onLogin(user);
+  } catch (err) {
+    setError("DNI o contraseña incorrectos");
+  } finally {
+    setLoading(false);
+  }
+};
 
-    setLoading(true);
-    try {
-      // El back valida DNI + contraseña y devuelve el rol ya asignado.
-      const data = await apiLogin(dni, password);
-      const user = data?.user;
-
-      if (!user) {
-        setError("No se pudo obtener el usuario. Intentá nuevamente.");
-        setLoading(false);
-        return;
-      }
-
-      // El rol lo define el backend según el usuario (ya no se elige).
-      onLogin(user);
-    } catch (err) {
-      setError(err?.message || "No se pudo iniciar sesión.");
-      setLoading(false);
-    }
-  };
 
   return (
     <main className="login-container">
