@@ -298,6 +298,8 @@ function AppShell({
                 element={
                   <Profile
                     onBack={() => setView("dashboard")}
+                    user={user}
+                    onBack={() => navigate("/dashboard")}
                     onLogout={logout}
                   />
                 }
