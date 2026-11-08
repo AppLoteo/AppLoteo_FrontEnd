@@ -297,6 +297,7 @@ function AppShell({
                 path="/perfil"
                 element={
                   <Profile
+                    onBack={() => setView("dashboard")}
                     user={user}
                     onBack={() => navigate("/dashboard")}
                     onLogout={logout}
@@ -687,7 +688,8 @@ function Root() {
     return (
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="*" element={<Login onLogin={handleLogin} />} />
+
+        <Route path="*" element={<Login key="login" onLogin={handleLogin} />} />
       </Routes>
     );
   }
