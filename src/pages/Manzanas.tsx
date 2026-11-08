@@ -2,14 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import Modal from "../components/Modal.tsx";
 import PageHeading from "../components/PageHeading.tsx";
 
-import { Map, Plus, Pencil, Trash2, Search } from "lucide-react";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
 
 import "./Manzanas.css";
 
@@ -470,9 +469,7 @@ function Manzanas({
               aria-pressed={activa}
             >
               <div className="manzanas-card-top">
-                <span className="manzanas-element-4">
-                  <Map className="manzanas-element-5" />
-                </span>
+                <h2 className="manzanas-element-6">{m.name}</h2>
 
                 <div className="manzanas-card-actions">
                   <button
@@ -487,6 +484,7 @@ function Manzanas({
                   >
                     <Pencil className="manzanas-icon" />
                   </button>
+
                   <button
                     type="button"
                     className="manzanas-icon-btn manzanas-icon-btn-danger"
@@ -502,8 +500,6 @@ function Manzanas({
                   </button>
                 </div>
               </div>
-
-              <h2 className="manzanas-element-6">{m.name}</h2>
 
               <p className="manzanas-element-7">Loteo {m.loteo}</p>
 

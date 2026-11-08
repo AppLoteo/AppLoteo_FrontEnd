@@ -33,6 +33,7 @@
 
 .lots-filters {
   display: grid;
+  border-radius: 50% 50% 0 0;
   grid-template-columns:
     minmax(150px, 1fr)
     minmax(150px, 1fr)
@@ -379,6 +380,18 @@
 
 .lots-element-42 {
   color: #dc2626;
+  border-radius: 0.6rem;
+  transition: all 0.15s ease;
+}
+
+.lots-element-42:hover {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.lots-element-42:hover .lots-element-43 {
+  color: #b91c1c;
 }
 
 .lots-element-41,
@@ -619,7 +632,7 @@
 }
 .lots-row-clickable:hover {
   transform: scale(1.01);
-  background-color: rgba(37, 99, 235, 0.06);
+  background-color: #f6f2e8;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.1);
 }
 

@@ -201,7 +201,7 @@ const handleSubmit = async (e) => {
                   className="login-element-17"
                   disabled={loading}
                 >
-                  {loading ? "Ingresando..." : "Ingresar al sistema"}
+                  {loading ? "Iniciando sesión" : "Iniciar sesión"}
                 </Button>
 
                 <button
