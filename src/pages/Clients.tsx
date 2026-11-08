@@ -21,21 +21,18 @@ import "./Clients.css";
 const money = (n) => {
   const v = Number(n || 0);
 
-  try {
-    return v.toLocaleString("es-AR", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    });
-  } catch {
-    return `$${v}`;
-  }
+  return v.toLocaleString("es-AR", {
+    style: "currency",
+    currency: "USD",
+    maximumFractionDigits: 0,
+  });
 };
 
 // Iniciales del cliente.
 const initials = (nombre, apellido) => {
   const a = String(nombre || "").trim()[0] || "";
   const b = String(apellido || "").trim()[0] || "";
+
   return (a + b).toUpperCase() || "CL";
 };
 
@@ -51,21 +48,18 @@ function Clients() {
   const [ventas, setVentas] = useState([]);
   const [cuotas, setCuotas] = useState([]);
   const [clienteRoleId, setClienteRoleId] = useState(null);
+
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
-  // Cliente seleccionado para ver o editar.
   const [selected, setSelected] = useState(null);
-
-  // Modal para crear clientes.
   const [showCreate, setShowCreate] = useState(false);
 
-  // Eliminación.
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  // Carga de datos del backend.
+  // Cargar datos del backend.
   const reload = async () => {
     setLoading(true);
     setLoadError("");
@@ -86,13 +80,11 @@ function Clients() {
         .map(api.mapUsuario)
         .filter((u) => api.esRolCliente(u.role))
         .sort((a, b) =>
-          `${a.apellido ?? ""} ${a.nombre ?? ""}`
-            .trim()
-            .localeCompare(
-              `${b.apellido ?? ""} ${b.nombre ?? ""}`.trim(),
-              "es",
-              { sensitivity: "base" },
-            ),
+          `${a.apellido ?? ""} ${a.nombre ?? ""}`.localeCompare(
+            `${b.apellido ?? ""} ${b.nombre ?? ""}`,
+            "es",
+            { sensitivity: "base" },
+          ),
         );
 
       setClientes(soloClientes);
@@ -112,7 +104,7 @@ function Clients() {
     reload();
   }, []);
 
-  // Cuotas agrupadas por venta.
+  // Agrupar cuotas por venta.
   const cuotasByVenta = useMemo(() => {
     const map = new Map();
 
@@ -121,7 +113,9 @@ function Clients() {
 
       if (vid == null) continue;
 
-      if (!map.has(vid)) map.set(vid, []);
+      if (!map.has(vid)) {
+        map.set(vid, []);
+      }
 
       map.get(vid).push(c);
     }
@@ -129,7 +123,7 @@ function Clients() {
     return map;
   }, [cuotas]);
 
-  // Ventas agrupadas por comprador.
+  // Agrupar ventas por comprador.
   const ventasByComprador = useMemo(() => {
     const map = new Map();
 
@@ -138,7 +132,9 @@ function Clients() {
 
       if (cid == null) continue;
 
-      if (!map.has(cid)) map.set(cid, []);
+      if (!map.has(cid)) {
+        map.set(cid, []);
+      }
 
       map.get(cid).push(v);
     }
@@ -146,9 +142,13 @@ function Clients() {
     return map;
   }, [ventas]);
 
-  // Resumen de cuenta por cliente.
-  const resumenCliente = (clientId) => {
-    const vts = ventasByComprador.get(clientId) || [];
+  // Resumen de cuenta por cliente y lote.
+  const resumenCliente = (clientId, ventaId = null) => {
+    let vts = ventasByComprador.get(clientId) || [];
+
+    if (ventaId != null) {
+      vts = vts.filter((v) => String(v.id) === String(ventaId));
+    }
 
     let totalPagado = 0;
     let deuda = 0;
@@ -185,7 +185,7 @@ function Clients() {
         deuda += saldo;
 
         if (CUOTA_PAGADA(c.estado)) {
-          cuotasPagas += 1;
+          cuotasPagas++;
         } else if (!proxima) {
           proxima = c;
         }
@@ -203,20 +203,64 @@ function Clients() {
     };
   };
 
-  // Búsqueda de clientes.
+  // Clientes visibles: una fila por cada lote adquirido.
   const visibles = useMemo(() => {
     const q = query.trim().toLowerCase();
+    const filas = [];
 
-    if (!q) return clientes;
+    for (const cliente of clientes) {
+      const ventasCliente = ventasByComprador.get(cliente.id) || [];
 
-    return clientes.filter((c) =>
-      `${c.nombre} ${c.apellido} ${c.dni} ${c.email}`.toLowerCase().includes(q),
+      if (ventasCliente.length === 0) {
+        filas.push({
+          cliente,
+          ventaId: null,
+          loteTexto: "Sin lote asignado",
+          filaId: `${cliente.id}-sin-venta`,
+        });
+
+        continue;
+      }
+
+      for (const venta of ventasCliente) {
+        const mz = venta.lote?.manzana?.nombre
+          ? ` · ${venta.lote.manzana.nombre}`
+          : "";
+
+        const loteTexto = venta.lote
+          ? `${venta.lote.nombre ?? ""}${mz}`.trim()
+          : "Sin lote asignado";
+
+        filas.push({
+          cliente,
+          ventaId: venta.id,
+          loteTexto,
+          filaId: `${cliente.id}-venta-${venta.id}`,
+        });
+      }
+    }
+
+    const filtradas = filas.filter(({ cliente, loteTexto }) =>
+      `${cliente.nombre} ${cliente.apellido} ${cliente.dni} ${cliente.email} ${loteTexto}`
+        .toLowerCase()
+        .includes(q),
     );
-  }, [clientes, query]);
+
+    return filtradas.sort((a, b) =>
+      `${a.cliente.apellido ?? ""} ${a.cliente.nombre ?? ""}`.localeCompare(
+        `${b.cliente.apellido ?? ""} ${b.cliente.nombre ?? ""}`,
+        "es",
+        { sensitivity: "base" },
+      ),
+    );
+  }, [clientes, ventasByComprador, query]);
 
   // Abrir detalle del cliente.
-  const editarCliente = (cliente) => {
-    setSelected(cliente);
+  const editarCliente = (cliente, ventaId = null) => {
+    setSelected({
+      cliente,
+      ventaId,
+    });
   };
 
   // Confirmar eliminación.
@@ -241,12 +285,12 @@ function Clients() {
     }
   };
 
-  // Si hay un cliente seleccionado, mostramos su detalle.
+  // Mostrar detalle del cliente seleccionado.
   if (selected) {
     return (
       <ClientDetail
-        cliente={selected}
-        resumen={resumenCliente(selected.id)}
+        cliente={selected.cliente}
+        resumen={resumenCliente(selected.cliente.id, selected.ventaId)}
         onBack={() => setSelected(null)}
         onSaved={async () => {
           await reload();
@@ -256,7 +300,7 @@ function Clients() {
     );
   }
 
-  // Lista de clientes.
+  // Lista principal de clientes.
   return (
     <div className="clients-container">
       <PageHeading
@@ -294,17 +338,23 @@ function Clients() {
           )}
 
           {!loading &&
-            visibles.map((c) => {
-              const r = resumenCliente(c.id);
+            visibles.map(({ cliente: c, loteTexto, filaId, ventaId }) => {
+              const r = resumenCliente(c.id, ventaId);
 
               return (
                 <div
-                  key={c.id}
+                  key={filaId}
                   className="clients-element-7"
                   role="button"
                   tabIndex={0}
-                  aria-label={`Ver detalle de ${c.nombre} ${c.apellido}`}
-                  onClick={() => setSelected(c)}
+                  aria-label={`Ver detalle de ${c.nombre} ${c.apellido} - ${loteTexto}`}
+                  onClick={() =>
+                    setSelected({
+                      cliente: c,
+                      ventaId,
+                      loteTexto,
+                    })
+                  }
                   onKeyDown={(e) => {
                     if (
                       e.target !== e.currentTarget ||
@@ -314,7 +364,12 @@ function Clients() {
                     }
 
                     e.preventDefault();
-                    setSelected(c);
+
+                    setSelected({
+                      cliente: c,
+                      ventaId,
+                      loteTexto,
+                    });
                   }}
                 >
                   <div className="clients-element-8">
@@ -328,7 +383,7 @@ function Clients() {
                       </strong>
 
                       <span className="clients-element-11">
-                        DNI {c.dni} · {r.lote}
+                        DNI {c.dni} · {loteTexto}
                       </span>
                     </span>
                   </div>
@@ -359,7 +414,7 @@ function Clients() {
                         className="clients-icon-btn"
                         aria-label={`Modificar ${c.nombre} ${c.apellido}`}
                         title="Modificar"
-                        onClick={() => editarCliente(c)}
+                        onClick={() => editarCliente(c, ventaId)}
                       >
                         <Pencil className="clients-icon" />
                       </button>
@@ -384,9 +439,11 @@ function Clients() {
         </div>
       </div>
 
+      {/* Modal para crear clientes. */}
       {showCreate && (
         <CreateClientModal
           roleId={clienteRoleId}
+          clientes={clientes}
           onClose={() => setShowCreate(false)}
           onCreated={async () => {
             setShowCreate(false);
@@ -395,6 +452,7 @@ function Clients() {
         />
       )}
 
+      {/* Modal para eliminar clientes. */}
       {deleteTarget && (
         <Modal
           title="Eliminar cliente"
@@ -463,7 +521,6 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
-  const [ok, setOk] = useState("");
 
   const set = (k) => (e) => {
     const val = e.target.value;
@@ -477,10 +534,9 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
     }));
   };
 
-  // Guardar cambios del cliente.
+  // Guardar cambios.
   const guardar = async () => {
     setError("");
-    setOk("");
 
     if (
       !form.nombre.trim() ||
@@ -489,9 +545,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
       !form.telefono.trim() ||
       !form.email.trim()
     ) {
-      setError(
-        "Completá todos los campos (nombre, apellido, DNI, teléfono y mail).",
-      );
+      setError("Completá nombre, apellido, DNI, teléfono y mail.");
       return;
     }
 
@@ -519,7 +573,6 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
         domicilio: form.domicilio.trim() || null,
       });
 
-      setOk("Cambios guardados.");
       await onSaved();
     } catch (err) {
       setError(err?.message || "No se pudieron guardar los cambios.");
@@ -528,7 +581,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
     }
   };
 
-  // Aviso por WhatsApp de la próxima cuota.
+  // Aviso por WhatsApp.
   const avisarWhatsapp = () => {
     const tel = soloNumeros(cliente.telefono);
     const prox = resumen.proxima;
@@ -540,7 +593,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
       texto =
         `Hola ${nombre}, te recordamos que tenés la cuota N° ${prox.numero} ` +
         `con vencimiento el ${prox.fechaVencimiento} por ${money(prox.importe)}. ` +
-        `¡Gracias!`;
+        "¡Gracias!";
     } else {
       texto = `Hola ${nombre}, te recordamos el estado de tu cuenta. ¡Gracias!`;
     }
@@ -580,7 +633,6 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
           </div>
         </div>
 
-        {/* Resumen del estado de cuenta. */}
         <div className="clients-resumen">
           <div className="clients-resumen-card clients-resumen-pago">
             <span className="clients-resumen-label">Cuánto pagó</span>
@@ -601,7 +653,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
               {money(resumen.deuda)}
             </strong>
 
-            <span className="clients-resumen-detalle">saldo pendiente</span>
+            <span className="clients-resumen-detalle">Saldo pendiente</span>
           </div>
 
           <div className="clients-resumen-card clients-resumen-cuota">
@@ -626,110 +678,39 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
           </Button>
         </div>
 
-        {/* Formulario editable. */}
         <div className="clients-form">
-          <label className="clients-field">
-            <span className="clients-field-label">Nombre</span>
+          {[
+            ["nombre", "Nombre"],
+            ["apellido", "Apellido"],
+            ["dni", "DNI"],
+            ["telefono", "Teléfono"],
+            ["telefono2", "Teléfono 2"],
+            ["email", "Mail"],
+            ["email2", "Mail 2"],
+            ["domicilio", "Domicilio"],
+          ].map(([key, label]) => (
+            <label
+              className={`clients-field ${
+                key === "email" || key === "email2" || key === "domicilio"
+                  ? "clients-field-full"
+                  : ""
+              }`}
+              key={key}
+            >
+              <span className="clients-field-label">{label}</span>
 
-            <input
-              className="clients-input"
-              value={form.nombre}
-              onChange={set("nombre")}
-              placeholder="Nombre"
-            />
-          </label>
-
-          <label className="clients-field">
-            <span className="clients-field-label">Apellido</span>
-
-            <input
-              className="clients-input"
-              value={form.apellido}
-              onChange={set("apellido")}
-              placeholder="Apellido"
-            />
-          </label>
-
-          <label className="clients-field">
-            <span className="clients-field-label">DNI</span>
-
-            <input
-              className="clients-input"
-              value={form.dni}
-              minLength={7}
-              maxLength={8}
-              onChange={set("dni")}
-              inputMode="numeric"
-              placeholder="DNI sin puntos"
-            />
-          </label>
-
-          <label className="clients-field">
-            <span className="clients-field-label">Teléfono</span>
-
-            <input
-              className="clients-input"
-              value={form.telefono}
-              minLength={8}
-              maxLength={14}
-              onChange={set("telefono")}
-              inputMode="numeric"
-              placeholder="Teléfono"
-            />
-          </label>
-
-          <label className="clients-field">
-            <span className="clients-field-label">Teléfono 2</span>
-
-            <input
-              className="clients-input"
-              value={form.telefono2}
-              maxLength={14}
-              onChange={set("telefono2")}
-              inputMode="numeric"
-              placeholder="Opcional"
-            />
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">Mail</span>
-
-            <input
-              className="clients-input"
-              value={form.email}
-              onChange={set("email")}
-              type="email"
-              placeholder="correo@ejemplo.com"
-            />
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">Mail 2</span>
-
-            <input
-              className="clients-input"
-              value={form.email2}
-              onChange={set("email2")}
-              type="email"
-              placeholder="Opcional"
-            />
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">Domicilio</span>
-
-            <input
-              className="clients-input"
-              value={form.domicilio}
-              onChange={set("domicilio")}
-              placeholder="Domicilio (opcional)"
-            />
-          </label>
+              <input
+                className="clients-input"
+                value={form[key]}
+                onChange={set(key)}
+                type={key.startsWith("email") ? "email" : "text"}
+                placeholder={label}
+              />
+            </label>
+          ))}
         </div>
 
         {error && <div className="clients-alert">{error}</div>}
-
-        {ok && <div className="clients-ok">{ok}</div>}
 
         <div className="clients-form-actions">
           <Button variant="outline" onClick={onBack} disabled={saving}>
@@ -738,25 +719,25 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
 
           <Button onClick={guardar} disabled={saving}>
             <Save className="clients-element-plus" />
-            {saving ? "Guardando…" : "Guardar cambios"}
+            {saving ? "Guardando..." : "Guardar cambios"}
           </Button>
         </div>
       </div>
     </div>
   );
 }
+
 // MODAL CREAR CLIENTE.
-function CreateClientModal({ roleId, onClose, onCreated }) {
+function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
   const [form, setForm] = useState({
     nombre: "",
     apellido: "",
     dni: "",
+    domicilio: "",
     telefono: "",
     telefono2: "",
     email: "",
     email2: "",
-    domicilio: "",
-    password: "",
   });
 
   const [saving, setSaving] = useState(false);
@@ -786,7 +767,7 @@ function CreateClientModal({ roleId, onClose, onCreated }) {
     setError("");
   };
 
-  // Validaciones del formulario.
+  // Validar formulario.
   const validarFormulario = () => {
     const errors = {};
 
@@ -798,42 +779,40 @@ function CreateClientModal({ roleId, onClose, onCreated }) {
       errors.apellido = "El apellido debe tener al menos 2 caracteres.";
     }
 
-    if (!form.dni.trim()) {
-      errors.dni = "El DNI es obligatorio.";
-    } else if (form.dni.length < 7) {
-      errors.dni = "El DNI debe tener al menos 7 números.";
-    } else if (form.dni.length > 8) {
-      errors.dni = "El DNI no puede tener más de 8 números.";
+    if (form.dni.length < 7 || form.dni.length > 8) {
+      errors.dni = "El DNI debe tener entre 7 y 8 números.";
     }
 
-    if (!form.telefono.trim()) {
-      errors.telefono = "Ingresá el teléfono.";
-    } else if (form.telefono.length < 8 || form.telefono.length > 14) {
+    if (form.telefono.length < 8 || form.telefono.length > 14) {
       errors.telefono = "El teléfono debe tener entre 8 y 14 números.";
     }
 
-    if (!form.email.trim()) {
-      errors.email = "Ingresá el correo electrónico.";
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      errors.email = "Ingresá un correo electrónico válido.";
+    if (
+      form.telefono2 &&
+      (form.telefono2.length < 8 || form.telefono2.length > 14)
+    ) {
+      errors.telefono2 =
+        "El teléfono secundario debe tener entre 8 y 14 números.";
+    }
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+      errors.email = "Ingresá un mail válido.";
     }
 
     if (
       form.email2.trim() &&
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email2.trim())
     ) {
-      errors.email2 = "Ingresá un correo electrónico válido.";
+      errors.email2 = "Ingresá un mail secundario válido.";
     }
 
-    if (
-      form.telefono2.trim() &&
-      (form.telefono2.length < 8 || form.telefono2.length > 14)
-    ) {
-      errors.telefono2 = "El teléfono debe tener entre 8 y 14 números.";
-    }
+    const dniExistente = clientes.some(
+      (cliente) =>
+        soloNumeros(cliente.dni) === form.dni.trim() && form.dni.trim() !== "",
+    );
 
-    if (form.password.trim() && form.password.trim().length < 6) {
-      errors.password = "La contraseña debe tener al menos 6 caracteres.";
+    if (dniExistente) {
+      errors.dni = "Ya existe un cliente registrado con este DNI.";
     }
 
     setFieldErrors(errors);
@@ -841,18 +820,16 @@ function CreateClientModal({ roleId, onClose, onCreated }) {
     return Object.keys(errors).length === 0;
   };
 
-  // Crear cliente en el backend.
+  // Crear cliente.
   const crear = async () => {
-    setError("");
-
     if (saving) return;
+
+    setError("");
 
     if (!validarFormulario()) return;
 
     if (!roleId) {
-      setError(
-        "No se encontró el rol Cliente en el sistema. Verificá que estén cargados los datos iniciales.",
-      );
+      setError("No se encontró el rol Cliente en el sistema.");
       return;
     }
 
@@ -864,34 +841,62 @@ function CreateClientModal({ roleId, onClose, onCreated }) {
         nombre: form.nombre.trim(),
         apellido: form.apellido.trim(),
         dni: form.dni.trim(),
+        domicilio: form.domicilio.trim() || null,
         telefono: form.telefono.trim(),
         telefono2: form.telefono2.trim() || null,
         email: form.email.trim(),
         email2: form.email2.trim() || null,
-        domicilio: form.domicilio.trim() || null,
       };
-
-      // Si se ingresa contraseña, se envía.
-      // Si queda vacía, el backend genera una provisoria.
-      if (form.password.trim()) {
-        datos.password = form.password.trim();
-      }
 
       await api.createUsuario(datos);
 
       await onCreated();
     } catch (err) {
-      setError(
-        err?.message ||
-          "No se pudo crear el cliente. Revisá los datos e intentá nuevamente.",
-      );
+      const mensaje = String(err?.message || "").toLowerCase();
+
+      if (
+        mensaje.includes("dni") ||
+        mensaje.includes("unique constraint") ||
+        mensaje.includes("duplicate") ||
+        mensaje.includes("duplicado")
+      ) {
+        setFieldErrors((current) => ({
+          ...current,
+          dni: "Ya existe un cliente registrado con este DNI.",
+        }));
+      } else {
+        setError(
+          err?.message || "No se pudo crear el cliente. Intentá nuevamente.",
+        );
+      }
     } finally {
       setSaving(false);
     }
   };
 
-  const errorInputClass = (field) =>
-    fieldErrors[field] ? " clients-input-error" : "";
+  const renderField = (key, label, placeholder = "", options = {}) => (
+    <label className="clients-field" key={key}>
+      <span className="clients-field-label">{label}</span>
+
+      <input
+        className={`clients-input ${
+          fieldErrors[key] ? "clients-input-error" : ""
+        }`}
+        value={form[key]}
+        onChange={set(key)}
+        placeholder={placeholder}
+        type={options.type || "text"}
+        inputMode={options.inputMode}
+        maxLength={options.maxLength}
+        autoComplete={options.autoComplete}
+        aria-invalid={Boolean(fieldErrors[key])}
+      />
+
+      {fieldErrors[key] && (
+        <span className="clients-field-error">{fieldErrors[key]}</span>
+      )}
+    </label>
+  );
 
   return (
     <div
@@ -908,203 +913,42 @@ function CreateClientModal({ roleId, onClose, onCreated }) {
         </p>
 
         <div className="clients-form">
-          <label className="clients-field">
-            <span className="clients-field-label">Nombre *</span>
+          {renderField("nombre", "Nombre *", "Nombre", {
+            autoComplete: "given-name",
+          })}
 
-            <input
-              className={`clients-input${errorInputClass("nombre")}`}
-              value={form.nombre}
-              onChange={set("nombre")}
-              autoComplete="given-name"
-              aria-invalid={Boolean(fieldErrors.nombre)}
-              aria-describedby={
-                fieldErrors.nombre ? "create-nombre-error" : undefined
-              }
-            />
+          {renderField("apellido", "Apellido *", "Apellido", {
+            autoComplete: "family-name",
+          })}
 
-            {fieldErrors.nombre && (
-              <span id="create-nombre-error" className="clients-field-error">
-                {fieldErrors.nombre}
-              </span>
-            )}
-          </label>
+          {renderField("dni", "DNI *", "DNI", {
+            inputMode: "numeric",
+            maxLength: 8,
+          })}
 
-          <label className="clients-field">
-            <span className="clients-field-label">Apellido *</span>
+          {renderField("domicilio", "Domicilio", "Opcional", {
+            autoComplete: "street-address",
+          })}
 
-            <input
-              className={`clients-input${errorInputClass("apellido")}`}
-              value={form.apellido}
-              onChange={set("apellido")}
-              autoComplete="family-name"
-              aria-invalid={Boolean(fieldErrors.apellido)}
-              aria-describedby={
-                fieldErrors.apellido ? "create-apellido-error" : undefined
-              }
-            />
+          {renderField("telefono", "Teléfono principal *", "Teléfono", {
+            inputMode: "numeric",
+            maxLength: 14,
+            autoComplete: "tel",
+          })}
 
-            {fieldErrors.apellido && (
-              <span id="create-apellido-error" className="clients-field-error">
-                {fieldErrors.apellido}
-              </span>
-            )}
-          </label>
+          {renderField("telefono2", "Teléfono secundario", "Opcional", {
+            inputMode: "numeric",
+            maxLength: 14,
+          })}
 
-          <label className="clients-field">
-            <span className="clients-field-label">
-              DNI * (sin puntos, máximo 8 números)
-            </span>
+          {renderField("email", "Mail principal *", "correo@ejemplo.com", {
+            type: "email",
+            autoComplete: "email",
+          })}
 
-            <input
-              className={`clients-input${errorInputClass("dni")}`}
-              value={form.dni}
-              onChange={set("dni")}
-              inputMode="numeric"
-              minLength={7}
-              maxLength={8}
-              required
-              aria-invalid={Boolean(fieldErrors.dni)}
-              aria-describedby={
-                fieldErrors.dni ? "create-dni-error" : undefined
-              }
-            />
-
-            {fieldErrors.dni && (
-              <span id="create-dni-error" className="clients-field-error">
-                {fieldErrors.dni}
-              </span>
-            )}
-          </label>
-
-          <label className="clients-field">
-            <span className="clients-field-label">Teléfono *</span>
-
-            <input
-              className={`clients-input${errorInputClass("telefono")}`}
-              value={form.telefono}
-              onChange={set("telefono")}
-              minLength={8}
-              maxLength={14}
-              inputMode="numeric"
-              autoComplete="tel"
-              aria-invalid={Boolean(fieldErrors.telefono)}
-              aria-describedby={
-                fieldErrors.telefono ? "create-telefono-error" : undefined
-              }
-            />
-
-            {fieldErrors.telefono && (
-              <span id="create-telefono-error" className="clients-field-error">
-                {fieldErrors.telefono}
-              </span>
-            )}
-          </label>
-
-          <label className="clients-field">
-            <span className="clients-field-label">Teléfono 2</span>
-
-            <input
-              className={`clients-input${errorInputClass("telefono2")}`}
-              value={form.telefono2}
-              onChange={set("telefono2")}
-              maxLength={14}
-              inputMode="numeric"
-              autoComplete="tel"
-              placeholder="Opcional"
-              aria-invalid={Boolean(fieldErrors.telefono2)}
-              aria-describedby={
-                fieldErrors.telefono2 ? "create-telefono2-error" : undefined
-              }
-            />
-
-            {fieldErrors.telefono2 && (
-              <span id="create-telefono2-error" className="clients-field-error">
-                {fieldErrors.telefono2}
-              </span>
-            )}
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">Correo electrónico *</span>
-
-            <input
-              className={`clients-input${errorInputClass("email")}`}
-              value={form.email}
-              onChange={set("email")}
-              type="email"
-              autoComplete="email"
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={
-                fieldErrors.email ? "create-email-error" : undefined
-              }
-            />
-
-            {fieldErrors.email && (
-              <span id="create-email-error" className="clients-field-error">
-                {fieldErrors.email}
-              </span>
-            )}
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">Correo electrónico 2</span>
-
-            <input
-              className={`clients-input${errorInputClass("email2")}`}
-              value={form.email2}
-              onChange={set("email2")}
-              type="email"
-              autoComplete="email"
-              placeholder="Opcional"
-              aria-invalid={Boolean(fieldErrors.email2)}
-              aria-describedby={
-                fieldErrors.email2 ? "create-email2-error" : undefined
-              }
-            />
-
-            {fieldErrors.email2 && (
-              <span id="create-email2-error" className="clients-field-error">
-                {fieldErrors.email2}
-              </span>
-            )}
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">Domicilio</span>
-
-            <input
-              className="clients-input"
-              value={form.domicilio}
-              onChange={set("domicilio")}
-              autoComplete="street-address"
-              placeholder="Opcional"
-            />
-          </label>
-
-          <label className="clients-field clients-field-full">
-            <span className="clients-field-label">
-              Contraseña (opcional, mínimo 6 caracteres)
-            </span>
-
-            <input
-              className={`clients-input${errorInputClass("password")}`}
-              value={form.password}
-              onChange={set("password")}
-              type="password"
-              autoComplete="new-password"
-              placeholder="Si la dejás vacía se genera automáticamente"
-              aria-invalid={Boolean(fieldErrors.password)}
-              aria-describedby={
-                fieldErrors.password ? "create-password-error" : undefined
-              }
-            />
-
-            {fieldErrors.password && (
-              <span id="create-password-error" className="clients-field-error">
-                {fieldErrors.password}
-              </span>
-            )}
-          </label>
+          {renderField("email2", "Mail secundario", "Opcional", {
+            type: "email",
+          })}
         </div>
 
         {error && <div className="clients-alert">{error}</div>}
@@ -1115,7 +959,7 @@ function CreateClientModal({ roleId, onClose, onCreated }) {
           </Button>
 
           <Button onClick={crear} disabled={saving}>
-            {saving ? "Creando…" : "Crear cliente"}
+            {saving ? "Creando..." : "Crear cliente"}
           </Button>
         </div>
       </div>
