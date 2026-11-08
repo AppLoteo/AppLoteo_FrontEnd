@@ -313,9 +313,19 @@ function Loteos({
               placeholder="Ej. Loteo residencial zona norte"
               error={errors.descripcion?.message}
               {...register("descripcion", {
-                validate: (value) =>
-                  (value?.trim().length || 0) <= 255 ||
-                  "La descripción no puede superar los 255 caracteres",
+                validate: (value) => {
+                  const descripcion = value?.trim() || "";
+
+                  if (!descripcion) {
+                    return "La descripción del loteo es obligatoria";
+                  }
+
+                  if (descripcion.length < 2 || descripcion.length > 255) {
+                    return "La descripción debe tener entre 2 y 255 caracteres";
+                  }
+
+                  return true;
+                },
               })}
             />
 
@@ -324,9 +334,19 @@ function Loteos({
               placeholder="Ej. Ruta 55 km 3, Balcarce"
               error={errors.ubicacion?.message}
               {...register("ubicacion", {
-                validate: (value) =>
-                  (value?.trim().length || 0) <= 255 ||
-                  "La ubicación no puede superar los 255 caracteres",
+                validate: (value) => {
+                  const ubicacion = value?.trim() || "";
+
+                  if (!ubicacion) {
+                    return "La ubicación del loteo es obligatoria";
+                  }
+
+                  if (ubicacion.length < 2 || ubicacion.length > 255) {
+                    return "La ubicación debe tener entre 2 y 255 caracteres";
+                  }
+
+                  return true;
+                },
               })}
             />
 

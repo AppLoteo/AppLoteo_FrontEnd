@@ -366,6 +366,9 @@ export const mapUsuario = (u) => ({
   dni: u.dni ?? "",
   email: u.email ?? "",
   telefono: u.telefono ?? "",
+  telefono2: u.telefono2 ?? "",
+  email2: u.email2 ?? "",
+  domicilio: u.domicilio ?? "",
 });
 
 /* =====================================================
@@ -588,42 +591,65 @@ const formatPrice = (value) => {
 // Backend Lote -> shape que espera la UI de Lots.tsx
 export const mapLote = (l) => {
   const serviciosArr = Array.isArray(l.servicios) ? l.servicios : [];
+
   const servicios = serviciosArr
     .map((s) => (typeof s === "string" ? s : s?.nombre))
     .filter(Boolean);
+
   const serviciosIds = serviciosArr
     .map((s) => (typeof s === "string" ? null : s?.id))
     .filter((id) => id != null);
+
   const manzanaNombre = l.manzana?.nombre ?? "";
   const loteoNombre = l.manzana?.loteo?.nombre ?? "";
+
   const precioLista = Number(l.precio || 0);
   const montoReserva = Number(l.montoReserva || 0);
-  // Valor de venta efectivo: precio del lote menos la seña tomada.
+
   const precioVenta =
     l.precioVenta != null
       ? Number(l.precioVenta)
       : Math.max(0, precioLista - montoReserva);
+
   return {
-    _id: l.id, // id numérico real del back (para editar / borrar)
+    _id: l.id,
     _manzanaId: l.manzanaId ?? l.manzana?.id ?? null,
-    id: l.nombre, // código visible del lote (A-01, etc.)
+
+    id: l.nombre,
     block: blockFromName(manzanaNombre),
     loteo: loteoNombre,
+
     largo: l.largo != null ? String(l.largo) : "",
     ancho: l.ancho != null ? String(l.ancho) : "",
-    area: `${Number(l.superficie || 0)} m\u00b2`,
+    area: `${Number(l.superficie || 0)} m²`,
+
     price: formatPrice(precioVenta),
     precioNumber: precioVenta,
     precioListaNumber: precioLista,
     montoReserva,
+
     status: l.displayStatus || statusLabel(l.estado),
     estado: l.estado || "LIBRE",
+
+    // Datos de ubicación del lote
+    calle_1: l.calle_1 ?? null,
+    calle_2: l.calle_2 ?? null,
+    calle_3: l.calle_3 ?? null,
+
+    // Alias utilizados por otras pantallas
     direccion: l.calle_1 ?? "",
     entre_calle_1: l.calle_2 ?? "",
     entre_calle_2: l.calle_3 ?? "",
+
     parcela: l.parcela ?? "",
-    service: servicios.length > 0 ? servicios.join(", ") : "Sin servicios",
+
+    service:
+      servicios.length > 0
+        ? servicios.join(", ")
+        : "Sin servicios",
+
     serviciosIds,
+
     comprador: l.comprador ?? null,
     compradorDni: l.compradorDni ?? null,
     compradorTelefono1: l.compradorTelefono1 ?? null,

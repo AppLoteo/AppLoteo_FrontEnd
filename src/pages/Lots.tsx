@@ -397,38 +397,36 @@ function Lots({
   }, [loteos, manzanas, open, reset]);
 
   /*
-   * ---------------------------------------------------------
    * MANZANAS DISPONIBLES PARA EL FILTRO
-   * ---------------------------------------------------------
+   * Se obtienen de manzanas, no de lots.
    */
 
   const filterManzanas = useMemo(() => {
-    if (!filterLoteo) {
-      return [];
-    }
+    if (!filterLoteo) return [];
 
     const resultado = [];
 
-    lots
-      .filter((lot) => normalize(lot.loteo) === normalize(filterLoteo))
-      .forEach((lot) => {
-        const block = getBlockName(lot.block);
+    manzanas
+      .filter((manzana) => belongsToLoteo(manzana, filterLoteo))
+      .forEach((manzana) => {
+        const block = getBlockName(manzana.name);
 
-        if (!block) {
-          return;
-        }
+        if (!block) return;
 
         const existe = resultado.some(
           (item) => normalize(item) === normalize(block),
         );
 
-        if (!existe) {
-          resultado.push(block);
-        }
+        if (!existe) resultado.push(block);
       });
 
-    return resultado;
-  }, [lots, filterLoteo]);
+    return resultado.sort((a, b) =>
+      a.localeCompare(b, "es", {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
+  }, [manzanas, filterLoteo]);
 
   /*
    * ---------------------------------------------------------
@@ -567,10 +565,35 @@ function Lots({
 
   const openCreateModal = () => {
     setEdit(null);
-
     clearErrors();
 
-    reset(getDefaultValues(loteos, manzanas));
+    // Priorizar los filtros seleccionados.
+    const defaults = getDefaultValues(loteos, manzanas);
+
+    const loteoInicial = filterLoteo || selectedLoteo || defaults.loteo;
+
+    // Obtener las manzanas del loteo seleccionado.
+    const manzanasDisponibles = manzanas.filter((manzana) =>
+      belongsToLoteo(manzana, loteoInicial),
+    );
+
+    const opciones = manzanasDisponibles
+      .map((manzana) => getBlockName(manzana.name))
+      .filter(Boolean);
+
+    // Si hay una manzana seleccionada en el filtro,
+    // conservarla. De lo contrario, seleccionar la primera.
+    const manzanaFiltroExiste = opciones.some(
+      (opcion) => normalize(opcion) === normalize(filterBlock),
+    );
+
+    const blockInicial = manzanaFiltroExiste ? filterBlock : opciones[0] || "";
+
+    reset({
+      ...defaults,
+      loteo: loteoInicial,
+      block: blockInicial,
+    });
 
     setOpen(true);
   };
@@ -1534,8 +1557,7 @@ function Lots({
                 <h3 className="lots-form-section-title">Servicios</h3>
 
                 <p className="lots-form-section-description">
-                  Seleccioná los servicios disponibles en el lote. Los lotes
-                  nuevos se crean con estado "Libre".
+                  Seleccioná los servicios disponibles en el lote.
                 </p>
               </div>
 

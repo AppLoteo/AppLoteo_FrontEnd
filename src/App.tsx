@@ -152,8 +152,9 @@ function AppShell({
     if (!selectedLoteo) return manzanas;
     return manzanas.filter(
       (m) =>
-        String(m.loteo || "").trim().toLowerCase() ===
-        String(selectedLoteo).trim().toLowerCase(),
+        String(m.loteo || "")
+          .trim()
+          .toLowerCase() === String(selectedLoteo).trim().toLowerCase(),
     );
   }, [manzanas, selectedLoteo]);
 
@@ -161,8 +162,9 @@ function AppShell({
     if (!selectedLoteo) return lots;
     return lots.filter(
       (l) =>
-        String(l.loteo || "").trim().toLowerCase() ===
-        String(selectedLoteo).trim().toLowerCase(),
+        String(l.loteo || "")
+          .trim()
+          .toLowerCase() === String(selectedLoteo).trim().toLowerCase(),
     );
   }, [lots, selectedLoteo]);
 
@@ -170,19 +172,19 @@ function AppShell({
     <div className="app-container">
       <div className="app-layout">
         {showSidebar && (
-        <div
-          className={`app-sidebar-wrapper ${
-            sidebar ? "app-sidebar-open" : "app-sidebar-closed"
-          }`}
-        >
-          <Sidebar
-            view={view}
-            setView={setView}
-            onClose={() => setSidebar(false)}
-            allowedKeys={allowedKeys}
-            hidden={allowedKeys.length <= 1}
-          />
-        </div>
+          <div
+            className={`app-sidebar-wrapper ${
+              sidebar ? "app-sidebar-open" : "app-sidebar-closed"
+            }`}
+          >
+            <Sidebar
+              view={view}
+              setView={setView}
+              onClose={() => setSidebar(false)}
+              allowedKeys={allowedKeys}
+              hidden={allowedKeys.length <= 1}
+            />
+          </div>
         )}
 
         <div className="app-content">
@@ -294,7 +296,12 @@ function AppShell({
               <Route
                 path="/perfil"
                 element={
-                  <Profile onBack={() => setView("dashboard")} onLogout={logout} />
+                  <Profile
+                    onBack={() => setView("dashboard")}
+                    user={user}
+                    onBack={() => navigate("/dashboard")}
+                    onLogout={logout}
+                  />
                 }
               />
 
@@ -451,7 +458,8 @@ function AuthenticatedApp({ user, logout }) {
       if (data.nombre != null) payload.nombre = String(data.nombre).trim();
       if (data.descripcion !== undefined)
         payload.descripcion = data.descripcion || null;
-      if (data.ubicacion !== undefined) payload.ubicacion = data.ubicacion || "";
+      if (data.ubicacion !== undefined)
+        payload.ubicacion = data.ubicacion || "";
       await api.updateLoteo(id, payload);
       await reloadLoteos();
     },
@@ -500,8 +508,7 @@ function AuthenticatedApp({ user, logout }) {
         calleImpar1: manzana.calle_impar_1 || "",
         calleImpar2: manzana.calle_impar_2 || "",
       };
-      const loteoId =
-        loteoIdByName[String(manzana.loteo).trim().toLowerCase()];
+      const loteoId = loteoIdByName[String(manzana.loteo).trim().toLowerCase()];
       if (loteoId) payload.loteoId = loteoId;
       await api.updateManzana(id, payload);
       await reloadManzanas();
@@ -681,7 +688,8 @@ function Root() {
     return (
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
-        <Route path="*" element={<Login onLogin={handleLogin} />} />
+
+        <Route path="*" element={<Login key="login" onLogin={handleLogin} />} />
       </Routes>
     );
   }

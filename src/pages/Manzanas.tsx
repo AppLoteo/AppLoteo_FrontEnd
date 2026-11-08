@@ -108,6 +108,8 @@ function Manzanas({
   } = useForm({
     defaultValues: getDefaultValues(loteos, localLoteo),
     mode: "onBlur",
+    reValidateMode: "onChange",
+    criteriaMode: "firstError",
   });
 
   const loteoSeleccionado = watch("loteo");
@@ -408,7 +410,7 @@ function Manzanas({
   return (
     <div className="manzanas-container">
       <PageHeading
-        title="Manzana del lote correspondiente"
+        title="Manzanas"
         description="Organizá y consultá las manzanas que componen el loteo."
         action={
           <Button type="button" onClick={openCreateModal}>
@@ -771,48 +773,73 @@ function Manzanas({
 
               <div className="manzanas-form-grid">
                 {/* CALLE PAR 1 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Par/Nombre 1"
                     placeholder="Ej. Calle 10"
                     error={errors.calle_par_1?.message}
-                    {...register("calle_par_1")}
+                    {...register("calle_par_1", {
+                      required: "Ingresá la calle Par/Nombre 1.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle par 1 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
                 </div>
-
                 {/* CALLE PAR 2 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Par/Nombre 2"
                     placeholder="Ej. Calle 12"
                     error={errors.calle_par_2?.message}
-                    {...register("calle_par_2")}
+                    {...register("calle_par_2", {
+                      required: "Ingresá la calle Par/Nombre 2.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle par 2 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
                 </div>
-
                 {/* CALLE IMPAR 1 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Impar/Nombre 1"
                     placeholder="Ej. Calle 07"
                     error={errors.calle_impar_1?.message}
-                    {...register("calle_impar_1")}
+                    {...register("calle_impar_1", {
+                      required: "Ingresá la calle Impar/Nombre 1.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle impar 1 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
                 </div>
-
                 {/* CALLE IMPAR 2 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Calle Impar/Nombre 2"
                     placeholder="Ej. Calle 09"
                     error={errors.calle_impar_2?.message}
-                    {...register("calle_impar_2")}
+                    {...register("calle_impar_2", {
+                      required: "Ingresá la calle Impar/Nombre 2.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle impar 2 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
+                    })}
                   />
-                </div>
+                </div>{" "}
               </div>
             </section>
 

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { SIFRAN_LOGO } from "../data/data.ts";
 import Button from "../components/Button.tsx";
@@ -20,6 +20,16 @@ function Login({ onLogin }) {
   const [forgotMsg, setForgotMsg] = useState("");
   const [forgotError, setForgotError] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
+  useEffect(() => {
+    setDni("");
+    setPassword("");
+    setShowPassword(false);
+    setError("");
+    setMode("login");
+    setForgotEmail("");
+    setForgotMsg("");
+    setForgotError("");
+  }, []);
 
   const handleForgot = async (e) => {
     e.preventDefault();
@@ -43,39 +53,46 @@ function Login({ onLogin }) {
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setError("");
 
-    if (!dni.trim()) {
-      setError("Ingresá tu DNI.");
+
+const handleSubmit = async (e) => {
+  e.preventDefault();
+  setError("");
+
+  if (!dni.trim()) {
+    setError("Ingresá el DNI.");
+    return;
+  }
+
+  if (!/^\d{7,8}$/.test(dni)) {
+    setError("El DNI debe tener entre 7 y 8 números.");
+    return;
+  }
+
+  if (!password.trim()) {
+    setError("Ingresá tu contraseña.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const data = await apiLogin(dni, password);
+    const user = data?.user;
+
+    if (!user) {
+      setError("DNI o contraseña incorrectos");
       return;
     }
 
-    if (!password) {
-      setError("Ingresá tu contraseña.");
-      return;
-    }
+    onLogin(user);
+  } catch (err) {
+    setError("DNI o contraseña incorrectos");
+  } finally {
+    setLoading(false);
+  }
+};
 
-    setLoading(true);
-    try {
-      // El back valida DNI + contraseña y devuelve el rol ya asignado.
-      const data = await apiLogin(dni, password);
-      const user = data?.user;
-
-      if (!user) {
-        setError("No se pudo obtener el usuario. Intentá nuevamente.");
-        setLoading(false);
-        return;
-      }
-
-      // El rol lo define el backend según el usuario (ya no se elige).
-      onLogin(user);
-    } catch (err) {
-      setError(err?.message || "No se pudo iniciar sesión.");
-      setLoading(false);
-    }
-  };
 
   return (
     <main className="login-container">
@@ -240,17 +257,27 @@ function Login({ onLogin }) {
                   {forgotLoading ? "Enviando..." : "Enviar enlace"}
                 </Button>
 
-                <button
-                  type="button"
-                  className="login-forgot-link"
-                  onClick={() => {
-                    setMode("login");
-                    setForgotError("");
-                    setForgotMsg("");
-                  }}
-                >
-                  Volver al inicio de sesión
-                </button>
+          <button
+  type="button"
+  className="login-forgot-link"
+  onClick={() => {
+    // Volver al modo login
+    setMode("login");
+
+    // Limpiar campos del login
+    setDni("");
+    setPassword("");
+    setShowPassword(false);
+    setError("");
+
+    // Limpiar campos y mensajes de recuperación
+    setForgotEmail("");
+    setForgotError("");
+    setForgotMsg("");
+  }}
+>
+  Volver al inicio de sesión
+</button>
               </form>
             )}
           </div>

@@ -4,9 +4,10 @@ import Button from "./Button.tsx";
 import { cn } from "../lib/utils.ts";
 import "../pages/Dashboard.css";
 
-// Formatea un numero como moneda USD (dolares).
+// Formatea un número como moneda USD.
 const money = (n) => {
   const v = Number(n || 0);
+
   try {
     return v.toLocaleString("es-AR", {
       style: "currency",
@@ -19,35 +20,35 @@ const money = (n) => {
 };
 
 const estadoLabel = (status) => {
-  const s = String(status || "").trim().toLowerCase();
+  const s = String(status || "")
+    .trim()
+    .toLowerCase();
+
   if (s === "libre" || s === "disponible") return "Disponible";
   if (s === "reservado") return "Reservado";
   if (s === "vendido") return "Vendido";
+
   return "Disponible";
 };
 
-// Arma la lista de planes de pago a partir del PRECIO DE LISTA del lote y de
-// los planes cargados en la base (contado / 24 / 60 / 120 / etc.).
-//  - El importe de cada cuota = precio de lista / cantidad de cuotas.
-//  - Si el plan NO tiene interes (0) se muestra "sin interes".
-//  - Si tiene interes, se recalcula el total con ese % y se muestra el
-//    importe de cada cuota con intereses, indicando el porcentaje.
-//  - La bonificacion (si existe) es un descuento % sobre el precio de lista.
+// Construye los planes de pago.
 export const buildPlanes = (precioLista, planes) => {
   const base = Number(precioLista || 0);
-  if (!Array.isArray(planes) || planes.length === 0 || base <= 0) return [];
+
+  if (!Array.isArray(planes) || planes.length === 0 || base <= 0) {
+    return [];
+  }
 
   return planes.map((p) => {
     const cuotas = Number(p.cantidadCuotas || 0);
     const interes = Number(p.interes || 0);
     const bonif = Number(p.bonificaciones || 0);
 
-    // Precio de lista con la bonificacion aplicada (si la hubiera).
     const baseConBonif =
       bonif > 0 ? Math.round(base * (1 - bonif / 100)) : base;
-    const bonifTxt = bonif > 0 ? ` \u00b7 bonif. ${bonif}%` : "";
 
-    // Plan contado (0 cuotas): se paga todo junto.
+    const bonifTxt = bonif > 0 ? ` · bonif. ${bonif}%` : "";
+
     if (cuotas <= 0) {
       return {
         label: p.nombre,
@@ -55,24 +56,22 @@ export const buildPlanes = (precioLista, planes) => {
       };
     }
 
-    // Con cuotas: aplicamos el interes solo si es distinto de 0.
     const total =
       interes > 0
         ? Math.round(baseConBonif * (1 + interes / 100))
         : baseConBonif;
+
     const cuota = Math.round(total / cuotas);
-    const interesTxt = interes > 0 ? `interes ${interes}%` : "sin interes";
+
+    const interesTxt = interes > 0 ? `interés ${interes}%` : "sin interés";
 
     return {
       label: p.nombre,
-      valor: `${cuotas} cuotas de ${money(cuota)} \u2014 total ${money(total)} (${interesTxt})${bonifTxt}`,
+      valor: `${cuotas} cuotas de ${money(cuota)} - total ${money(total)} (${interesTxt})${bonifTxt}`,
     };
   });
 };
 
-// Modal de detalle de un lote, compartido por el Resumen general y la
-// seccion de Lotes. Muestra los datos del lote, los planes de pago
-// calculados y (si corresponde) los datos de la manzana y del comprador.
 function LoteDetalleModal({
   lote,
   planes = [],
@@ -83,15 +82,31 @@ function LoteDetalleModal({
 }) {
   if (!lote) return null;
 
-  const precioLista = Number(
-    lote.precioListaNumber ?? lote.precioNumber ?? 0,
-  );
+  const precioLista = Number(lote.precioListaNumber ?? lote.precioNumber ?? 0);
+
   const planesCalc = buildPlanes(precioLista, planes);
   const est = estadoLabel(lote.status);
+
+  // Datos de las calles.
+  const callePrincipal = lote.calle_1 ?? lote.direccion ?? null;
+
+  const entreCalle1 = lote.calle_2 ?? lote.entre_calle_1 ?? null;
+
+  const entreCalle2 = lote.calle_3 ?? lote.entre_calle_2 ?? null;
+
+  // Datos de contacto del comprador.
+  const telefono1 = lote.compradorTelefono1 ?? lote.comprador?.telefono ?? null;
+
+  const telefono2 =
+    lote.compradorTelefono2 ??
+    lote.comprador?.telefono2 ??
+    lote.telefono2 ??
+    null;
 
   return (
     <Modal title={`Lote ${lote.id}`} onClose={onClose}>
       <div className="dashboard-detalle">
+        {/* ESTADO */}
         <div className="dashboard-detalle-estado">
           <span
             className={cn(
@@ -105,11 +120,12 @@ function LoteDetalleModal({
           </span>
         </div>
 
+        {/* DATOS DEL LOTE */}
         <div className="dashboard-detalle-grid">
           <div>
             <span className="dashboard-detalle-k">Loteo</span>
             <strong className="dashboard-detalle-v">
-              {lote.loteo || loteoName || "\u2014"}
+              {lote.loteo || loteoName || "-"}
             </strong>
           </div>
 
@@ -128,7 +144,7 @@ function LoteDetalleModal({
           <div>
             <span className="dashboard-detalle-k">Parcela</span>
             <strong className="dashboard-detalle-v">
-              {lote.parcela || "\u2014"}
+              {lote.parcela || "-"}
             </strong>
           </div>
 
@@ -137,14 +153,14 @@ function LoteDetalleModal({
             <strong className="dashboard-detalle-v">
               {lote.largo && lote.ancho
                 ? `${lote.largo} x ${lote.ancho} m`
-                : lote.area || "\u2014"}
+                : lote.area || "-"}
             </strong>
           </div>
 
           <div>
             <span className="dashboard-detalle-k">Precio de lista</span>
             <strong className="dashboard-detalle-v">
-              {precioLista > 0 ? money(precioLista) : lote.price || "\u2014"}
+              {precioLista > 0 ? money(precioLista) : lote.price || "-"}
             </strong>
           </div>
 
@@ -156,13 +172,46 @@ function LoteDetalleModal({
           </div>
         </div>
 
+        {/* UBICACIÓN DEL LOTE */}
+        {/* UBICACIÓN DEL LOTE */}
+        <div className="dashboard-detalle-seccion">
+          <h3 className="dashboard-detalle-titulo">Ubicación del lote</h3>
+
+          <div className="dashboard-detalle-grid">
+            <div>
+              <span className="dashboard-detalle-k">Calle principal</span>
+              <strong className="dashboard-detalle-v">
+                {callePrincipal || "-"}
+              </strong>
+            </div>
+
+            <div>
+              <span className="dashboard-detalle-k">
+                {entreCalle2 ? "Entre" : "Esquina"}
+              </span>
+              <strong className="dashboard-detalle-v">
+                {entreCalle1 || "-"}
+                {entreCalle2 && (
+                  <>
+                    {" y "}
+                    {entreCalle2}
+                  </>
+                )}
+              </strong>
+            </div>
+          </div>
+        </div>
+
+        {/* PLANES DE PAGO */}
         <div className="dashboard-detalle-seccion">
           <h3 className="dashboard-detalle-titulo">Planes de pago</h3>
+
           <div className="dashboard-detalle-planes">
             {planesCalc.length > 0 ? (
               planesCalc.map((p) => (
                 <div className="dashboard-detalle-plan" key={p.label}>
                   <span className="dashboard-detalle-k">{p.label}</span>
+
                   <strong className="dashboard-detalle-v">{p.valor}</strong>
                 </div>
               ))
@@ -175,83 +224,93 @@ function LoteDetalleModal({
           </div>
         </div>
 
+        {/* DATOS DE LA MANZANA */}
         {manzana && (
           <div className="dashboard-detalle-seccion">
             <h3 className="dashboard-detalle-titulo">Datos de la manzana</h3>
+
             <div className="dashboard-detalle-grid">
               <div>
                 <span className="dashboard-detalle-k">Circunscripción</span>
                 <strong className="dashboard-detalle-v">
-                  {manzana.circunscripcion || "\u2014"}
+                  {manzana.circunscripcion || "-"}
                 </strong>
               </div>
+
               <div>
                 <span className="dashboard-detalle-k">Sección</span>
                 <strong className="dashboard-detalle-v">
-                  {manzana.seccion || "\u2014"}
+                  {manzana.seccion || "-"}
                 </strong>
               </div>
+
               <div>
                 <span className="dashboard-detalle-k">Quinta/Chacra</span>
                 <strong className="dashboard-detalle-v">
-                  {manzana.quinta || "\u2014"}
+                  {manzana.quinta || "-"}
                 </strong>
               </div>
+
               <div>
                 <span className="dashboard-detalle-k">Parcela manzana</span>
                 <strong className="dashboard-detalle-v">
-                  {manzana.parcela || "\u2014"}
+                  {manzana.parcela || "-"}
                 </strong>
               </div>
             </div>
           </div>
         )}
 
+        {/* DATOS DEL CLIENTE */}
         {est === "Vendido" && (
           <div className="dashboard-detalle-seccion">
             <h3 className="dashboard-detalle-titulo">Datos del cliente</h3>
+
             {lote.comprador || lote.compradorDni ? (
               <div className="dashboard-detalle-grid">
                 <div>
                   <span className="dashboard-detalle-k">Comprador</span>
                   <strong className="dashboard-detalle-v">
-                    {lote.comprador || "\u2014"}
+                    {lote.comprador || "-"}
                   </strong>
                 </div>
+
                 <div>
                   <span className="dashboard-detalle-k">DNI</span>
                   <strong className="dashboard-detalle-v">
-                    {lote.compradorDni || "\u2014"}
+                    {lote.compradorDni || "-"}
                   </strong>
                 </div>
+
                 <div>
                   <span className="dashboard-detalle-k">Teléfono 1</span>
                   <strong className="dashboard-detalle-v">
-                    {lote.compradorTelefono1 || "\u2014"}
+                    {telefono1 || "-"}
                   </strong>
                 </div>
-                {lote.compradorTelefono2 ? (
-                  <div>
-                    <span className="dashboard-detalle-k">Teléfono 2</span>
-                    <strong className="dashboard-detalle-v">
-                      {lote.compradorTelefono2}
-                    </strong>
-                  </div>
-                ) : null}
+
+                <div>
+                  <span className="dashboard-detalle-k">Teléfono 2</span>
+                  <strong className="dashboard-detalle-v">
+                    {telefono2 || "-"}
+                  </strong>
+                </div>
               </div>
             ) : (
               <p className="dashboard-detalle-nota">
-                Este lote figura como vendido pero todavía no tiene cargado
-                el cliente comprador.
+                Este lote figura como vendido pero todavía no tiene cargado el
+                cliente comprador.
               </p>
             )}
           </div>
         )}
 
+        {/* ACCIONES */}
         <div className="dashboard-detalle-acciones">
           <Button type="button" variant="outline" onClick={onClose}>
             Cerrar
           </Button>
+
           {onGoToLotes && (
             <Button type="button" onClick={onGoToLotes}>
               Ir a Lotes
