@@ -836,3 +836,28 @@
     margin: 0;
   }
 }
+
+/* =========================================================
+   BOTONES DE ACCIONES EN MOBILE
+   Ver y Editar juntos.
+   Eliminar conserva su comportamiento.
+========================================================= */
+
+@media (max-width: 639px) {
+  .lots-element-23 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+    justify-content: initial;
+  }
+
+  .lots-element-23 button {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* Eliminar ocupa toda la fila inferior */
+  .lots-element-23 button:last-child {
+    grid-column: 1 / -1;
+  }
+}
