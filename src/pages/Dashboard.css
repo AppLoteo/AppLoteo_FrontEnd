@@ -992,7 +992,7 @@
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.035em;
-  color: var(--muted-text);
+  color: var(--brand);
 }
 
 .dashboard-detalle-v {

@@ -32,44 +32,96 @@ const estadoLabel = (status) => {
 };
 
 // Construye los planes de pago.
-export const buildPlanes = (precioLista, planes) => {
+
+export const buildPlanes = (precioLista, planes = [], lote = null) => {
   const base = Number(precioLista || 0);
 
-  if (!Array.isArray(planes) || planes.length === 0 || base <= 0) {
-    return [];
-  }
+  if (base <= 0) return [];
 
-  return planes.map((p) => {
-    const cuotas = Number(p.cantidadCuotas || 0);
-    const interes = Number(p.interes || 0);
-    const bonif = Number(p.bonificaciones || 0);
+  // Si existen planes configurados en el sistema,
+  // utilizamos esos planes.
+  if (Array.isArray(planes) && planes.length > 0) {
+    return planes.map((p) => {
+      const cuotas = Number(p.cantidadCuotas || 0);
+      const interes = Number(p.interes || 0);
+      const bonif = Number(p.bonificaciones || 0);
 
-    const baseConBonif =
-      bonif > 0 ? Math.round(base * (1 - bonif / 100)) : base;
+      const baseConBonif =
+        bonif > 0 ? Math.round(base * (1 - bonif / 100)) : base;
 
-    const bonifTxt = bonif > 0 ? ` · bonif. ${bonif}%` : "";
+      const bonifTxt = bonif > 0 ? ` · bonif. ${bonif}%` : "";
 
-    if (cuotas <= 0) {
+      if (cuotas <= 0) {
+        return {
+          label: p.nombre,
+          valor: `${money(baseConBonif)} contado${bonifTxt}`,
+        };
+      }
+
+      const total =
+        interes > 0
+          ? Math.round(baseConBonif * (1 + interes / 100))
+          : baseConBonif;
+
+      const cuota = Math.round(total / cuotas);
+
+      const interesTxt = interes > 0 ? `interés ${interes}%` : "sin interés";
+
       return {
         label: p.nombre,
-        valor: `${money(baseConBonif)} contado${bonifTxt}`,
+        valor: `${cuotas} cuotas de ${money(cuota)} - total ${money(total)} (${interesTxt})${bonifTxt}`,
+      };
+    });
+  }
+
+  // Si no hay planes configurados, usamos los intereses
+  // cargados directamente en el lote.
+
+  const linea = (label, cuotas, interes) => {
+    if (interes == null || interes === "") {
+      return {
+        label,
+        valor: "No informado",
       };
     }
 
-    const total =
-      interes > 0
-        ? Math.round(baseConBonif * (1 + interes / 100))
-        : baseConBonif;
+    const i = Number(interes);
 
-    const cuota = Math.round(total / cuotas);
+    if (!Number.isFinite(i) || i < 0) {
+      return {
+        label,
+        valor: "No informado",
+      };
+    }
 
-    const interesTxt = interes > 0 ? `interés ${interes}%` : "sin interés";
+    const total = Math.round(base * (1 + i / 100));
+    const cuota = cuotas > 0 ? Math.round(total / cuotas) : 0;
+
+    const interesTxt = i > 0 ? `interés ${i}%` : "sin interés";
 
     return {
-      label: p.nombre,
-      valor: `${cuotas} cuotas de ${money(cuota)} - total ${money(total)} (${interesTxt})${bonifTxt}`,
+      label,
+      valor:
+        cuotas > 0
+          ? `${cuotas} cuotas de ${money(cuota)} - total ${money(total)} (${interesTxt})`
+          : `${money(total)} (${interesTxt})`,
     };
-  });
+  };
+
+  return [
+    {
+      label: "Precio contado",
+      valor: money(base),
+    },
+    linea("Plan 24 cuotas", 24, lote?.interes24),
+    linea("Plan 24 cuotas + cancelación", 24, lote?.interes24Cancelacion),
+    linea("Plan 60 cuotas", 60, lote?.interes60),
+    linea("Plan 120 cuotas", 120, lote?.interes120),
+
+    ...(String(lote?.planOtroNombre || "").trim()
+      ? [linea(lote.planOtroNombre.trim(), 0, lote?.interesOtro)]
+      : []),
+  ];
 };
 
 function LoteDetalleModal({

@@ -1,4 +1,7 @@
 // @ts-nocheck
+
+import SectionInConstruction from "../components/SectionInConstruction.js";
+
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Trash2, X } from "lucide-react";
 
@@ -30,7 +33,10 @@ const toNumber = (value) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const normalize = (value) => String(value ?? "").trim().toLowerCase();
+const normalize = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -107,7 +113,9 @@ function Reservas({ onReloadLots }) {
     [lotes, loteId],
   );
 
-  const precioLote = loteSel ? Number(loteSel.precioListaNumber ?? loteSel.precioNumber ?? 0) : 0;
+  const precioLote = loteSel
+    ? Number(loteSel.precioListaNumber ?? loteSel.precioNumber ?? 0)
+    : 0;
   const montoNum = toNumber(monto);
   const valorRestante = Math.max(0, precioLote - montoNum);
 
@@ -138,7 +146,9 @@ function Reservas({ onReloadLots }) {
       return;
     }
     if (montoNum <= 0) {
-      setError("Ingres\u00e1 el monto de la se\u00f1a (en d\u00f3lares) tomado en la reserva.");
+      setError(
+        "Ingres\u00e1 el monto de la se\u00f1a (en d\u00f3lares) tomado en la reserva.",
+      );
       return;
     }
     if (precioLote > 0 && montoNum > precioLote) {
@@ -149,7 +159,9 @@ function Reservas({ onReloadLots }) {
     setSaving(true);
     try {
       // 1) Resolver el cliente: si existe por DNI, lo usamos; si no, lo creamos.
-      let cliente = clientes.find((c) => normalize(c.dni) === normalize(dniLimpio));
+      let cliente = clientes.find(
+        (c) => normalize(c.dni) === normalize(dniLimpio),
+      );
       if (!cliente) {
         if (!clienteRoleId) {
           setError(
@@ -181,7 +193,9 @@ function Reservas({ onReloadLots }) {
         observaciones: observaciones || null,
       });
 
-      setOk("La reserva se registr\u00f3 correctamente. El lote qued\u00f3 reservado.");
+      setOk(
+        "La reserva se registr\u00f3 correctamente. El lote qued\u00f3 reservado.",
+      );
       limpiarForm();
       await cargarTodo();
       if (typeof onReloadLots === "function") onReloadLots();
@@ -226,13 +240,24 @@ function Reservas({ onReloadLots }) {
 
   return (
     <section className="reservas-page">
+      
+      
+      
+      
+        <SectionInConstruction />
+
+
+
+
       <PageHeading
         eyebrow="Gesti\u00f3n de lotes"
         title="Reservas"
         description="Tom\u00e1 una se\u00f1a en d\u00f3lares y dej\u00e1 el lote reservado. El valor de venta del lote se muestra con la se\u00f1a ya descontada."
       />
 
-      {error && <div className="reservas-alert reservas-alert-error">{error}</div>}
+      {error && (
+        <div className="reservas-alert reservas-alert-error">{error}</div>
+      )}
       {ok && <div className="reservas-alert reservas-alert-ok">{ok}</div>}
 
       {/* FORMULARIO NUEVA RESERVA */}
@@ -252,7 +277,9 @@ function Reservas({ onReloadLots }) {
             placeholder="Sin puntos"
             inputMode="numeric"
             value={dni}
-            onChange={(e) => setDni(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onChange={(e) =>
+              setDni(e.target.value.replace(/\D/g, "").slice(0, 8))
+            }
           />
           <Field
             label="Nombre (si es cliente nuevo)"
@@ -316,7 +343,9 @@ function Reservas({ onReloadLots }) {
               <strong>{money(montoNum)}</strong>
             </div>
             <div>
-              <span className="reservas-resumen-k">Valor de venta restante</span>
+              <span className="reservas-resumen-k">
+                Valor de venta restante
+              </span>
               <strong className="reservas-resumen-destacado">
                 {money(valorRestante)}
               </strong>
@@ -341,7 +370,9 @@ function Reservas({ onReloadLots }) {
         {loading ? (
           <p className="reservas-empty">Cargando reservas\u2026</p>
         ) : reservas.length === 0 ? (
-          <p className="reservas-empty">Todav\u00eda no hay reservas registradas.</p>
+          <p className="reservas-empty">
+            Todav\u00eda no hay reservas registradas.
+          </p>
         ) : (
           <div className="reservas-table-wrap">
             <table className="reservas-table">

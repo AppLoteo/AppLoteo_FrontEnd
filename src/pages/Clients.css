@@ -595,7 +595,7 @@
   border: 1px solid var(--line);
   border-radius: 0.6rem;
   background: #fff;
-  color: var(--muted-text);
+  color: var(--muted-text) !important;
   cursor: pointer;
   transition:
     background-color 150ms ease,
@@ -609,16 +609,11 @@
   border-color: var(--brand);
 }
 
-.clients-icon-btn:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 2px;
-}
-
 /* Hover rojo para eliminar */
 
 .clients-icon-btn-danger:hover {
   background: #fee2e2;
-  color: #b91c1c;
+  color: #b91c1c !important;
   border-color: #fca5a5;
 }
 

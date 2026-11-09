@@ -512,6 +512,21 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
 
   return (
     <div className="collections-container">
+              
+              
+      {/* ******************************
+      **********************************
+      PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
+      BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
+      Y COMENTAR TODO EL RESTO DEL CODIGO
+      
+       import SectionInConstruction from "../components/SectionInConstruction.js";
+
+      <SectionInConstruction />
+      
+      */}
+
+
       {/* ============================ SALUDO DEL OPERADOR ============================ */}
       <div className="collections-greeting">
         <span className="collections-greeting-avatar">

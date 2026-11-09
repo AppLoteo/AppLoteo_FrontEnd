@@ -36,10 +36,6 @@
   box-shadow: 0 10px 30px rgb(16 41 31 / 5%);
 }
 
-.manzanas-element-3:hover {
-  border-color: var(--brand);
-}
-
 .manzanas-element-6 {
   margin: 0;
   flex: 1 1 auto;
@@ -200,11 +196,6 @@
   }
 }
 
-/* ===== Tarjeta de manzana: acciones (lapiz / tacho) ===== */
-.manzanas-card {
-  cursor: pointer;
-}
-
 /* ===== Encabezado de tarjeta: nombre y acciones ===== */
 
 .manzanas-card-top {
@@ -323,23 +314,6 @@
   outline: none;
   background: #fff;
   color: inherit;
-}
-.manzanas-loteo-selector-input:focus,
-.manzanas-search-input:focus {
-  outline: none;
-  border-color: var(--brand, var(--gold, #c9a23f));
-}
-
-/* ===== Resaltado de la manzana consultada ===== */
-.manzanas-card {
-  transition:
-    box-shadow 0.15s ease,
-    border-color 0.15s ease,
-    transform 0.15s ease;
-}
-.manzanas-card-active {
-  border-color: var(--gold, #c9a23f) !important;
-  box-shadow: 0 0 0 2px var(--gold, #c9a23f);
 }
 
 /* ===== Estadisticas por manzana ===== */

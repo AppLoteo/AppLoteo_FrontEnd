@@ -3,13 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import { CircleDollarSign, ShieldCheck } from "lucide-react";
-
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import PageHeading from "../components/PageHeading.tsx";
 import * as api from "../lib/api.ts";
-
 import "./Sales.css";
 
 // =====================================================
@@ -964,6 +962,22 @@ function Sales({
 
   return (
     <div className="sales-element-7">
+
+
+
+            {/* ******************************
+      **********************************
+      PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
+      BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
+      Y COMENTAR TODO EL RESTO DEL CODIGO
+      
+       import SectionInConstruction from "../components/SectionInConstruction.js";
+
+      <SectionInConstruction />
+      
+      */}
+
+
       <PageHeading
         title="Nueva venta"
         eyebrow="Comercial"
