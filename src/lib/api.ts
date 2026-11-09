@@ -167,7 +167,9 @@ export async function resetPassword(token, password) {
 // Verifica si un token de recuperación sigue siendo válido.
 export async function checkResetToken(token) {
   try {
-    const res = await request(`/auth/reset-password/${encodeURIComponent(token)}`);
+    const res = await request(
+      `/auth/reset-password/${encodeURIComponent(token)}`,
+    );
     return !!(res?.valido ?? res?.data?.valido);
   } catch {
     return false;
@@ -353,8 +355,7 @@ export async function deleteUsuario(id) {
 }
 
 // Rol que se considera "Cliente" (texto robusto)
-export const esRolCliente = (nombre) =>
-  /cliente/i.test(String(nombre ?? ""));
+export const esRolCliente = (nombre) => /cliente/i.test(String(nombre ?? ""));
 
 // Backend usuario -> shape que usa la UI de Clientes
 export const mapUsuario = (u) => ({
@@ -643,10 +644,7 @@ export const mapLote = (l) => {
 
     parcela: l.parcela ?? "",
 
-    service:
-      servicios.length > 0
-        ? servicios.join(", ")
-        : "Sin servicios",
+    service: servicios.length > 0 ? servicios.join(", ") : "Sin servicios",
 
     serviciosIds,
 
@@ -654,6 +652,15 @@ export const mapLote = (l) => {
     compradorDni: l.compradorDni ?? null,
     compradorTelefono1: l.compradorTelefono1 ?? null,
     compradorTelefono2: l.compradorTelefono2 ?? null,
+
+    // DATOS DE PLANES DE PAGO
+    interes24: l.interes24 ?? null,
+    interes24Cancelacion: l.interes24Cancelacion ?? null,
+    interes60: l.interes60 ?? null,
+    interes120: l.interes120 ?? null,
+    interesOtro: l.interesOtro ?? null,
+    planOtroNombre: l.planOtroNombre ?? "",
+    precioContado: l.precioContado ?? l.precio ?? null,
   };
 };
 
@@ -665,7 +672,13 @@ function statusLabel(estado) {
 // "Libre"/"Reservado"/"Vendido"  ->  enum del back
 export const estadoFromLabel = (label) => {
   const map = { libre: "LIBRE", reservado: "RESERVADO", vendido: "VENDIDO" };
-  return map[String(label || "").trim().toLowerCase()] || "LIBRE";
+  return (
+    map[
+      String(label || "")
+        .trim()
+        .toLowerCase()
+    ] || "LIBRE"
+  );
 };
 
 // Convierte un precio escrito por el usuario ($18.000.000) a número

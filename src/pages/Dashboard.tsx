@@ -1,4 +1,5 @@
 // @ts-nocheck
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BarChart3,
@@ -45,7 +46,9 @@ const blockOf = (name) =>
 
 // "Libre" -> "Disponible" para mostrar; el resto queda igual.
 const estadoLabel = (status) => {
-  const s = String(status || "").trim().toLowerCase();
+  const s = String(status || "")
+    .trim()
+    .toLowerCase();
 
   if (s === "libre" || s === "disponible") return "Disponible";
   if (s === "reservado") return "Reservado";
@@ -97,9 +100,7 @@ function Dashboard({
 
   const lots = useMemo(() => {
     if (!localLoteo) return lotsAll;
-    return lotsAll.filter(
-      (l) => normalize(l.loteo) === normalize(localLoteo),
-    );
+    return lotsAll.filter((l) => normalize(l.loteo) === normalize(localLoteo));
   }, [lotsAll, localLoteo]);
 
   /*
@@ -167,10 +168,7 @@ function Dashboard({
       setManzanaSeleccionada(bloquesDisponibles[0]);
     }
 
-    if (
-      bloquesDisponibles.length === 0 &&
-      manzanaSeleccionada !== ""
-    ) {
+    if (bloquesDisponibles.length === 0 && manzanaSeleccionada !== "") {
       setManzanaSeleccionada("");
     }
   }, [bloquesDisponibles, manzanaSeleccionada]);
@@ -210,16 +208,12 @@ function Dashboard({
     if (!manzanasRef.current) return;
 
     const container = manzanasRef.current;
-    const tarjeta = container.querySelector(
-      ".dashboard-manzana-button",
-    );
+    const tarjeta = container.querySelector(".dashboard-manzana-button");
 
-    const anchoTarjeta =
-      tarjeta?.getBoundingClientRect().width ?? 180;
+    const anchoTarjeta = tarjeta?.getBoundingClientRect().width ?? 180;
 
     const estilos = window.getComputedStyle(container);
-    const gap =
-      parseFloat(estilos.columnGap || estilos.gap) || 12;
+    const gap = parseFloat(estilos.columnGap || estilos.gap) || 12;
 
     container.scrollBy({
       left: direccion * (anchoTarjeta + gap),
@@ -251,17 +245,13 @@ function Dashboard({
   };
 
   // Lotes de la manzana seleccionada.
-  const lotesSeleccionados =
-    lotesPorBlock[manzanaSeleccionada] ?? [];
+  const lotesSeleccionados = lotesPorBlock[manzanaSeleccionada] ?? [];
 
   const cantidadLotes = lotesSeleccionados.length;
 
   // Manzana actual para el modal.
   const manzanaActual = useMemo(
-    () =>
-      manzanas.find(
-        (m) => blockOf(m.name) === manzanaSeleccionada,
-      ) || null,
+    () => manzanas.find((m) => blockOf(m.name) === manzanaSeleccionada) || null,
     [manzanas, manzanaSeleccionada],
   );
 
@@ -270,9 +260,8 @@ function Dashboard({
     if (!loteDetalle) return null;
 
     return (
-      manzanas.find(
-        (m) => blockOf(m.name) === String(loteDetalle.block),
-      ) || manzanaActual
+      manzanas.find((m) => blockOf(m.name) === String(loteDetalle.block)) ||
+      manzanaActual
     );
   }, [loteDetalle, manzanas, manzanaActual]);
 
@@ -280,9 +269,7 @@ function Dashboard({
     <div className="dashboard-container">
       {/* ENCABEZADO */}
       <div>
-        <p className="dashboard-element-4">
-          {fechaFormateada}
-        </p>
+        <p className="dashboard-element-4">{fechaFormateada}</p>
 
         <h1 className="dashboard-element-5">
           ¡Bienvenido, {user?.nombre?.trim() || "usuario"}!
@@ -323,9 +310,7 @@ function Dashboard({
         <StatCard
           label="Lotes reservados"
           value={String(stats.res)}
-          detail={
-            localLoteo ? `Loteo ${localLoteo}` : "Todos los loteos"
-          }
+          detail={localLoteo ? `Loteo ${localLoteo}` : "Todos los loteos"}
           icon={ClipboardList}
           tone="gold"
         />
@@ -333,20 +318,14 @@ function Dashboard({
         <StatCard
           label="Lotes vendidos"
           value={String(stats.vend)}
-          detail={
-            localLoteo ? `Loteo ${localLoteo}` : "Todos los loteos"
-          }
+          detail={localLoteo ? `Loteo ${localLoteo}` : "Todos los loteos"}
           icon={CircleDollarSign}
         />
 
         <StatCard
           label="Lotes totales"
           value={String(stats.total)}
-          detail={
-            localLoteo
-              ? `Loteo ${localLoteo}`
-              : "Todos los loteos"
-          }
+          detail={localLoteo ? `Loteo ${localLoteo}` : "Todos los loteos"}
           icon={BarChart3}
           tone="dark"
         />
@@ -356,165 +335,148 @@ function Dashboard({
           Solo se muestra cuando hay un loteo específico seleccionado.
           Con "Todos los loteos" esta sección queda oculta. */}
       {localLoteo ? (
-      <div className="dashboard-element-8">
-        <div className="dashboard-element-9">
-          <div className="dashboard-element-10">
-            <div>
-              <h2 className="dashboard-element-11">
-                Lotes por manzana
-              </h2>
-
-              <p className="dashboard-element-12">
-                Distribución actual del proyecto
-              </p>
-            </div>
-
-            <Button
-              variant="ghost"
-              onClick={() => setView("lotes")}
-            >
-              Ver lotes →
-            </Button>
-          </div>
-
-          {/* REFERENCIAS */}
-          <div className="dashboard-element-13">
-            <span className="dashboard-element-14">
-              <i className="dashboard-element-15" />
-              Disponible
-            </span>
-
-            <span className="dashboard-element-16">
-              <i className="dashboard-element-17" />
-              Reservado
-            </span>
-
-            <span className="dashboard-element-18">
-              <i className="dashboard-element-19" />
-              Vendido
-            </span>
-          </div>
-
-          {/* CARRUSEL DE MANZANAS */}
-          {manzanas.length === 0 ? (
-            <p className="dashboard-empty">
-              Este loteo todavía no tiene manzanas cargadas.
-            </p>
-          ) : (
-            <div className="dashboard-manzanas-wrapper">
-              <button
-                type="button"
-                className="dashboard-manzanas-arrow dashboard-manzanas-arrow-left"
-                onClick={() => moverManzanas(-1)}
-                aria-label="Manzana anterior"
-              >
-                <ChevronLeft size={17} />
-              </button>
-
-              <div
-                ref={manzanasRef}
-                className="dashboard-manzanas-carousel"
-              >
-                {manzanas.map((manzana) => {
-                  const block = blockOf(manzana.name);
-
-                  const cantidad = (
-                    lotesPorBlock[block] ?? []
-                  ).length;
-
-                  return (
-                    <button
-                      key={block}
-                      type="button"
-                      onClick={() =>
-                        setManzanaSeleccionada(block)
-                      }
-                      className={cn(
-                        "dashboard-manzana-button",
-                        manzanaSeleccionada === block &&
-                          "dashboard-manzana-button-active",
-                      )}
-                    >
-                      <span>Manzana</span>
-                      <strong>{block}</strong>
-                      <small>{cantidad} lotes</small>
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                type="button"
-                className="dashboard-manzanas-arrow dashboard-manzanas-arrow-right"
-                onClick={() => moverManzanas(1)}
-                aria-label="Siguiente manzana"
-              >
-                <ChevronRight size={17} />
-              </button>
-            </div>
-          )}
-
-          {/* LOTES DE LA MANZANA SELECCIONADA */}
-          <div className="dashboard-lotes-selected">
-            <div className="dashboard-lotes-selected-header">
+        <div className="dashboard-element-8">
+          <div className="dashboard-element-9">
+            <div className="dashboard-element-10">
               <div>
-                <span>Lotes de</span>
+                <h2 className="dashboard-element-11">Lotes por manzana</h2>
 
-                <strong>
-                  Manzana {manzanaSeleccionada || "—"}
-                </strong>
+                <p className="dashboard-element-12">
+                  Distribución actual del proyecto
+                </p>
               </div>
 
-              <span>{cantidadLotes} lotes</span>
+              <Button variant="ghost" onClick={() => setView("lotes")}>
+                Ver lotes →
+              </Button>
             </div>
 
-            {cantidadLotes === 0 ? (
+            {/* REFERENCIAS */}
+            <div className="dashboard-element-13">
+              <span className="dashboard-element-14">
+                <i className="dashboard-element-15" />
+                Disponible
+              </span>
+
+              <span className="dashboard-element-16">
+                <i className="dashboard-element-17" />
+                Reservado
+              </span>
+
+              <span className="dashboard-element-18">
+                <i className="dashboard-element-19" />
+                Vendido
+              </span>
+            </div>
+
+            {/* CARRUSEL DE MANZANAS */}
+            {manzanas.length === 0 ? (
               <p className="dashboard-empty">
-                No hay lotes cargados en esta manzana.
+                Este loteo todavía no tiene manzanas cargadas.
               </p>
             ) : (
-              <div className="dashboard-element-25">
-                {lotesSeleccionados.map((lote) => {
-                  const vendido =
-                    estadoLabel(lote.status) === "Vendido";
+              <div className="dashboard-manzanas-wrapper">
+                <button
+                  type="button"
+                  className="dashboard-manzanas-arrow dashboard-manzanas-arrow-left"
+                  onClick={() => moverManzanas(-1)}
+                  aria-label="Manzana anterior"
+                >
+                  <ChevronLeft size={17} />
+                </button>
 
-                  return (
-                    <button
-                      key={`${manzanaSeleccionada}-${lote.id}`}
-                      type="button"
-                      onClick={() => setLoteDetalle(lote)}
-                      className={getLoteClass(lote.status)}
-                      title={
-                        vendido && lote.comprador
-                          ? `Vendido a ${lote.comprador}`
-                          : lote.id
-                      }
-                    >
-                      <span className="dashboard-lote-label">
-                        Lote
-                      </span>
+                <div ref={manzanasRef} className="dashboard-manzanas-carousel">
+                  {manzanas.map((manzana) => {
+                    const block = blockOf(manzana.name);
 
-                      <strong className="dashboard-lote-number">
-                        {lote.id}
-                      </strong>
+                    const cantidad = (lotesPorBlock[block] ?? []).length;
 
-                      <span className="dashboard-lote-status">
-                        {estadoLabel(lote.status)}
-                      </span>
+                    return (
+                      <button
+                        key={block}
+                        type="button"
+                        onClick={() => setManzanaSeleccionada(block)}
+                        className={cn(
+                          "dashboard-manzana-button",
+                          manzanaSeleccionada === block &&
+                            "dashboard-manzana-button-active",
+                        )}
+                      >
+                        <span>Manzana</span>
+                        <strong>{block}</strong>
+                        <small>{cantidad} lotes</small>
+                      </button>
+                    );
+                  })}
+                </div>
 
-                      {vendido && lote.comprador ? (
-                        <span className="dashboard-lote-comprador">
-                          {lote.comprador}
-                        </span>
-                      ) : null}
-                    </button>
-                  );
-                })}
+                <button
+                  type="button"
+                  className="dashboard-manzanas-arrow dashboard-manzanas-arrow-right"
+                  onClick={() => moverManzanas(1)}
+                  aria-label="Siguiente manzana"
+                >
+                  <ChevronRight size={17} />
+                </button>
               </div>
             )}
+
+            {/* LOTES DE LA MANZANA SELECCIONADA */}
+            <div className="dashboard-lotes-selected">
+              <div className="dashboard-lotes-selected-header">
+                <div>
+                  <span>Lotes de</span>
+
+                  <strong>Manzana {manzanaSeleccionada || "—"}</strong>
+                </div>
+
+                <span>{cantidadLotes} lotes</span>
+              </div>
+
+              {cantidadLotes === 0 ? (
+                <p className="dashboard-empty">
+                  No hay lotes cargados en esta manzana.
+                </p>
+              ) : (
+                <div className="dashboard-element-25">
+                  {lotesSeleccionados.map((lote) => {
+                    const vendido = estadoLabel(lote.status) === "Vendido";
+
+                    return (
+                      <button
+                        key={`${manzanaSeleccionada}-${lote.id}`}
+                        type="button"
+                        onClick={() => setLoteDetalle(lote)}
+                        className={getLoteClass(lote.status)}
+                        title={
+                          vendido && lote.comprador
+                            ? `Vendido a ${lote.comprador}`
+                            : lote.id
+                        }
+                      >
+                        <span className="dashboard-lote-label">Lote</span>
+
+                        <strong className="dashboard-lote-number">
+                          {lote.id}
+                        </strong>
+
+                        <span className="dashboard-lote-status">
+                          {estadoLabel(lote.status)}
+                        </span>
+
+                        {vendido && lote.comprador ? (
+                          <span className="dashboard-lote-comprador">
+                            {lote.comprador}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
       ) : null}
 
       {/* MODAL DE DETALLE DEL LOTE (componente compartido con Lotes) */}

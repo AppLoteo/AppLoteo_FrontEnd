@@ -1,4 +1,5 @@
 // @ts-nocheck
+
 import { useEffect, useMemo, useState } from "react";
 import { BarChart3, ClipboardList, Printer } from "lucide-react";
 import PageHeading from "../components/PageHeading.tsx";
@@ -120,6 +121,19 @@ function Reports() {
 
   return (
     <div className="reports-element-0">
+
+          {/* ******************************
+      **********************************
+      PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
+      BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
+      Y COMENTAR TODO EL RESTO DEL CODIGO
+      
+      import SectionInConstruction from "../components/SectionInConstruction.js";
+
+      <SectionInConstruction />
+      
+      */}
+
       <PageHeading
         title="Reportes"
         eyebrow="Información para decidir"

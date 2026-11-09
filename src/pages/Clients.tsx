@@ -905,7 +905,6 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
           </Button>
 
           <Button onClick={guardar} disabled={saving}>
-            <Save className="clients-element-plus" />
             {saving ? "Guardando..." : "Guardar cambios"}
           </Button>
         </div>

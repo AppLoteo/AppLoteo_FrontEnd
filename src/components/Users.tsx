@@ -101,6 +101,22 @@ function Users({ setView }: { setView: (view: string) => void }) {
 
   return (
     <div className="users-container">
+      
+      
+                {/* ******************************
+      **********************************
+      PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
+      BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
+      Y COMENTAR TODO EL RESTO DEL CODIGO
+      
+      import SectionInConstruction from "../components/SectionInConstruction.js";
+
+      <SectionInConstruction />
+      
+      */}
+
+      
+      
       <div className="users-head">
         <div>
           <p className="users-eyebrow">Personas del sistema</p>

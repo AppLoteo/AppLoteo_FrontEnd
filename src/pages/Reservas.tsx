@@ -1,4 +1,7 @@
 // @ts-nocheck
+
+import SectionInConstruction from "../components/SectionInConstruction.js";
+
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Trash2, X } from "lucide-react";
 
@@ -30,7 +33,10 @@ const toNumber = (value) => {
   return Number.isFinite(n) ? n : 0;
 };
 
-const normalize = (value) => String(value ?? "").trim().toLowerCase();
+const normalize = (value) =>
+  String(value ?? "")
+    .trim()
+    .toLowerCase();
 
 const todayISO = () => new Date().toISOString().slice(0, 10);
 
@@ -107,7 +113,9 @@ function Reservas({ onReloadLots }) {
     [lotes, loteId],
   );
 
-  const precioLote = loteSel ? Number(loteSel.precioListaNumber ?? loteSel.precioNumber ?? 0) : 0;
+  const precioLote = loteSel
+    ? Number(loteSel.precioListaNumber ?? loteSel.precioNumber ?? 0)
+    : 0;
   const montoNum = toNumber(monto);
   const valorRestante = Math.max(0, precioLote - montoNum);
 
@@ -129,31 +137,35 @@ function Reservas({ onReloadLots }) {
     setOk("");
 
     if (!loteId) {
-      setError("Eleg\u00ed el lote que quer\u00e9s reservar.");
+      setError("Elegí el lote que querés reservar.");
       return;
     }
     const dniLimpio = String(dni || "").trim();
     if (!dniLimpio) {
-      setError("Ingres\u00e1 el DNI del cliente que reserva.");
+      setError("Ingresá el DNI del cliente que reserva.");
       return;
     }
     if (montoNum <= 0) {
-      setError("Ingres\u00e1 el monto de la se\u00f1a (en d\u00f3lares) tomado en la reserva.");
+      setError(
+        "Ingresá el monto de la seña (en dólares) tomado en la reserva.",
+      );
       return;
     }
     if (precioLote > 0 && montoNum > precioLote) {
-      setError("La se\u00f1a no puede ser mayor que el precio del lote.");
+      setError("La seña no puede ser mayor que el precio del lote.");
       return;
     }
 
     setSaving(true);
     try {
       // 1) Resolver el cliente: si existe por DNI, lo usamos; si no, lo creamos.
-      let cliente = clientes.find((c) => normalize(c.dni) === normalize(dniLimpio));
+      let cliente = clientes.find(
+        (c) => normalize(c.dni) === normalize(dniLimpio),
+      );
       if (!cliente) {
         if (!clienteRoleId) {
           setError(
-            "No se encontr\u00f3 el rol Cliente en el sistema. Revis\u00e1 que la base de datos tenga los roles cargados.",
+            "No se encontró el rol Cliente en el sistema. Revisá que la base de datos tenga los roles cargados.",
           );
           setSaving(false);
           return;
@@ -181,7 +193,9 @@ function Reservas({ onReloadLots }) {
         observaciones: observaciones || null,
       });
 
-      setOk("La reserva se registr\u00f3 correctamente. El lote qued\u00f3 reservado.");
+      setOk(
+        "La reserva se registró correctamente. El lote quedó reservado.",
+      );
       limpiarForm();
       await cargarTodo();
       if (typeof onReloadLots === "function") onReloadLots();
@@ -197,7 +211,7 @@ function Reservas({ onReloadLots }) {
     setOk("");
     try {
       await api.cancelarReserva(id);
-      setOk("La reserva se cancel\u00f3. El lote volvi\u00f3 a estar libre.");
+      setOk("La reserva se canceló. El lote volvió a estar libre.");
       await cargarTodo();
       if (typeof onReloadLots === "function") onReloadLots();
     } catch (e) {
@@ -210,7 +224,7 @@ function Reservas({ onReloadLots }) {
     setOk("");
     try {
       await api.deleteReserva(id);
-      setOk("La reserva se elimin\u00f3.");
+      setOk("La reserva se eliminó.");
       await cargarTodo();
     } catch (e) {
       setError(e?.message || "No se pudo eliminar la reserva.");
@@ -219,20 +233,31 @@ function Reservas({ onReloadLots }) {
 
   const opcionesLotes = lotesLibres.map((l) => ({
     value: String(l._id),
-    label: `${l.id} \u00b7 Mz ${l.block} \u00b7 ${l.loteo} \u2014 ${money(
+    label: `${l.id} · Mz ${l.block} · ${l.loteo} \u2014 ${money(
       l.precioListaNumber ?? l.precioNumber,
     )}`,
   }));
 
   return (
     <section className="reservas-page">
+      
+      
+      
+      
+        <SectionInConstruction />
+
+
+
+
       <PageHeading
-        eyebrow="Gesti\u00f3n de lotes"
+        eyebrow="Gestión de lotes"
         title="Reservas"
-        description="Tom\u00e1 una se\u00f1a en d\u00f3lares y dej\u00e1 el lote reservado. El valor de venta del lote se muestra con la se\u00f1a ya descontada."
+        description="Tomá una seña en dólares y dejá el lote reservado. El valor de venta del lote se muestra con la seña ya descontada."
       />
 
-      {error && <div className="reservas-alert reservas-alert-error">{error}</div>}
+      {error && (
+        <div className="reservas-alert reservas-alert-error">{error}</div>
+      )}
       {ok && <div className="reservas-alert reservas-alert-ok">{ok}</div>}
 
       {/* FORMULARIO NUEVA RESERVA */}
@@ -242,7 +267,7 @@ function Reservas({ onReloadLots }) {
         <div className="reservas-grid">
           <SelectField
             label="Lote a reservar (solo lotes libres)"
-            placeholder="Eleg\u00ed un lote libre"
+            placeholder="Elegí un lote libre"
             options={opcionesLotes}
             value={loteId}
             onChange={(e) => setLoteId(e.target.value)}
@@ -252,7 +277,9 @@ function Reservas({ onReloadLots }) {
             placeholder="Sin puntos"
             inputMode="numeric"
             value={dni}
-            onChange={(e) => setDni(e.target.value.replace(/\D/g, "").slice(0, 8))}
+            onChange={(e) =>
+              setDni(e.target.value.replace(/\D/g, "").slice(0, 8))
+            }
           />
           <Field
             label="Nombre (si es cliente nuevo)"
@@ -267,8 +294,8 @@ function Reservas({ onReloadLots }) {
             onChange={(e) => setApellido(e.target.value)}
           />
           <Field
-            label="Tel\u00e9fono (opcional)"
-            placeholder="Tel\u00e9fono"
+            label="Teléfono (opcional)"
+            placeholder="Teléfono"
             value={telefono}
             onChange={(e) => setTelefono(e.target.value)}
           />
@@ -279,7 +306,7 @@ function Reservas({ onReloadLots }) {
             onChange={(e) => setMail(e.target.value)}
           />
           <Field
-            label="Se\u00f1a tomada (US$)"
+            label="Seña tomada (US$)"
             placeholder="Ej: 2000"
             inputMode="numeric"
             value={monto}
@@ -312,11 +339,13 @@ function Reservas({ onReloadLots }) {
               <strong>{money(precioLote)}</strong>
             </div>
             <div>
-              <span className="reservas-resumen-k">Se\u00f1a tomada</span>
+              <span className="reservas-resumen-k">Seña tomada</span>
               <strong>{money(montoNum)}</strong>
             </div>
             <div>
-              <span className="reservas-resumen-k">Valor de venta restante</span>
+              <span className="reservas-resumen-k">
+                Valor de venta restante
+              </span>
               <strong className="reservas-resumen-destacado">
                 {money(valorRestante)}
               </strong>
@@ -326,8 +355,7 @@ function Reservas({ onReloadLots }) {
 
         <div className="reservas-actions">
           <Button onClick={guardar} disabled={saving}>
-            <Check className="reservas-icon" />
-            {saving ? "Guardando\u2026" : "Registrar reserva"}
+            {saving ? "Guardando..." : "Registrar reserva"}
           </Button>
         </div>
       </div>
@@ -339,9 +367,11 @@ function Reservas({ onReloadLots }) {
         </h2>
 
         {loading ? (
-          <p className="reservas-empty">Cargando reservas\u2026</p>
+          <p className="reservas-empty">Cargando reservas...</p>
         ) : reservas.length === 0 ? (
-          <p className="reservas-empty">Todav\u00eda no hay reservas registradas.</p>
+          <p className="reservas-empty">
+            Todavía no hay reservas registradas.
+          </p>
         ) : (
           <div className="reservas-table-wrap">
             <table className="reservas-table">
@@ -349,7 +379,7 @@ function Reservas({ onReloadLots }) {
                 <tr>
                   <th>Lote</th>
                   <th>Cliente</th>
-                  <th>Se\u00f1a (US$)</th>
+                  <th>Seña (US$)</th>
                   <th>Precio lote</th>
                   <th>Valor restante</th>
                   <th>Fecha</th>
@@ -363,7 +393,7 @@ function Reservas({ onReloadLots }) {
                     <td>
                       <strong>{r.loteNombre}</strong>
                       <div className="reservas-sub">
-                        Mz {r.manzanaNombre} \u00b7 {r.loteoNombre}
+                        Mz {r.manzanaNombre} · {r.loteoNombre}
                       </div>
                     </td>
                     <td>
