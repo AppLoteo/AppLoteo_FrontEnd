@@ -8,6 +8,11 @@ import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import PageHeading from "../components/PageHeading.tsx";
 import * as api from "../lib/api.ts";
+import {
+  buscarClientePorDni,
+  datosClienteParaFormulario,
+  normalizarDni,
+} from "../lib/clientes.ts";
 import "./Sales.css";
 
 // =====================================================
@@ -128,16 +133,6 @@ const DEFAULT_VALUES = {
 // vendedor sale de la pantalla y vuelve, no pierde lo que venia cargando.
 const DRAFT_KEY = "loteo_venta_draft";
 
-const loadDraft = () => {
-  try {
-    const raw = localStorage.getItem(DRAFT_KEY);
-    if (raw) return { ...DEFAULT_VALUES, ...JSON.parse(raw) };
-  } catch {
-    /* si el borrador esta corrupto, arrancamos limpio */
-  }
-  return DEFAULT_VALUES;
-};
-
 const clearDraft = () => {
   try {
     localStorage.removeItem(DRAFT_KEY);
@@ -179,7 +174,9 @@ function Sales({
         if (cancelled) return;
         const rolCliente = roles.find((r) => api.esRolCliente(r.nombre));
         setClienteRoleId(rolCliente?.id ?? null);
-        setClientes(usuarios.map(api.mapUsuario).filter((u) => api.esRolCliente(u.role)));
+        setClientes(
+          usuarios.map(api.mapUsuario).filter((u) => api.esRolCliente(u.role)),
+        );
         setReservas((reservasBack || []).map(api.mapReserva));
       } catch {
         /* si falla, se intentará crear el comprador al guardar */
@@ -200,22 +197,17 @@ function Sales({
     clearErrors,
     formState: { errors, isSubmitting },
   } = useForm({
-    defaultValues: loadDraft(),
+    defaultValues: DEFAULT_VALUES,
     mode: "onBlur",
   });
 
-  // Guardamos el borrador cada vez que cambia un campo, para no perderlo
-  // si el vendedor cambia de pantalla y despues vuelve a "Ventas".
+  // Reiniciar todos los campos cada vez que se monta la sección
   useEffect(() => {
-    const sub = watch((values) => {
-      try {
-        localStorage.setItem(DRAFT_KEY, JSON.stringify(values));
-      } catch {
-        /* el navegador podria no permitir guardar; se ignora */
-      }
-    });
-    return () => sub.unsubscribe();
-  }, [watch]);
+    reset(DEFAULT_VALUES);
+    clearDraft();
+    setShowGarantes(false);
+    setSubmitError("");
+  }, []);
 
   // ===================================================
   // WATCH
@@ -321,6 +313,20 @@ function Sales({
   // reserva) y la seña se descuenta como entrega ya abonada.
   // ===================================================
   const dniTitular = watch("dni");
+
+  const clienteTitular = useMemo(
+    () => buscarClientePorDni(clientes, dniTitular),
+    [clientes, dniTitular],
+  );
+
+  useEffect(() => {
+    if (!clienteTitular) return;
+    const datos = datosClienteParaFormulario(clienteTitular);
+    setValue("nombre", datos.nombre, { shouldValidate: true });
+    setValue("apellido", datos.apellido, { shouldValidate: true });
+    setValue("telefono", datos.telefono, { shouldValidate: true });
+    setValue("mail", datos.mail, { shouldValidate: true });
+  }, [clienteTitular, setValue]);
 
   const reservaActivaDe = (loteBackId) => {
     const dni = String(dniTitular || "").trim();
@@ -781,9 +787,12 @@ function Sales({
       // 1) Resolver el comprador.
       //    Si ya existe un cliente con ese DNI, lo usamos.
       //    Si no existe, lo creamos como usuario con rol Cliente.
-      let comprador = clientes.find(
-        (c) => normalize(c.dni) === normalize(dni),
-      );
+      let comprador = clienteTitular;
+      if (!comprador) {
+        comprador = clientes.find(
+          (c) => normalizarDni(c.dni) === normalizarDni(dni),
+        );
+      }
 
       if (!comprador) {
         if (!dni) {
@@ -826,7 +835,9 @@ function Sales({
       );
       const tieneImporteBon =
         String(data.bonificacionImporte || "").trim().length > 0;
-      const bonPct = tieneImporteBon ? 0 : toNumber(data.bonificacionPorcentaje);
+      const bonPct = tieneImporteBon
+        ? 0
+        : toNumber(data.bonificacionPorcentaje);
       const bonImp = tieneImporteBon
         ? toNumber(data.bonificacionImporte)
         : (precioLista * bonPct) / 100;
@@ -852,8 +863,7 @@ function Sales({
           dni: String(g.dni || "").trim(),
           telefono: String(g.telefono || "").trim(),
         };
-        const tieneAlgo =
-          obj.nombre || obj.apellido || obj.dni || obj.telefono;
+        const tieneAlgo = obj.nombre || obj.apellido || obj.dni || obj.telefono;
         return tieneAlgo ? obj : null;
       };
 
@@ -962,10 +972,7 @@ function Sales({
 
   return (
     <div className="sales-element-7">
-
-
-
-            {/* ******************************
+      {/* ******************************
       **********************************
       PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
       BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
@@ -976,7 +983,6 @@ function Sales({
       <SectionInConstruction />
       
       */}
-
 
       <PageHeading
         title="Nueva venta"
@@ -1007,6 +1013,7 @@ function Sales({
               label="Nombre *"
               placeholder="Nombre del titular"
               error={errors.nombre?.message}
+              readOnly={!!clienteTitular}
               {...register("nombre", {
                 required: "Ingresá el nombre del titular",
 
@@ -1020,6 +1027,7 @@ function Sales({
               label="Apellido *"
               placeholder="Apellido del titular"
               error={errors.apellido?.message}
+              readOnly={!!clienteTitular}
               {...register("apellido", {
                 required: "Ingresá el apellido del titular",
 
@@ -1064,6 +1072,7 @@ function Sales({
               label="Número de teléfono *"
               placeholder="Ej. 2266 123456"
               error={errors.telefono?.message}
+              readOnly={!!clienteTitular}
               {...register("telefono", {
                 required: "Ingresá el número de teléfono",
 
@@ -1078,6 +1087,7 @@ function Sales({
               placeholder="correo@ejemplo.com"
               type="email"
               error={errors.mail?.message}
+              readOnly={!!clienteTitular}
               {...register("mail", {
                 required: "Ingresá el mail",
 
@@ -1327,7 +1337,9 @@ function Sales({
           {/* Resumen calculado automáticamente (no editable) */}
           <div className="sales-resumen">
             <div className="sales-resumen-item">
-              <span className="sales-resumen-label">Precio de lista del lote</span>
+              <span className="sales-resumen-label">
+                Precio de lista del lote
+              </span>
               <span className="sales-resumen-value">
                 {fmtMoneda(calculoVenta.precioLista)}
               </span>
@@ -1396,181 +1408,187 @@ function Sales({
           </div>
 
           {showGarantes && (
-          <>
-          {/* GARANTE 1 */}
+            <>
+              {/* GARANTE 1 */}
 
-          <div className="guarantor-block">
-            <div className="guarantor-title">Garante 1</div>
+              <div className="guarantor-block">
+                <div className="guarantor-title">Garante 1</div>
 
-            <div className="sales-section-grid">
-              <Field
-                label="Nombre"
-                placeholder="Nombre del garante"
-                {...register("garante1Nombre")}
-              />
+                <div className="sales-section-grid">
+                  <Field
+                    label="Nombre"
+                    placeholder="Nombre del garante"
+                    {...register("garante1Nombre")}
+                  />
 
-              <Field
-                label="Apellido"
-                placeholder="Apellido del garante"
-                {...register("garante1Apellido")}
-              />
+                  <Field
+                    label="Apellido"
+                    placeholder="Apellido del garante"
+                    {...register("garante1Apellido")}
+                  />
 
-              <Field
-                label="DNI"
-                placeholder="Número de documento sin puntos"
-                inputMode="numeric"
-                maxLength={8}
-                {...register("garante1Dni", {
-                  validate: (value) => {
-                    const dni = String(value || "");
+                  <Field
+                    label="DNI"
+                    placeholder="Número de documento sin puntos"
+                    inputMode="numeric"
+                    maxLength={8}
+                    {...register("garante1Dni", {
+                      validate: (value) => {
+                        const dni = String(value || "");
 
-                    if (!dni) {
-                      return true;
-                    }
+                        if (!dni) {
+                          return true;
+                        }
 
-                    if (!/^\d+$/.test(dni)) {
-                      return "El DNI debe contener solamente números";
-                    }
+                        if (!/^\d+$/.test(dni)) {
+                          return "El DNI debe contener solamente números";
+                        }
 
-                    if (dni.length > 8) {
-                      return "El DNI no puede superar los 8 números";
-                    }
+                        if (dni.length > 8) {
+                          return "El DNI no puede superar los 8 números";
+                        }
 
-                    return true;
-                  },
+                        return true;
+                      },
 
-                  onChange: (event) => {
-                    const value = String(event.target.value || "");
+                      onChange: (event) => {
+                        const value = String(event.target.value || "");
 
-                    event.target.value = value.replace(/\D/g, "").slice(0, 8);
-                  },
-                })}
-              />
+                        event.target.value = value
+                          .replace(/\D/g, "")
+                          .slice(0, 8);
+                      },
+                    })}
+                  />
 
-              <Field
-                label="Número de teléfono"
-                placeholder="Ej. 2266 123456"
-                {...register("garante1Telefono")}
-              />
-            </div>
-          </div>
+                  <Field
+                    label="Número de teléfono"
+                    placeholder="Ej. 2266 123456"
+                    {...register("garante1Telefono")}
+                  />
+                </div>
+              </div>
 
-          {/* GARANTE 2 */}
+              {/* GARANTE 2 */}
 
-          <div className="guarantor-block">
-            <div className="guarantor-title">Garante 2</div>
+              <div className="guarantor-block">
+                <div className="guarantor-title">Garante 2</div>
 
-            <div className="sales-section-grid">
-              <Field
-                label="Nombre"
-                placeholder="Nombre del garante"
-                {...register("garante2Nombre")}
-              />
+                <div className="sales-section-grid">
+                  <Field
+                    label="Nombre"
+                    placeholder="Nombre del garante"
+                    {...register("garante2Nombre")}
+                  />
 
-              <Field
-                label="Apellido"
-                placeholder="Apellido del garante"
-                {...register("garante2Apellido")}
-              />
+                  <Field
+                    label="Apellido"
+                    placeholder="Apellido del garante"
+                    {...register("garante2Apellido")}
+                  />
 
-              <Field
-                label="DNI"
-                placeholder="Número de documento sin puntos"
-                inputMode="numeric"
-                maxLength={8}
-                {...register("garante2Dni", {
-                  validate: (value) => {
-                    const dni = String(value || "");
+                  <Field
+                    label="DNI"
+                    placeholder="Número de documento sin puntos"
+                    inputMode="numeric"
+                    maxLength={8}
+                    {...register("garante2Dni", {
+                      validate: (value) => {
+                        const dni = String(value || "");
 
-                    if (!dni) {
-                      return true;
-                    }
+                        if (!dni) {
+                          return true;
+                        }
 
-                    if (!/^\d+$/.test(dni)) {
-                      return "El DNI debe contener solamente números";
-                    }
+                        if (!/^\d+$/.test(dni)) {
+                          return "El DNI debe contener solamente números";
+                        }
 
-                    if (dni.length > 8) {
-                      return "El DNI no puede superar los 8 números";
-                    }
+                        if (dni.length > 8) {
+                          return "El DNI no puede superar los 8 números";
+                        }
 
-                    return true;
-                  },
+                        return true;
+                      },
 
-                  onChange: (event) => {
-                    const value = String(event.target.value || "");
+                      onChange: (event) => {
+                        const value = String(event.target.value || "");
 
-                    event.target.value = value.replace(/\D/g, "").slice(0, 8);
-                  },
-                })}
-              />
+                        event.target.value = value
+                          .replace(/\D/g, "")
+                          .slice(0, 8);
+                      },
+                    })}
+                  />
 
-              <Field
-                label="Número de teléfono"
-                placeholder="Ej. 2266 123456"
-                {...register("garante2Telefono")}
-              />
-            </div>
-          </div>
+                  <Field
+                    label="Número de teléfono"
+                    placeholder="Ej. 2266 123456"
+                    {...register("garante2Telefono")}
+                  />
+                </div>
+              </div>
 
-          {/* GARANTE 3 */}
+              {/* GARANTE 3 */}
 
-          <div className="guarantor-block">
-            <div className="guarantor-title">Garante 3</div>
+              <div className="guarantor-block">
+                <div className="guarantor-title">Garante 3</div>
 
-            <div className="sales-section-grid">
-              <Field
-                label="Nombre"
-                placeholder="Nombre del garante"
-                {...register("garante3Nombre")}
-              />
+                <div className="sales-section-grid">
+                  <Field
+                    label="Nombre"
+                    placeholder="Nombre del garante"
+                    {...register("garante3Nombre")}
+                  />
 
-              <Field
-                label="Apellido"
-                placeholder="Apellido del garante"
-                {...register("garante3Apellido")}
-              />
+                  <Field
+                    label="Apellido"
+                    placeholder="Apellido del garante"
+                    {...register("garante3Apellido")}
+                  />
 
-              <Field
-                label="DNI"
-                placeholder="Número de documento sin puntos"
-                inputMode="numeric"
-                maxLength={8}
-                {...register("garante3Dni", {
-                  validate: (value) => {
-                    const dni = String(value || "");
+                  <Field
+                    label="DNI"
+                    placeholder="Número de documento sin puntos"
+                    inputMode="numeric"
+                    maxLength={8}
+                    {...register("garante3Dni", {
+                      validate: (value) => {
+                        const dni = String(value || "");
 
-                    if (!dni) {
-                      return true;
-                    }
+                        if (!dni) {
+                          return true;
+                        }
 
-                    if (!/^\d+$/.test(dni)) {
-                      return "El DNI debe contener solamente números";
-                    }
+                        if (!/^\d+$/.test(dni)) {
+                          return "El DNI debe contener solamente números";
+                        }
 
-                    if (dni.length > 8) {
-                      return "El DNI no puede superar los 8 números";
-                    }
+                        if (dni.length > 8) {
+                          return "El DNI no puede superar los 8 números";
+                        }
 
-                    return true;
-                  },
+                        return true;
+                      },
 
-                  onChange: (event) => {
-                    const value = String(event.target.value || "");
+                      onChange: (event) => {
+                        const value = String(event.target.value || "");
 
-                    event.target.value = value.replace(/\D/g, "").slice(0, 8);
-                  },
-                })}
-              />
+                        event.target.value = value
+                          .replace(/\D/g, "")
+                          .slice(0, 8);
+                      },
+                    })}
+                  />
 
-              <Field
-                label="Número de teléfono"
-                placeholder="Ej. 2266 123456"
-                {...register("garante3Telefono")}
-              />
-            </div>
-          </div>
-          </>
+                  <Field
+                    label="Número de teléfono"
+                    placeholder="Ej. 2266 123456"
+                    {...register("garante3Telefono")}
+                  />
+                </div>
+              </div>
+            </>
           )}
         </section>
 

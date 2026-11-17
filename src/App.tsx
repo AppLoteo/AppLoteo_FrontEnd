@@ -138,7 +138,8 @@ function AppShell({
   // - VENTAS -> directo a la pantalla de Ventas de ese loteo.
   const handleSelectLoteoAndGo = (name) => {
     setSelectedLoteo(name);
-    if (roleCanon === "VENTAS") navigate(viewToPath.ventas);
+    if (roleCanon === "VENTAS" || roleCanon === "VENTAS_COBRANZA")
+      navigate(viewToPath.ventas);
     else navigate(viewToPath.dashboard);
   };
 
