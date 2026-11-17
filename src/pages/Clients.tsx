@@ -2,7 +2,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Plus,
-  Search,
   ArrowLeft,
   MessageCircle,
   Save,
@@ -43,7 +42,12 @@ const CUOTA_PAGADA = (estado) =>
   String(estado || "").toUpperCase() === "PAGADA";
 
 function Clients() {
-  const [query, setQuery] = useState("");
+  const [filterNombre, setFilterNombre] = useState("");
+  const [filterDni, setFilterDni] = useState("");
+  const [filterTelefono, setFilterTelefono] = useState("");
+  const [filterEmail, setFilterEmail] = useState("");
+  const [filterLote, setFilterLote] = useState("");
+  const [filterEstado, setFilterEstado] = useState("");
   const [clientes, setClientes] = useState([]);
   const [ventas, setVentas] = useState([]);
   const [cuotas, setCuotas] = useState([]);
@@ -200,9 +204,31 @@ function Clients() {
       .toLowerCase()
       .trim();
 
+  const getEstadoCliente = (resumen) => {
+    const pendientes = resumen.cuotasPendientes;
+
+    if (pendientes === 0) {
+      return { label: "Al día", className: "clients-status-paid" };
+    }
+
+    if (pendientes <= 4) {
+      return { label: "Deudor", className: "clients-status-warning" };
+    }
+
+    return { label: "Moroso", className: "clients-status-overdue" };
+  };
+
+  const limpiarFiltros = () => {
+    setFilterNombre("");
+    setFilterDni("");
+    setFilterTelefono("");
+    setFilterEmail("");
+    setFilterLote("");
+    setFilterEstado("");
+  };
+
   // Una fila por cliente y lote adquirido.
-  const visibles = useMemo(() => {
-    const q = normalizarBusqueda(query);
+  const filasBase = useMemo(() => {
     const filas = [];
 
     for (const cliente of clientes) {
@@ -227,32 +253,64 @@ function Clients() {
       }
     }
 
-    return filas
-      .map((fila) => ({
-        ...fila,
-        resumen: resumenCliente(fila.cliente.id, fila.ventaId),
-      }))
+    return filas.map((fila) => ({
+      ...fila,
+      resumen: resumenCliente(fila.cliente.id, fila.ventaId),
+    }));
+  }, [clientes, ventasByComprador, cuotasByVenta]);
+
+  // Lotes asignados presentes en las filas, para el select de filtro.
+  const lotesDisponibles = useMemo(() => {
+    const unicos = new Set(
+      filasBase.map((fila) => fila.resumen.lote).filter(Boolean),
+    );
+
+    return [...unicos].sort((a, b) =>
+      a.localeCompare(b, "es", { sensitivity: "base" }),
+    );
+  }, [filasBase]);
+
+  const visibles = useMemo(() => {
+    const nombre = normalizarBusqueda(filterNombre);
+    const dni = soloNumeros(filterDni);
+    const telefono = soloNumeros(filterTelefono);
+    const email = normalizarBusqueda(filterEmail);
+
+    return filasBase
       .filter(({ cliente, resumen }) => {
-        const datos = [
-          cliente.nombre,
-          cliente.apellido,
-          cliente.dni,
-          cliente.email,
-          cliente.email2,
-          cliente.telefono,
-          cliente.telefono2,
-          cliente.domicilio,
-          resumen.lote,
-        ];
+        if (nombre) {
+          const texto = normalizarBusqueda(
+            `${cliente.nombre} ${cliente.apellido}`,
+          );
 
-        const texto = normalizarBusqueda(datos.join(" "));
+          if (!texto.includes(nombre)) return false;
+        }
 
-        const dni = soloNumeros(query);
-        const dniCliente = soloNumeros(cliente.dni);
+        if (dni && !soloNumeros(cliente.dni).includes(dni)) return false;
 
-        return (
-          texto.includes(q) || (dni.length > 0 && dniCliente.includes(dni))
-        );
+        if (telefono) {
+          const tels = `${soloNumeros(cliente.telefono)} ${soloNumeros(
+            cliente.telefono2,
+          )}`;
+
+          if (!tels.includes(telefono)) return false;
+        }
+
+        if (email) {
+          const mails = normalizarBusqueda(
+            `${cliente.email ?? ""} ${cliente.email2 ?? ""}`,
+          );
+
+          if (!mails.includes(email)) return false;
+        }
+
+        if (filterLote && resumen.lote !== filterLote) return false;
+
+        if (filterEstado && getEstadoCliente(resumen).label !== filterEstado) {
+          return false;
+        }
+
+        return true;
       })
       .sort((a, b) =>
         `${a.cliente.apellido ?? ""} ${a.cliente.nombre ?? ""}`.localeCompare(
@@ -261,21 +319,15 @@ function Clients() {
           { sensitivity: "base" },
         ),
       );
-  }, [clientes, ventasByComprador, cuotasByVenta, query]);
-
-  const getEstadoCliente = (resumen) => {
-    const pendientes = resumen.cuotasPendientes;
-
-    if (pendientes === 0) {
-      return { label: "Al día", className: "clients-status-paid" };
-    }
-
-    if (pendientes <= 4) {
-      return { label: "Deudor", className: "clients-status-warning" };
-    }
-
-    return { label: "Moroso", className: "clients-status-overdue" };
-  };
+  }, [
+    filasBase,
+    filterNombre,
+    filterDni,
+    filterTelefono,
+    filterEmail,
+    filterLote,
+    filterEstado,
+  ]);
 
   const editarCliente = (cliente, ventaId = null) => {
     setSelected({ cliente, ventaId });
@@ -331,35 +383,79 @@ function Clients() {
       <div className="lots-element-2">
         {loadError && <div className="clients-alert">{loadError}</div>}
 
-        {/* BUSCADOR ÚNICO */}
+        {/* FILTROS */}
 
-        <div className="clients-search-wrapper">
-          <div className="clients-search">
-            <label htmlFor="clients-search">Buscar cliente</label>
+        <div className="clients-filters">
+          <div className="clients-filter-field">
+            <label htmlFor="clients-filter-nombre">Nombre</label>
 
-            <div className="clients-search-input-wrapper">
-              <Search className="clients-search-icon" />
+            <input
+              id="clients-filter-nombre"
+              type="text"
+              value={filterNombre}
+              onChange={(e) => setFilterNombre(e.target.value)}
+              placeholder="Nombre o apellido"
+              className="clients-filter-input"
+            />
+          </div>
 
-              <input
-                id="clients-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Nombre, DNI, teléfono, mail o lote..."
-                className="clients-search-input"
-              />
+          <div className="clients-filter-field">
+            <label htmlFor="clients-filter-dni">DNI</label>
 
-              {query && (
-                <button
-                  type="button"
-                  className="clients-search-clear"
-                  onClick={() => setQuery("")}
-                  aria-label="Limpiar búsqueda"
-                >
-                  ×
-                </button>
-              )}
-            </div>
+            <input
+              id="clients-filter-dni"
+              type="text"
+              value={filterDni}
+              onChange={(e) =>
+                setFilterDni(soloNumeros(e.target.value).slice(0, 8))
+              }
+              placeholder="DNI"
+              inputMode="numeric"
+              className="clients-filter-input"
+            />
+          </div>
+
+          <div className="clients-filter-field">
+            <label htmlFor="clients-filter-lote">Lote</label>
+
+            <select
+              id="clients-filter-lote"
+              value={filterLote}
+              onChange={(e) => setFilterLote(e.target.value)}
+            >
+              <option value="">Todos los lotes</option>
+
+              {lotesDisponibles.map((lote) => (
+                <option key={lote} value={lote}>
+                  {lote}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="clients-filter-field">
+            <label htmlFor="clients-filter-estado">Estado</label>
+
+            <select
+              id="clients-filter-estado"
+              value={filterEstado}
+              onChange={(e) => setFilterEstado(e.target.value)}
+            >
+              <option value="">Todos los estados</option>
+              <option value="Al día">Al día</option>
+              <option value="Deudor">Deudor</option>
+              <option value="Moroso">Moroso</option>
+            </select>
+          </div>
+
+          <div>
+            <button
+              type="button"
+              className="clients-filter-clear"
+              onClick={limpiarFiltros}
+            >
+              Limpiar filtros
+            </button>
           </div>
         </div>
 

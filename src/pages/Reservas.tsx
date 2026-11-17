@@ -1,7 +1,4 @@
 // @ts-nocheck
-
-import SectionInConstruction from "../components/SectionInConstruction.js";
-
 import { useEffect, useMemo, useState } from "react";
 import { CalendarClock, Check, Trash2, X } from "lucide-react";
 
@@ -10,6 +7,10 @@ import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import PageHeading from "../components/PageHeading.tsx";
 import * as api from "../lib/api.ts";
+import {
+  buscarClientePorDni,
+  datosClienteParaFormulario,
+} from "../lib/clientes.ts";
 
 import "./Reservas.css";
 
@@ -108,6 +109,20 @@ function Reservas({ onReloadLots }) {
     [lotes],
   );
 
+  const clienteExistente = useMemo(
+    () => buscarClientePorDni(clientes, dni),
+    [clientes, dni],
+  );
+
+  useEffect(() => {
+    if (!clienteExistente) return;
+    const datos = datosClienteParaFormulario(clienteExistente);
+    setNombre(datos.nombre);
+    setApellido(datos.apellido);
+    setTelefono(datos.telefono);
+    setMail(datos.mail);
+  }, [clienteExistente]);
+
   const loteSel = useMemo(
     () => lotes.find((l) => String(l._id) === String(loteId)) || null,
     [lotes, loteId],
@@ -159,9 +174,9 @@ function Reservas({ onReloadLots }) {
     setSaving(true);
     try {
       // 1) Resolver el cliente: si existe por DNI, lo usamos; si no, lo creamos.
-      let cliente = clientes.find(
-        (c) => normalize(c.dni) === normalize(dniLimpio),
-      );
+      let cliente =
+        clienteExistente ||
+        clientes.find((c) => normalize(c.dni) === normalize(dniLimpio));
       if (!cliente) {
         if (!clienteRoleId) {
           setError(
@@ -193,9 +208,7 @@ function Reservas({ onReloadLots }) {
         observaciones: observaciones || null,
       });
 
-      setOk(
-        "La reserva se registró correctamente. El lote quedó reservado.",
-      );
+      setOk("La reserva se registró correctamente. El lote quedó reservado.");
       limpiarForm();
       await cargarTodo();
       if (typeof onReloadLots === "function") onReloadLots();
@@ -240,15 +253,6 @@ function Reservas({ onReloadLots }) {
 
   return (
     <section className="reservas-page">
-      
-      
-      
-      
-        <SectionInConstruction />
-
-
-
-
       <PageHeading
         eyebrow="Gestión de lotes"
         title="Reservas"
@@ -285,24 +289,28 @@ function Reservas({ onReloadLots }) {
             label="Nombre (si es cliente nuevo)"
             placeholder="Nombre"
             value={nombre}
+            readOnly={!!clienteExistente}
             onChange={(e) => setNombre(e.target.value)}
           />
           <Field
             label="Apellido (si es cliente nuevo)"
             placeholder="Apellido"
             value={apellido}
+            readOnly={!!clienteExistente}
             onChange={(e) => setApellido(e.target.value)}
           />
           <Field
             label="Teléfono (opcional)"
             placeholder="Teléfono"
             value={telefono}
+            readOnly={!!clienteExistente}
             onChange={(e) => setTelefono(e.target.value)}
           />
           <Field
             label="Email (opcional)"
             placeholder="correo@ejemplo.com"
             value={mail}
+            readOnly={!!clienteExistente}
             onChange={(e) => setMail(e.target.value)}
           />
           <Field
@@ -331,6 +339,12 @@ function Reservas({ onReloadLots }) {
             onChange={(e) => setObservaciones(e.target.value)}
           />
         </div>
+
+        {clienteExistente && (
+          <p className="reservas-hint">
+            Cliente existente: los datos se completaron automáticamente.
+          </p>
+        )}
 
         {loteSel && (
           <div className="reservas-resumen">
@@ -369,9 +383,7 @@ function Reservas({ onReloadLots }) {
         {loading ? (
           <p className="reservas-empty">Cargando reservas...</p>
         ) : reservas.length === 0 ? (
-          <p className="reservas-empty">
-            Todavía no hay reservas registradas.
-          </p>
+          <p className="reservas-empty">Todavía no hay reservas registradas.</p>
         ) : (
           <div className="reservas-table-wrap">
             <table className="reservas-table">

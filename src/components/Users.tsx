@@ -21,6 +21,7 @@ const rolLabel = (role) => {
   if (r === "ADMIN") return "Administrador";
   if (r === "VENTAS") return "Ventas";
   if (r === "COBRANZA") return "Cobranza";
+  if (r === "VENTAS_COBRANZA") return "Ventas/Cobranza";
   if (r === "CLIENTE") return "Cliente";
   if (r === "REPORTES") return "Reportes";
   return role || "-";
@@ -65,7 +66,7 @@ function Users({ setView }: { setView: (view: string) => void }) {
   // Roles que se pueden asignar desde acá (los operativos)
   const rolesAsignables = useMemo(() => {
     return roles.filter((r) =>
-      ["ADMIN", "VENTAS", "COBRANZA", "REPORTES"].includes(
+      ["ADMIN", "VENTAS", "VENTAS_COBRANZA", "COBRANZA", "REPORTES"].includes(
         canonicalRole(r.nombre),
       ),
     );
@@ -101,9 +102,7 @@ function Users({ setView }: { setView: (view: string) => void }) {
 
   return (
     <div className="users-container">
-      
-      
-                {/* ******************************
+      {/* ******************************
       **********************************
       PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
       BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
@@ -115,8 +114,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
       
       */}
 
-      
-      
       <div className="users-head">
         <div>
           <p className="users-eyebrow">Personas del sistema</p>
@@ -199,6 +196,7 @@ function Users({ setView }: { setView: (view: string) => void }) {
         <UserModal
           title="Crear usuario"
           roles={rolesAsignables}
+          usuarios={usuarios}
           onClose={() => setShowCreate(false)}
           onSaved={async () => {
             setShowCreate(false);
@@ -214,6 +212,7 @@ function Users({ setView }: { setView: (view: string) => void }) {
           title="Editar usuario"
           roles={rolesAsignables}
           usuario={editing}
+          usuarios={usuarios}
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
@@ -254,7 +253,7 @@ function Users({ setView }: { setView: (view: string) => void }) {
 // MODAL CREAR / EDITAR USUARIO
 // =====================================================
 
-function UserModal({ title, roles, usuario, onClose, onSaved }) {
+function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
   const editando = !!usuario;
 
   const [form, setForm] = useState({
@@ -263,42 +262,124 @@ function UserModal({ title, roles, usuario, onClose, onSaved }) {
     dni: usuario?.dni || "",
     email: usuario?.email || "",
     telefono: usuario?.telefono || "",
-    roleId: usuario?.roleId || roles?.[0]?.id || "",
+    roleId: usuario ? usuario.roleId : "",
     password: "",
   });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState({});
 
   const set = (k) => (e) => {
     const val = e.target.value;
-    setForm((f) => ({
-      ...f,
-      [k]: k === "dni" || k === "telefono" ? soloNumeros(val) : val,
-    }));
+    const limpio = soloNumeros(val);
+    const limitado =
+      k === "dni"
+        ? limpio.slice(0, 8)
+        : k === "telefono"
+          ? limpio.slice(0, 14)
+          : val;
+
+    setForm((f) => ({ ...f, [k]: limitado }));
+    setErrors((prev) => {
+      if (!prev[k]) return prev;
+      const next = { ...prev };
+      delete next[k];
+      return next;
+    });
+  };
+
+  const validar = () => {
+    const next = {};
+    const nombre = form.nombre.trim();
+    const apellido = form.apellido.trim();
+    const dni = form.dni.trim();
+    const telefono = form.telefono.trim();
+    const email = form.email.trim();
+    const password = form.password.trim();
+
+    if (!nombre) next.nombre = "Ingresá el nombre.";
+    else if (nombre.length < 2 || nombre.length > 120)
+      next.nombre = "El nombre debe tener entre 2 y 120 caracteres.";
+
+    if (!apellido) next.apellido = "Ingresá el apellido.";
+    else if (apellido.length < 2 || apellido.length > 120)
+      next.apellido = "El apellido debe tener entre 2 y 120 caracteres.";
+
+    if (!dni) next.dni = "Ingresá el DNI.";
+    else if (!/^\d{7,8}$/.test(dni))
+      next.dni = "El DNI debe tener entre 7 y 8 números.";
+    else if (
+      usuarios.some(
+        (u) =>
+          String(u.id) !== String(usuario?.id) && soloNumeros(u.dni) === dni,
+      )
+    )
+      next.dni = "Ya existe un usuario con ese DNI.";
+
+    if (!telefono) next.telefono = "Ingresá el teléfono.";
+    else if (!/^\d{8,14}$/.test(telefono))
+      next.telefono = "El teléfono debe tener entre 8 y 14 números.";
+
+    if (!email) next.email = "Ingresá el mail.";
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+      next.email = "Ingresá un mail válido.";
+    else if (
+      usuarios.some(
+        (u) =>
+          String(u.id) !== String(usuario?.id) &&
+          String(u.email ?? "")
+            .trim()
+            .toLowerCase() === email.toLowerCase(),
+      )
+    )
+      next.email = "Ya existe un usuario con ese mail.";
+
+    if (!form.roleId) next.roleId = "Seleccioná un rol.";
+
+    if (!editando) {
+      if (!password) next.password = "Ingresá una contraseña.";
+      else if (password.length < 6)
+        next.password = "La contraseña debe tener al menos 6 caracteres.";
+    } else if (password && password.length < 6) {
+      next.password = "La contraseña debe tener al menos 6 caracteres.";
+    }
+
+    return next;
+  };
+
+  // Asocia mensajes del backend con el campo que corresponde.
+  const mapBackendError = (raw) => {
+    const message = String(raw ?? "");
+    const lower = message.toLowerCase();
+    const next = {};
+
+    const add = (field) => {
+      next[field] = next[field] ? `${next[field]} ${message}` : message;
+    };
+
+    if (lower.includes("dni")) add("dni");
+    if (
+      lower.includes("correo") ||
+      lower.includes("mail") ||
+      lower.includes("email")
+    )
+      add("email");
+    if (lower.includes("teléfono") || lower.includes("telefono"))
+      add("telefono");
+    if (lower.includes("apellido")) add("apellido");
+    if (lower.includes("nombre")) add("nombre");
+    if (lower.includes("contraseña") || lower.includes("password"))
+      add("password");
+    if (lower.includes("roleid") || /\brol\b/.test(lower)) add("roleId");
+
+    return next;
   };
 
   const guardar = async () => {
+    const nextErrors = validar();
+    setErrors(nextErrors);
     setError("");
-    if (!form.nombre.trim() || !form.apellido.trim()) {
-      setError("Nombre y apellido son obligatorios.");
-      return;
-    }
-    if (form.dni.trim().length < 5) {
-      setError("Ingresá un DNI válido (al menos 5 números).");
-      return;
-    }
-    if (!form.email.trim()) {
-      setError("El mail es obligatorio.");
-      return;
-    }
-    if (!form.roleId) {
-      setError("Seleccioná un rol.");
-      return;
-    }
-    if (!editando && form.password.trim().length < 6) {
-      setError("La contraseña debe tener al menos 6 caracteres.");
-      return;
-    }
+    if (Object.keys(nextErrors).length > 0) return;
 
     setSaving(true);
     try {
@@ -327,11 +408,22 @@ function UserModal({ title, roles, usuario, onClose, onSaved }) {
       }
       await onSaved();
     } catch (err) {
-      setError(err?.message || "No se pudo guardar el usuario.");
+      const message = err?.message || "No se pudo guardar el usuario.";
+      const mapped = mapBackendError(message);
+      setErrors(mapped);
+      if (Object.keys(mapped).length === 0) setError(message);
     } finally {
       setSaving(false);
     }
   };
+
+  const inputClass = (field) =>
+    `users-input${errors[field] ? " users-input-error" : ""}`;
+
+  const fieldError = (field) =>
+    errors[field] ? (
+      <span className="users-field-error">{errors[field]}</span>
+    ) : null;
 
   return (
     <div className="users-modal-overlay" onClick={onClose}>
@@ -347,45 +439,55 @@ function UserModal({ title, roles, usuario, onClose, onSaved }) {
           <label className="users-field">
             <span>Nombre *</span>
             <input
-              className="users-input"
+              className={inputClass("nombre")}
               value={form.nombre}
               onChange={set("nombre")}
+              aria-invalid={!!errors.nombre}
             />
+            {fieldError("nombre")}
           </label>
           <label className="users-field">
             <span>Apellido *</span>
             <input
-              className="users-input"
+              className={inputClass("apellido")}
               value={form.apellido}
               onChange={set("apellido")}
+              aria-invalid={!!errors.apellido}
             />
+            {fieldError("apellido")}
           </label>
           <label className="users-field">
             <span>DNI * (sin puntos)</span>
             <input
-              className="users-input"
+              className={inputClass("dni")}
               value={form.dni}
               onChange={set("dni")}
               inputMode="numeric"
+              aria-invalid={!!errors.dni}
             />
+            {fieldError("dni")}
           </label>
           <label className="users-field">
-            <span>Teléfono</span>
+            <span>Teléfono *</span>
             <input
-              className="users-input"
+              className={inputClass("telefono")}
               value={form.telefono}
               onChange={set("telefono")}
               inputMode="numeric"
+              aria-invalid={!!errors.telefono}
             />
+            {fieldError("telefono")}
           </label>
           <label className="users-field users-field-full">
             <span>Mail *</span>
             <input
-              className="users-input"
+              className={inputClass("email")}
               value={form.email}
               onChange={set("email")}
               type="email"
+              aria-invalid={!!errors.email}
             />
+            {fieldError("email")}
           </label>
 
           <div className="users-field users-field-full">
@@ -399,18 +501,15 @@ function UserModal({ title, roles, usuario, onClose, onSaved }) {
                       type="radio"
                       name="roleId"
                       checked={checked}
-                      onChange={() =>
-                        setForm((f) => ({ ...f, roleId: r.id }))
-                      }
+                      onChange={() => setForm((f) => ({ ...f, roleId: r.id }))}
                     />
                     <span>{rolLabel(r.nombre)}</span>
                   </label>
                 );
               })}
-              {roles.length === 0 && (
-                <small>No hay roles disponibles.</small>
-              )}
+              {roles.length === 0 && <small>No hay roles disponibles.</small>}
             </div>
+            {fieldError("roleId")}
           </div>
 
           <label className="users-field users-field-full">
@@ -420,11 +519,13 @@ function UserModal({ title, roles, usuario, onClose, onSaved }) {
                 : "Contraseña * (mínimo 6 caracteres)"}
             </span>
             <input
-              className="users-input"
+              className={inputClass("password")}
               value={form.password}
               onChange={set("password")}
               type="text"
+              aria-invalid={!!errors.password}
             />
+            {fieldError("password")}
           </label>
         </div>
 
@@ -435,7 +536,11 @@ function UserModal({ title, roles, usuario, onClose, onSaved }) {
             Cancelar
           </Button>
           <Button onClick={guardar}>
-            {saving ? "Guardando…" : editando ? "Guardar cambios" : "Crear usuario"}
+            {saving
+              ? "Guardando…"
+              : editando
+                ? "Guardar cambios"
+                : "Crear usuario"}
           </Button>
         </div>
       </div>

@@ -283,7 +283,6 @@
 
 .users-field > span {
   font-size: 0.8rem;
-  color: #6b7280;
   font-weight: 600;
 }
 
@@ -305,6 +304,17 @@
 
 .users-input:focus {
   border-color: var(--brand);
+}
+
+.users-input-error,
+.users-input-error:focus {
+  border-color: #b91c1c;
+}
+
+.users-field-error {
+  font-size: 0.75rem;
+  color: #b91c1c;
+  font-weight: 500;
 }
 
 .users-role-options {
@@ -342,4 +352,13 @@
   .users-role {
     order: 3;
   }
+}
+
+/* =========================================================
+   SELECCIÓN DE ROLES - COLOR VERDE
+   ========================================================= */
+
+.users-role-option input[type="radio"] {
+  accent-color: var(--brand);
+  cursor: pointer;
 }
