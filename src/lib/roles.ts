@@ -94,3 +94,10 @@ export const canCreateLote = (role) => {
   const r = canonicalRole(role);
   return r !== "VENTAS" && r !== "COBRANZA" && r !== "CLIENTE";
 };
+
+export const canCreateReserva = (role) => {
+  const r = canonicalRole(role);
+  return r === "ADMIN" || r === "VENTAS";
+};
+
+export const canModifyReserva = (role) => canonicalRole(role) === "ADMIN";

@@ -228,6 +228,10 @@ export async function getPlanes() {
   return Array.isArray(data) ? data : [];
 }
 
+export async function getPlan(id) {
+  return request(`/planes-pago/${id}`);
+}
+
 // Backend PlanPago -> shape simple para la UI.
 export const mapPlan = (p) => ({
   id: p.id,
@@ -235,6 +239,7 @@ export const mapPlan = (p) => ({
   cantidadCuotas: Number(p.cantidadCuotas || 0),
   interes: Number(p.interes || 0),
   bonificaciones: Number(p.bonificaciones || 0),
+  anticipo: Number(p.anticipo || 0),
 });
 
 /* =====================================================
@@ -405,9 +410,16 @@ export async function createVenta(payload) {
    RESERVAS (toma de seña en US$; el lote queda Reservado)
 ===================================================== */
 
-export async function getReservas() {
+export async function getReservas(params = {}) {
   try {
-    const data = await request("/reservas?limit=500");
+    const search = new URLSearchParams();
+    search.set("limit", String(params.limit ?? 500));
+    if (params.skip !== undefined) search.set("skip", String(params.skip));
+    if (params.dni) search.set("dni", String(params.dni));
+    if (params.cliente) search.set("cliente", String(params.cliente));
+    if (params.lote) search.set("lote", String(params.lote));
+    if (params.estado) search.set("estado", String(params.estado));
+    const data = await request(`/reservas?${search.toString()}`);
     return Array.isArray(data) ? data : [];
   } catch {
     return [];
@@ -422,6 +434,13 @@ export async function createReserva(payload) {
 }
 
 // Cancela una reserva: el lote vuelve a estar Libre.
+export async function updateReserva(id, payload) {
+  return request(`/reservas/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
 export async function cancelarReserva(id) {
   return request(`/reservas/${id}/cancelar`, { method: "PATCH" });
 }
@@ -458,6 +477,26 @@ export const mapReserva = (r) => {
     vencimiento: r.vencimiento ?? null,
     observaciones: r.observaciones ?? "",
     estado: r.estado ?? "ACTIVA",
+    planesPagoId: r.planesPagoId ?? r.planes_pago ?? null,
+    planesPago: r.planesPago
+      ? {
+          id: r.planesPago.id,
+          nombre: r.planesPago.nombre ?? "",
+          cantidadCuotas: Number(r.planesPago.cantidadCuotas || 0),
+          interes: Number(r.planesPago.interes || 0),
+          bonificaciones: Number(r.planesPago.bonificaciones || 0),
+          anticipo: Number(r.planesPago.anticipo || 0),
+        }
+      : null,
+    cantidadCuotas: Number(r.cantidadCuotas || 0),
+    interes: Number(r.interes || 0),
+    importeInteres: Number(r.importeInteres || 0),
+    bonificacionImporte: Number(r.bonificacionImporte || 0),
+    bonificacionPorcentaje: Number(r.bonificacionPorcentaje || 0),
+    anticipo: Number(r.anticipo || 0),
+    importeFinanciado: Number(r.importeFinanciado || 0),
+    valorCuota: Number(r.valorCuota || 0),
+    importeTotalAPagar: Number(r.importeTotalAPagar || 0),
   };
 };
 

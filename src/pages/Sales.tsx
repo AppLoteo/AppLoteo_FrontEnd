@@ -1,7 +1,8 @@
 // @ts-nocheck
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { useSearchParams } from "react-router-dom";
 import { CircleDollarSign, ShieldCheck } from "lucide-react";
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
@@ -208,6 +209,31 @@ function Sales({
     setShowGarantes(false);
     setSubmitError("");
   }, []);
+
+  const [searchParams] = useSearchParams();
+  const prefillClienteId = searchParams.get("clienteId");
+  const prefillLoteId = searchParams.get("loteId");
+  const hidratadoReserva = useRef(false);
+
+  useEffect(() => {
+    if (hidratadoReserva.current || !prefillClienteId || !prefillLoteId) return;
+    if (clientes.length === 0 || lots.length === 0) return;
+
+    const cliente = clientes.find(
+      (c) => String(c.id) === String(prefillClienteId),
+    );
+    const lote = lots.find((l) => String(l._id) === String(prefillLoteId));
+    if (!cliente || !lote) return;
+
+    hidratadoReserva.current = true;
+    reset({
+      ...DEFAULT_VALUES,
+      dni: cliente.dni ?? "",
+      loteo: lote.loteo ?? "",
+      block: lote.block ?? "",
+      lotId: lote.id ?? "",
+    });
+  }, [prefillClienteId, prefillLoteId, clientes, lots, reset]);
 
   // ===================================================
   // WATCH

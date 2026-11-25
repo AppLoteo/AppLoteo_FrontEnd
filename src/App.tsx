@@ -124,6 +124,13 @@ function AppShell({
     navigate(viewToPath[next] || landing);
   };
 
+  const venderReserva = (reserva) => {
+    setSelectedLoteo(reserva.loteoNombre || "");
+    navigate(
+      `/ventas?clienteId=${encodeURIComponent(reserva.clienteId)}&loteId=${encodeURIComponent(reserva.loteId)}`,
+    );
+  };
+
   // Ir a Lotes filtrando por una manzana puntual.
   const goToLotesDeManzana = (m) => {
     setLotesManzanaFilter({
@@ -271,7 +278,13 @@ function AppShell({
 
               <Route
                 path="/reservas"
-                element={<Reservas onReloadLots={onReloadLots} />}
+                element={
+                  <Reservas
+                    onReloadLots={onReloadLots}
+                    onVender={venderReserva}
+                    role={role}
+                  />
+                }
               />
 
               <Route
