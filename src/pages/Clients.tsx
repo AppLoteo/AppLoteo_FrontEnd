@@ -7,12 +7,14 @@ import {
   Save,
   Pencil,
   Trash2,
+  X,
 } from "lucide-react";
 
 import PageHeading from "../components/PageHeading.tsx";
 import Button from "../components/Button.tsx";
 import Modal from "../components/Modal.tsx";
 import * as api from "../lib/api.ts";
+import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 
 import "./Clients.css";
 
@@ -1011,6 +1013,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
 
 // MODAL CREAR CLIENTE.
 function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
+  useDialogBehavior(onClose);
   const [form, setForm] = useState({
     nombre: "",
     apellido: "",
@@ -1050,7 +1053,7 @@ function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
   };
 
   // Validar formulario.
-  const validarFormulario = () => {
+  const obtenerErrores = () => {
     const errors = {};
 
     if (form.nombre.trim().length < 2) {
@@ -1097,10 +1100,16 @@ function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
       errors.dni = "Ya existe un cliente registrado con este DNI.";
     }
 
-    setFieldErrors(errors);
+    return errors;
+  };
 
+  const validarFormulario = () => {
+    const errors = obtenerErrores();
+    setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   };
+
+  const formValido = Object.keys(obtenerErrores()).length === 0 && !saving;
 
   // Crear cliente.
   const crear = async () => {
@@ -1183,12 +1192,25 @@ function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
   return (
     <div
       className="clients-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Crear cliente"
       onClick={() => {
         if (!saving) onClose();
       }}
     >
       <div className="clients-modal" onClick={(e) => e.stopPropagation()}>
-        <h3 className="clients-modal-title">Crear cliente</h3>
+        <div className="clients-modal-head">
+          <h3 className="clients-modal-title">Crear cliente</h3>
+          <button
+            type="button"
+            className="clients-modal-close"
+            aria-label="Cerrar"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </div>
 
         <p className="clients-modal-sub">
           Completá los datos para registrar un nuevo cliente.
@@ -1240,7 +1262,7 @@ function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
             Cancelar
           </Button>
 
-          <Button onClick={crear} disabled={saving}>
+          <Button onClick={crear} disabled={!formValido}>
             {saving ? "Creando..." : "Crear cliente"}
           </Button>
         </div>

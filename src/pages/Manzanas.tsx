@@ -104,10 +104,10 @@ function Manzanas({
     setError,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid },
   } = useForm({
     defaultValues: getDefaultValues(loteos, localLoteo),
-    mode: "onBlur",
+    mode: "onChange",
     reValidateMode: "onChange",
     criteriaMode: "firstError",
   });
@@ -860,7 +860,7 @@ function Manzanas({
 
               <Button
                 type="submit"
-                disabled={isSubmitting || loteos.length === 0}
+                disabled={isSubmitting || !isValid || loteos.length === 0}
               >
                 {isSubmitting
                   ? "Guardando..."

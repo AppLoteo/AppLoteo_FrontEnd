@@ -44,6 +44,12 @@
   --tw-ring-color: rgb(8 116 67 / 0.15);
 }
 
+.field-input:disabled {
+  background-color: #f7f5ef;
+  color: var(--muted-text);
+  cursor: not-allowed;
+}
+
 .field-error {
   color: #dc2626;
   font-size: 0.75rem;

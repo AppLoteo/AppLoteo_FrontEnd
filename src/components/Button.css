@@ -76,3 +76,23 @@
   background-color:#fee2e2;
 }
 
+.button-base:disabled {
+  opacity:0.45;
+  cursor:not-allowed;
+  box-shadow:none;
+  transform:none;
+}
+
+.button-element-1:disabled:hover {
+  background-color:var(--brand);
+}
+
+.button-element-2:disabled:hover,
+.button-element-3:disabled:hover {
+  background-color:#fff;
+}
+
+.button-element-4:disabled:hover {
+  background-color:#fef2f2;
+}
+

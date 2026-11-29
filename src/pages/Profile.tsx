@@ -39,6 +39,15 @@ function Profile({ user = {}, client = false, onBack, onLogout }) {
     "";
 
   const isAdmin = !client && String(roleName).trim().toUpperCase() === "ADMIN";
+  const formValido =
+    isAdmin &&
+    !!user?.id &&
+    !saving &&
+    form.nombre.trim().length > 0 &&
+    form.apellido.trim().length > 0 &&
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) &&
+    soloDigitosDni(form.dni).length >= 7 &&
+    soloDigitosDni(form.telefono).length >= 8;
 
   // Cargar los datos del administrador.
   useEffect(() => {
@@ -285,7 +294,7 @@ function Profile({ user = {}, client = false, onBack, onLogout }) {
               </Button>
 
               {isAdmin && (
-                <Button type="submit" disabled={saving}>
+                <Button type="submit" disabled={!formValido}>
                   {saving ? "Guardando..." : "Guardar cambios"}
                 </Button>
               )}

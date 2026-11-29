@@ -26,6 +26,7 @@ import Reports from "./pages/Reports.tsx";
 import Profile from "./pages/Profile.tsx";
 import ClientProfile from "./pages/ClientProfile.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
+import PlanesPago from "./pages/PlanesPago.tsx";
 
 import Users from "./components/Users.tsx";
 
@@ -38,6 +39,7 @@ import {
   usesAdminShell as roleUsesAdminShell,
   landingPathForRole,
   navKeysForRole,
+  canAccessView,
   canCreateLote as roleCanCreateLote,
 } from "./lib/roles.ts";
 
@@ -59,6 +61,7 @@ const viewToPath = {
   reportes: "/reportes",
   perfil: "/perfil",
   usuarios: "/usuarios",
+  herramientas: "/herramientas",
 };
 
 const pathToView = Object.fromEntries(
@@ -100,11 +103,7 @@ function AppShell({
   const [lotesManzanaFilter, setLotesManzanaFilter] = useState(null);
 
   const roleCanon = canonicalRole(role);
-  const showSidebar = !(
-    roleCanon === "COBRANZA" ||
-    roleCanon === "CLIENTE" ||
-    roleCanon === "VENTAS"
-  );
+  const showSidebar = !(roleCanon === "COBRANZA" || roleCanon === "CLIENTE");
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -115,6 +114,8 @@ function AppShell({
   const allowedKeys = useMemo(() => navKeysForRole(role), [role]);
   const canCreateLote = roleCanCreateLote(role);
   const landing = landingPathForRole(role);
+  const guardarRuta = (vista, elemento) =>
+    canAccessView(role, vista) ? elemento : <Navigate to={landing} replace />;
 
   const setView = (next) => {
     // Al ir a Lotes desde el menu (no desde una manzana) limpiamos el filtro.
@@ -197,6 +198,7 @@ function AppShell({
 
         <div className="app-content">
           <Header
+            showMenu={showSidebar && allowedKeys.length > 1}
             onMenu={() => setSidebar(true)}
             onProfile={() => setView("perfil")}
             onLogout={logout}
@@ -212,7 +214,8 @@ function AppShell({
                   (selector propio e independiente de la navegacion). */}
               <Route
                 path="/dashboard"
-                element={
+                element={guardarRuta(
+                  "dashboard",
                   <Dashboard
                     user={user}
                     setView={setView}
@@ -221,28 +224,30 @@ function AppShell({
                     loteos={loteosNames}
                     selectedLoteo={""}
                     onLoteoChange={setSelectedLoteo}
-                  />
-                }
+                  />,
+                )}
               />
 
               {/* LOTEOS */}
               <Route
                 path="/loteos"
-                element={
+                element={guardarRuta(
+                  "loteos",
                   <Loteos
                     loteos={loteos}
                     lots={lots}
                     onCreateLoteo={onCreateLoteo}
                     onUpdateLoteo={onUpdateLoteo}
                     onDeleteLoteo={onDeleteLoteo}
-                  />
-                }
+                  />,
+                )}
               />
 
               {/* MANZANAS: todas, con selector propio e independiente. */}
               <Route
                 path="/manzanas"
-                element={
+                element={guardarRuta(
+                  "manzanas",
                   <Manzanas
                     manzanas={manzanas}
                     lots={lots}
@@ -252,14 +257,15 @@ function AppShell({
                     setView={setView}
                     loteos={loteosNames}
                     selectedLoteo={""}
-                  />
-                }
+                  />,
+                )}
               />
 
               {/* LOTES: todos, con selector propio e independiente. */}
               <Route
                 path="/lotes"
-                element={
+                element={guardarRuta(
+                  "lotes",
                   <Lots
                     lots={lots}
                     manzanas={manzanas}
@@ -270,26 +276,31 @@ function AppShell({
                     onUpdateLote={onUpdateLote}
                     onDeleteLote={onDeleteLote}
                     canCreate={canCreateLote}
-                  />
-                }
+                  />,
+                )}
               />
 
-              <Route path="/clientes" element={<Clients />} />
+              <Route
+                path="/clientes"
+                element={guardarRuta("clientes", <Clients />)}
+              />
 
               <Route
                 path="/reservas"
-                element={
+                element={guardarRuta(
+                  "reservas",
                   <Reservas
                     onReloadLots={onReloadLots}
                     onVender={venderReserva}
                     role={role}
-                  />
-                }
+                  />,
+                )}
               />
 
               <Route
                 path="/ventas"
-                element={
+                element={guardarRuta(
+                  "ventas",
                   <Sales
                     loteos={loteosNames}
                     manzanas={manzanasDelLoteo}
@@ -297,55 +308,44 @@ function AppShell({
                     onReloadLots={onReloadLots}
                     onSuccess={() => setView("ventas")}
                     onCancel={() => setView("clientes")}
-                  />
-                }
+                  />,
+                )}
               />
 
-              <Route path="/cobranzas" element={<Collections />} />
+              <Route
+                path="/cobranzas"
+                element={guardarRuta("cobranzas", <Collections />)}
+              />
 
-              <Route path="/reportes" element={<Reports />} />
+              <Route
+                path="/reportes"
+                element={guardarRuta("reportes", <Reports />)}
+              />
 
-              <Route path="/usuarios" element={<Users setView={setView} />} />
+              <Route
+                path="/usuarios"
+                element={guardarRuta("usuarios", <Users setView={setView} />)}
+              />
+
+              <Route
+                path="/herramientas"
+                element={guardarRuta("herramientas", <PlanesPago />)}
+              />
 
               <Route
                 path="/perfil"
-                element={
+                element={guardarRuta(
+                  "perfil",
                   <Profile
-                    onBack={() => setView("dashboard")}
                     user={user}
-                    onBack={() => navigate("/dashboard")}
+                    onBack={() => navigate(landing)}
                     onLogout={logout}
-                  />
-                }
+                  />,
+                )}
               />
 
               <Route path="*" element={<Navigate to={landing} replace />} />
             </Routes>
-          </main>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// =====================================================
-// SHELL - COBRANZAS
-// =====================================================
-
-function CobranzasShell({ logout }) {
-  return (
-    <div className="app-container">
-      <div className="app-layout">
-        <div className="app-content">
-          <Header
-            onMenu={() => {}}
-            onProfile={() => {}}
-            onLogout={logout}
-            role="COBRANZA"
-          />
-
-          <main className="app-main">
-            <Collections />
           </main>
         </div>
       </div>
