@@ -12,6 +12,7 @@ function Header({
   onProfile,
   onLogout,
   role,
+  showMenu = true,
   loteos = [],
   selectedLoteo = "",
   onLoteoChange,
@@ -82,11 +83,13 @@ function Header({
 
   return (
     <header className="header-container">
-      <div className="header-element-1">
-        <Button variant="ghost" onClick={onMenu} className="header-element-2">
-          ☰
-        </Button>
-      </div>
+      {showMenu ? (
+        <div className="header-element-1">
+          <Button variant="ghost" onClick={onMenu} className="header-element-2">
+            ☰
+          </Button>
+        </div>
+      ) : null}
 
       <div className="header-element-3">
         <div className="header-dolar" title="Cotización del dólar (venta más alta)">

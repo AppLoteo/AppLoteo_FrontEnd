@@ -79,18 +79,24 @@ export const normalizeText = (value: unknown): string =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-export const money = (value: unknown): string => {
+const formatMoney = (value: unknown, decimals: number): string => {
   const n = Number(value || 0);
   try {
     return n.toLocaleString("es-AR", {
       style: "currency",
       currency: "USD",
-      maximumFractionDigits: 0,
+      minimumFractionDigits: decimals,
+      maximumFractionDigits: decimals,
     });
   } catch {
     return `US$${n}`;
   }
 };
+
+export const money = (value: unknown): string => formatMoney(value, 0);
+
+export const moneyPrecise = (value: unknown): string =>
+  formatMoney(value, 2);
 
 export const toNumber = (value: unknown): number => {
   const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
@@ -114,6 +120,11 @@ export interface CalculoPlan {
 const redondear = (valor: number): number =>
   Math.round((Number(valor) || 0) * 100) / 100;
 
+const truncar = (valor: number): number =>
+  Math.trunc((Number(valor) || 0) * 100) / 100;
+
+export const truncarDecimales = (valor: number): number => truncar(valor);
+
 export const calcularPlan = (
   precioLista: number,
   montoReserva: number,
@@ -126,11 +137,13 @@ export const calcularPlan = (
     (precio * bonificacionPorcentaje) / 100,
   );
   const interes = Number(plan?.interes || 0);
-  const importeInteres = redondear((precio * interes) / 100);
   const anticipo = redondear(Number(plan?.anticipo || 0));
-  const importeFinanciado = redondear(
-    Math.max(0, precio - bonificacionImporte - anticipo - reserva + importeInteres),
+  const baseFinanciable = Math.max(
+    0,
+    precio - bonificacionImporte - anticipo - reserva,
   );
+  const importeInteres = redondear((baseFinanciable * interes) / 100);
+  const importeFinanciado = redondear(baseFinanciable + importeInteres);
   const cantidadCuotas = Number(plan?.cantidadCuotas || 0);
   return {
     cantidadCuotas,
@@ -140,9 +153,10 @@ export const calcularPlan = (
     bonificacionPorcentaje,
     anticipo,
     importeFinanciado,
-    valorCuota:
-      cantidadCuotas > 0 ? redondear(importeFinanciado / cantidadCuotas) : 0,
-    importeTotalAPagar: redondear(precio - bonificacionImporte + importeFinanciado),
+    valorCuota: cantidadCuotas > 0 ? truncar(importeFinanciado / cantidadCuotas) : 0,
+    importeTotalAPagar: redondear(
+      reserva + anticipo + importeFinanciado,
+    ),
   };
 };
 

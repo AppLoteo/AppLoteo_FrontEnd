@@ -45,6 +45,7 @@ export const canonicalRole = (role) => {
 // Roles que ven el panel administrativo completo.
 export const ADMIN_SHELL_ROLES = ["ADMIN", "VENTAS", "REPORTES"];
 
+export const isAdmin = (role) => canonicalRole(role) === "ADMIN";
 export const isCobranza = (role) => canonicalRole(role) === "COBRANZA";
 export const isCliente = (role) => canonicalRole(role) === "CLIENTE";
 
@@ -66,34 +67,43 @@ export const landingPathForRole = (role) => {
 };
 
 // Menu (keys de navItems) que ve cada rol en el sidebar.
-// - ADMIN / REPORTES / desconocido: menu completo.
-// - VENTAS: clientes, lotes y ventas.
-// - COBRANZA: clientes, lotes y cobranzas.
+// - ADMIN: menu completo, incluidas Herramientas.
+// - VENTAS: clientes, lotes, reservas y ventas.
+// - COBRANZA: solo cobranzas.
+// - REPORTES: resumen y reportes.
+// - Roles desconocidos: solo resumen.
 export const navKeysForRole = (role) => {
   const r = canonicalRole(role);
+  if (r === "ADMIN")
+    return [
+      "dashboard",
+      "loteos",
+      "manzanas",
+      "lotes",
+      "reservas",
+      "clientes",
+      "ventas",
+      "cobranzas",
+      "reportes",
+      "usuarios",
+      "herramientas",
+    ];
   if (r === "VENTAS") return ["clientes", "lotes", "reservas", "ventas"];
-  if (r === "COBRANZA") return ["clientes", "lotes", "cobranzas"];
-  // ADMIN, REPORTES y cualquier otro rol: todo el menu
-  return [
-    "dashboard",
-    "loteos",
-    "manzanas",
-    "lotes",
-    "reservas",
-    "clientes",
-    "ventas",
-    "cobranzas",
-    "reportes",
-    "usuarios",
-  ];
+  if (r === "COBRANZA") return ["cobranzas"];
+  if (r === "REPORTES") return ["dashboard", "reportes"];
+  return ["dashboard"];
 };
 
-// Solo el ADMIN (y roles desconocidos tipo admin) pueden crear lotes.
-// Ventas y Cobranza ven los lotes pero no el boton de crear.
-export const canCreateLote = (role) => {
-  const r = canonicalRole(role);
-  return r !== "VENTAS" && r !== "COBRANZA" && r !== "CLIENTE";
-};
+export const allowedViewsForRole = (role) => [
+  ...navKeysForRole(role),
+  "perfil",
+];
+
+export const canAccessView = (role, view) =>
+  allowedViewsForRole(role).includes(view);
+
+// Solo el ADMIN puede crear lotes.
+export const canCreateLote = (role) => isAdmin(role);
 
 export const canCreateReserva = (role) => {
   const r = canonicalRole(role);

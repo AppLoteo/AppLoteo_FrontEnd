@@ -1,13 +1,21 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, Search, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
 import Button from "../components/Button.tsx";
 import * as api from "../lib/api.ts";
 import { canonicalRole } from "../lib/roles.ts";
+import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 import "./Users.css";
 
 // Solo numeros (DNI y telefono)
 const soloNumeros = (s) => String(s ?? "").replace(/[^0-9]/g, "");
+
+const normalizarBusqueda = (s) =>
+  String(s ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .trim()
+    .toLowerCase();
 
 const initials = (nombre, apellido) => {
   const a = String(nombre || "").trim()[0] || "";
@@ -33,7 +41,11 @@ function Users({ setView }: { setView: (view: string) => void }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [ok, setOk] = useState("");
-  const [query, setQuery] = useState("");
+  const [filtroNombre, setFiltroNombre] = useState("");
+  const [filtroDni, setFiltroDni] = useState("");
+  const [filtroTelefono, setFiltroTelefono] = useState("");
+  const [filtroEmail, setFiltroEmail] = useState("");
+  const [filtroRol, setFiltroRol] = useState("");
 
   // modal crear / editar  (null = cerrado)
   const [editing, setEditing] = useState(null);
@@ -72,15 +84,64 @@ function Users({ setView }: { setView: (view: string) => void }) {
     );
   }, [roles]);
 
+  const opcionesRol = useMemo(() => {
+    const valores = new Set([
+      "ADMIN",
+      "VENTAS",
+      "VENTAS_COBRANZA",
+      "COBRANZA",
+      "REPORTES",
+      "CLIENTE",
+    ]);
+    usuarios.forEach((u) => {
+      const rol = canonicalRole(u.role);
+      if (rol) valores.add(rol);
+    });
+    roles.forEach((r) => {
+      const rol = canonicalRole(r.nombre);
+      if (rol) valores.add(rol);
+    });
+    return [...valores]
+      .sort((a, b) => rolLabel(a).localeCompare(rolLabel(b), "es"))
+      .map((value) => ({ value, label: rolLabel(value) }));
+  }, [usuarios, roles]);
+
   const visibles = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) return usuarios;
-    return usuarios.filter((u) =>
-      `${u.nombre} ${u.apellido} ${u.dni} ${u.email} ${rolLabel(u.role)}`
-        .toLowerCase()
-        .includes(q),
-    );
-  }, [usuarios, query]);
+    const nombre = normalizarBusqueda(filtroNombre);
+    const dni = soloNumeros(filtroDni);
+    const telefono = soloNumeros(filtroTelefono);
+    const email = normalizarBusqueda(filtroEmail);
+    return usuarios.filter((u) => {
+      if (
+        nombre &&
+        !normalizarBusqueda(`${u.nombre} ${u.apellido}`).includes(nombre)
+      )
+        return false;
+      if (dni && !soloNumeros(u.dni).includes(dni)) return false;
+      if (
+        telefono &&
+        !soloNumeros(`${u.telefono ?? ""} ${u.telefono2 ?? ""}`).includes(
+          telefono,
+        )
+      )
+        return false;
+      if (
+        email &&
+        !normalizarBusqueda(`${u.email ?? ""} ${u.email2 ?? ""}`).includes(email)
+      )
+        return false;
+      if (filtroRol && canonicalRole(u.role) !== filtroRol) return false;
+      return true;
+    });
+  }, [usuarios, filtroNombre, filtroDni, filtroTelefono, filtroEmail, filtroRol]);
+
+  const limpiarFiltros = () => {
+    setFiltroNombre("");
+    setFiltroDni("");
+    setFiltroTelefono("");
+    setFiltroEmail("");
+    setFiltroRol("");
+  };
 
   const eliminar = async () => {
     if (!toDelete) return;
@@ -133,14 +194,63 @@ function Users({ setView }: { setView: (view: string) => void }) {
       {error && <div className="users-alert">{error}</div>}
       {ok && <div className="users-ok">{ok}</div>}
 
-      <div className="users-search">
-        <Search className="users-search-icon" />
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Buscar por nombre, DNI, mail o rol"
-          className="users-search-input"
-        />
+      <div className="users-filters">
+        <label className="users-filter-field">
+          <span>Nombre y apellido</span>
+          <input
+            value={filtroNombre}
+            onChange={(e) => setFiltroNombre(e.target.value)}
+            placeholder="Nombre y apellido"
+          />
+        </label>
+        <label className="users-filter-field">
+          <span>DNI</span>
+          <input
+            value={filtroDni}
+            onChange={(e) => setFiltroDni(soloNumeros(e.target.value).slice(0, 8))}
+            placeholder="Sin puntos"
+            inputMode="numeric"
+          />
+        </label>
+        <label className="users-filter-field">
+          <span>Teléfono</span>
+          <input
+            value={filtroTelefono}
+            onChange={(e) => setFiltroTelefono(soloNumeros(e.target.value))}
+            placeholder="Teléfono"
+            inputMode="numeric"
+          />
+        </label>
+        <label className="users-filter-field">
+          <span>Mail</span>
+          <input
+            type="email"
+            value={filtroEmail}
+            onChange={(e) => setFiltroEmail(e.target.value)}
+            placeholder="Correo electrónico"
+          />
+        </label>
+        <label className="users-filter-field">
+          <span>Rol</span>
+          <select
+            value={filtroRol}
+            onChange={(e) => setFiltroRol(e.target.value)}
+          >
+            <option value="">Todos los roles</option>
+            {opcionesRol.map((rol) => (
+              <option key={rol.value} value={rol.value}>
+                {rol.label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <Button type="button" variant="outline" onClick={limpiarFiltros}>
+          Limpiar filtros
+        </Button>
+      </div>
+
+      <div className="users-result-count">
+        {visibles.length} resultado(s)
       </div>
 
       <div className="users-list">
@@ -224,26 +334,11 @@ function Users({ setView }: { setView: (view: string) => void }) {
 
       {/* ============ CONFIRMAR ELIMINAR ============ */}
       {toDelete && (
-        <div className="users-modal-overlay" onClick={() => setToDelete(null)}>
-          <div
-            className="users-modal users-modal-small"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <h3 className="users-modal-title">Eliminar usuario</h3>
-            <p className="users-modal-sub">
-              ¿Seguro que querés eliminar a {toDelete.nombre}{" "}
-              {toDelete.apellido}? Esta acción no se puede deshacer.
-            </p>
-            <div className="users-modal-actions">
-              <Button variant="outline" onClick={() => setToDelete(null)}>
-                Cancelar
-              </Button>
-              <Button variant="danger" onClick={eliminar}>
-                Eliminar
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDeleteUserModal
+          usuario={toDelete}
+          onConfirm={eliminar}
+          onClose={() => setToDelete(null)}
+        />
       )}
     </div>
   );
@@ -253,8 +348,52 @@ function Users({ setView }: { setView: (view: string) => void }) {
 // MODAL CREAR / EDITAR USUARIO
 // =====================================================
 
+function ConfirmDeleteUserModal({ usuario, onConfirm, onClose }) {
+  useDialogBehavior(onClose);
+
+  return (
+    <div
+      className="users-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Eliminar usuario"
+      onClick={onClose}
+    >
+      <div
+        className="users-modal users-modal-small"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="users-modal-head">
+          <h3 className="users-modal-title">Eliminar usuario</h3>
+          <button
+            type="button"
+            className="users-action"
+            aria-label="Cerrar"
+            onClick={onClose}
+          >
+            <X size={18} />
+          </button>
+        </div>
+        <p className="users-modal-sub">
+          ¿Seguro que querés eliminar a {usuario.nombre} {usuario.apellido}? Esta
+          acción no se puede deshacer.
+        </p>
+        <div className="users-modal-actions">
+          <Button variant="outline" onClick={onClose}>
+            Cancelar
+          </Button>
+          <Button variant="danger" onClick={onConfirm}>
+            Eliminar
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
   const editando = !!usuario;
+  useDialogBehavior(onClose);
 
   const [form, setForm] = useState({
     nombre: usuario?.nombre || "",
@@ -347,6 +486,8 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
     return next;
   };
 
+  const formValido = Object.keys(validar()).length === 0 && !saving;
+
   // Asocia mensajes del backend con el campo que corresponde.
   const mapBackendError = (raw) => {
     const message = String(raw ?? "");
@@ -426,11 +567,22 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
     ) : null;
 
   return (
-    <div className="users-modal-overlay" onClick={onClose}>
+    <div
+      className="users-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label={title}
+      onClick={onClose}
+    >
       <div className="users-modal" onClick={(e) => e.stopPropagation()}>
         <div className="users-modal-head">
           <h3 className="users-modal-title">{title}</h3>
-          <button type="button" className="users-action" onClick={onClose}>
+          <button
+            type="button"
+            className="users-action"
+            aria-label="Cerrar"
+            onClick={onClose}
+          >
             <X size={18} />
           </button>
         </div>
@@ -535,7 +687,7 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
           <Button variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={guardar}>
+          <Button onClick={guardar} disabled={!formValido}>
             {saving
               ? "Guardando…"
               : editando

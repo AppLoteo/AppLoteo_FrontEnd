@@ -22,6 +22,9 @@ function ResetPassword() {
   const [okMsg, setOkMsg] = useState("");
   const [loading, setLoading] = useState(false);
 
+  const formValido =
+    password.length >= 6 && password === confirm && tokenValido && !loading;
+
   // Lee el token del enlace: /reset-password?token=xxxx
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -143,7 +146,7 @@ function ResetPassword() {
                 <Button
                   type="submit"
                   className="login-element-17"
-                  disabled={loading}
+                  disabled={!formValido}
                 >
                   {loading ? "Guardando..." : "Guardar contraseña"}
                 </Button>

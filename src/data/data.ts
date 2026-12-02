@@ -1,4 +1,4 @@
-import { BarChart3, Building2, CircleDollarSign, ClipboardList, Home, Map, MapPinned, Users, User, BookmarkCheck } from 'lucide-react';
+import { BarChart3, Building2, CircleDollarSign, ClipboardList, Home, Map, MapPinned, Users, User, BookmarkCheck, Wrench } from 'lucide-react';
 
 export const BALCARCE_LOGO = '/loteo-balcarce-norte-logo.jpeg';
 export const SIFRAN_LOGO = '/sifran-invin-logo.jpeg';
@@ -14,6 +14,12 @@ export const navItems = [
   { key: 'cobranzas', label: 'Cobranzas', icon: ClipboardList },
   { key: 'reportes', label: 'Reportes', icon: BarChart3 },
   { key: 'usuarios', label: 'Usuarios', icon: User },
+  {
+    key: 'herramientas',
+    label: 'Planes de pago',
+    icon: Wrench,
+    group: 'Herramientas',
+  },
 ];
 
 export const initialLots = [

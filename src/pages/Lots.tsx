@@ -239,10 +239,10 @@ function Lots({
     setError,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid },
   } = useForm({
     defaultValues: getDefaultValues(loteos, manzanas),
-    mode: "onBlur",
+    mode: "onChange",
   });
 
   const loteoSeleccionado = watch("loteo");
@@ -1597,7 +1597,7 @@ function Lots({
                 Cancelar
               </Button>
 
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting || !isValid}>
                 {isSubmitting
                   ? "Guardando..."
                   : edit

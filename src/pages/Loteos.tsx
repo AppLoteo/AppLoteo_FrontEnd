@@ -58,10 +58,10 @@ function Loteos({
     register,
     handleSubmit,
     reset,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid },
   } = useForm({
     defaultValues: getDefaultValues(),
-    mode: "onBlur",
+    mode: "onChange",
   });
 
   // Lista de nombres (para validar duplicados)
@@ -361,7 +361,7 @@ function Loteos({
                 Cancelar
               </Button>
 
-              <Button type="submit" disabled={isSubmitting}>
+              <Button type="submit" disabled={isSubmitting || !isValid}>
                 {isSubmitting
                   ? "Guardando..."
                   : editing
