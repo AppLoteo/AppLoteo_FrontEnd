@@ -1,6 +1,11 @@
 import Button from "./Button.tsx";
 import Modal from "./Modal.tsx";
-import { ESTADO_LABEL, money, moneyPrecise } from "../lib/reservas.ts";
+import {
+  ESTADO_LABEL,
+  money,
+  moneyAdaptive,
+  moneyPrecise,
+} from "../lib/reservas.ts";
 import type { ReservaItem } from "../lib/reservas.ts";
 import "./ReservaDetalleModal.css";
 
@@ -107,7 +112,7 @@ function ReservaDetalleModal({ reserva, onClose }: ReservaDetalleModalProps) {
               <div>
                 <span className="dashboard-detalle-k">Importe de intereses</span>
                 <strong className="dashboard-detalle-v">
-                  {money(reserva.importeInteres)}
+                  {moneyAdaptive(reserva.importeInteres)}
                 </strong>
               </div>
               <div>

@@ -43,8 +43,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
   const [ok, setOk] = useState("");
   const [filtroNombre, setFiltroNombre] = useState("");
   const [filtroDni, setFiltroDni] = useState("");
-  const [filtroTelefono, setFiltroTelefono] = useState("");
-  const [filtroEmail, setFiltroEmail] = useState("");
   const [filtroRol, setFiltroRol] = useState("");
 
   // modal crear / editar  (null = cerrado)
@@ -109,8 +107,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
   const visibles = useMemo(() => {
     const nombre = normalizarBusqueda(filtroNombre);
     const dni = soloNumeros(filtroDni);
-    const telefono = soloNumeros(filtroTelefono);
-    const email = normalizarBusqueda(filtroEmail);
     return usuarios.filter((u) => {
       if (
         nombre &&
@@ -118,28 +114,14 @@ function Users({ setView }: { setView: (view: string) => void }) {
       )
         return false;
       if (dni && !soloNumeros(u.dni).includes(dni)) return false;
-      if (
-        telefono &&
-        !soloNumeros(`${u.telefono ?? ""} ${u.telefono2 ?? ""}`).includes(
-          telefono,
-        )
-      )
-        return false;
-      if (
-        email &&
-        !normalizarBusqueda(`${u.email ?? ""} ${u.email2 ?? ""}`).includes(email)
-      )
-        return false;
       if (filtroRol && canonicalRole(u.role) !== filtroRol) return false;
       return true;
     });
-  }, [usuarios, filtroNombre, filtroDni, filtroTelefono, filtroEmail, filtroRol]);
+  }, [usuarios, filtroNombre, filtroDni, filtroRol]);
 
   const limpiarFiltros = () => {
     setFiltroNombre("");
     setFiltroDni("");
-    setFiltroTelefono("");
-    setFiltroEmail("");
     setFiltroRol("");
   };
 
@@ -210,24 +192,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
             onChange={(e) => setFiltroDni(soloNumeros(e.target.value).slice(0, 8))}
             placeholder="Sin puntos"
             inputMode="numeric"
-          />
-        </label>
-        <label className="users-filter-field">
-          <span>Teléfono</span>
-          <input
-            value={filtroTelefono}
-            onChange={(e) => setFiltroTelefono(soloNumeros(e.target.value))}
-            placeholder="Teléfono"
-            inputMode="numeric"
-          />
-        </label>
-        <label className="users-filter-field">
-          <span>Mail</span>
-          <input
-            type="email"
-            value={filtroEmail}
-            onChange={(e) => setFiltroEmail(e.target.value)}
-            placeholder="Correo electrónico"
           />
         </label>
         <label className="users-filter-field">

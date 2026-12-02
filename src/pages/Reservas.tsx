@@ -135,6 +135,7 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
   };
 
   const abrirModificar = (reserva: ReservaItem) => {
+    if (reserva.estado === "CANCELADA") return;
     setError("");
     setOk("");
     setReservaEditar(reserva);
@@ -308,7 +309,7 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
                           >
                             <Eye className="reservas-icon" />
                           </Button>
-                          {puedeModificar ? (
+                          {puedeModificar && r.estado !== "CANCELADA" ? (
                             <Button
                               type="button"
                               variant="ghost"

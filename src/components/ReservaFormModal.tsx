@@ -4,6 +4,7 @@ import * as api from "../lib/api.ts";
 import {
   calcularPlan,
   money,
+  moneyAdaptive,
   moneyPrecise,
   normalizeText,
   toNumber,
@@ -324,7 +325,6 @@ function ReservaFormModal({
                 label: `Lote ${l.id} · Mz ${getBlockName(l.block)} · ${l.loteo}`,
               }))}
               value={filtroLote}
-              disabled={!filtroManzana}
               onChange={(event) => cambiarLote(event.target.value)}
             />
           </div>
@@ -378,7 +378,7 @@ function ReservaFormModal({
             />
             <SelectField
               label="Tipo de plan"
-              placeholder="Completá importe y vencimiento"
+              placeholder="Elegí plan de pago"
               options={opcionesPlanes}
               value={planesPagoId ? String(planesPagoId) : ""}
               disabled={!planHabilitado}
@@ -400,7 +400,7 @@ function ReservaFormModal({
               </div>
               <div>
                 <span>Importe de intereses</span>
-                <strong>{money(calculo.importeInteres)}</strong>
+                <strong>{moneyAdaptive(calculo.importeInteres)}</strong>
               </div>
               <div>
                 <span>Bonificación</span>

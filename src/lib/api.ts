@@ -424,6 +424,65 @@ export async function createVenta(payload) {
   });
 }
 
+export async function getVenta(id) {
+  return request(`/ventas/${id}`);
+}
+
+// Backend Venta -> shape para la UI de Ventas
+export const mapVenta = (v) => {
+  const clienteNombre = v.comprador
+    ? `${v.comprador.nombre ?? ""} ${v.comprador.apellido ?? ""}`.trim()
+    : "";
+  const cuotas = Array.isArray(v.cuotas)
+    ? v.cuotas.map((c) => ({
+        id: c.id,
+        numero: Number(c.numero || 0),
+        fechaVencimiento: c.fechaVencimiento ?? "",
+        importe: Number(c.importe || 0),
+        saldo: Number(c.saldo || 0),
+        estado: c.estado ?? "PENDIENTE",
+      }))
+    : [];
+  const importeFinanciado = Number(v.importeFinanciado || 0);
+  const interes = Number(v.interes || 0);
+  const cantidadCuotas = Number(v.cantidadCuotas || 0);
+  const importeInteres =
+    Math.round(importeFinanciado * (interes / 100) * 100) / 100;
+  const valorCuota =
+    cantidadCuotas > 0
+      ? Math.trunc(
+          ((importeFinanciado + importeInteres) / cantidadCuotas) * 100,
+        ) / 100
+      : 0;
+  return {
+    id: v.id,
+    compradorId: v.compradorId ?? v.comprador?.id ?? null,
+    clienteNombre,
+    clienteDni: v.comprador?.dni ?? "",
+    loteId: v.loteId ?? v.lote?.id ?? null,
+    loteNombre: v.lote?.nombre ?? "",
+    manzanaNombre: v.lote?.manzana?.nombre ?? "",
+    loteoNombre: v.lote?.manzana?.loteo?.nombre ?? "",
+    planPagoId: v.planPagoId ?? null,
+    planNombre: v.planPago?.nombre ?? "",
+    reservaId: v.reservaId ?? null,
+    estado: v.estado ?? "ACTIVA",
+    fechaVenta: v.fechaVenta ?? "",
+    precioLista: Number(v.precioLista || 0),
+    bonificacionPorcentaje: Number(v.bonificacionPorcentaje || 0),
+    bonificacionImporte: Number(v.bonificacionImporte || 0),
+    precioFinal: Number(v.precioFinal || 0),
+    anticipo: Number(v.anticipo || 0),
+    entrega: Number(v.entrega || 0),
+    importeFinanciado,
+    cantidadCuotas,
+    interes,
+    importeInteres,
+    valorCuota,
+    cuotas,
+  };
+};
+
 /* =====================================================
    RESERVAS (toma de seña en US$; el lote queda Reservado)
 ===================================================== */

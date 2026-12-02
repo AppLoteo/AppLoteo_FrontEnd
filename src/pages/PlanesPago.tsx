@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
@@ -47,6 +47,8 @@ function PlanesPago() {
   const [ok, setOk] = useState("");
   const [mostrarFormulario, setMostrarFormulario] = useState(false);
   const [form, setForm] = useState<PlanForm>(FORM_VACIO);
+  const [planEditar, setPlanEditar] = useState<PlanPago | null>(null);
+  const [planVer, setPlanVer] = useState<PlanPago | null>(null);
   const [eliminarPlan, setEliminarPlan] = useState<PlanPago | null>(null);
 
   const cargar = async () => {
@@ -85,7 +87,22 @@ function PlanesPago() {
   const abrirFormulario = () => {
     setError("");
     setOk("");
+    setPlanEditar(null);
     setForm(FORM_VACIO);
+    setMostrarFormulario(true);
+  };
+
+  const abrirEditar = (plan: PlanPago) => {
+    setError("");
+    setOk("");
+    setPlanEditar(plan);
+    setForm({
+      nombre: plan.nombre,
+      cantidadCuotas: String(plan.cantidadCuotas ?? ""),
+      interes: String(plan.interes ?? 0),
+      bonificaciones: String(plan.bonificaciones ?? 0),
+      anticipo: String(plan.anticipo ?? 0),
+    });
     setMostrarFormulario(true);
   };
 
@@ -94,18 +111,30 @@ function PlanesPago() {
     setError("");
     setSaving(true);
     try {
-      await api.createPlan({
+      const payload = {
         nombre: form.nombre.trim(),
         cantidadCuotas: numero(form.cantidadCuotas),
         interes: numero(form.interes),
         bonificaciones: numero(form.bonificaciones),
         anticipo: numero(form.anticipo),
-      });
+      };
+      if (planEditar) await api.updatePlan(planEditar.id, payload);
+      else await api.createPlan(payload);
       await cargar();
       setMostrarFormulario(false);
-      setOk("El plan de pago se creó correctamente.");
+      setPlanEditar(null);
+      setOk(
+        planEditar
+          ? "El plan de pago se actualizó correctamente."
+          : "El plan de pago se creó correctamente.",
+      );
     } catch (e: any) {
-      setError(e?.message || "No se pudo crear el plan de pago.");
+      setError(
+        e?.message ||
+          (planEditar
+            ? "No se pudo actualizar el plan de pago."
+            : "No se pudo crear el plan de pago."),
+      );
     } finally {
       setSaving(false);
     }
@@ -189,20 +218,46 @@ function PlanesPago() {
                     <td>{plan.bonificaciones}%</td>
                     <td>{money(plan.anticipo)}</td>
                     <td>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        className="planes-action-danger"
-                        aria-label={`Eliminar ${plan.nombre}`}
-                        title="Eliminar plan"
-                        onClick={() => {
-                          setError("");
-                          setOk("");
-                          setEliminarPlan(plan);
-                        }}
-                      >
-                        <Trash2 className="planes-icon" />
-                      </Button>
+                      <div className="planes-actions">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="planes-action"
+                          aria-label={`Ver ${plan.nombre}`}
+                          title="Ver plan"
+                          onClick={() => {
+                            setError("");
+                            setOk("");
+                            setPlanVer(plan);
+                          }}
+                        >
+                          <Eye className="planes-icon" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="planes-action"
+                          aria-label={`Editar ${plan.nombre}`}
+                          title="Editar plan"
+                          onClick={() => abrirEditar(plan)}
+                        >
+                          <Pencil className="planes-icon" />
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          className="planes-action-danger"
+                          aria-label={`Eliminar ${plan.nombre}`}
+                          title="Eliminar plan"
+                          onClick={() => {
+                            setError("");
+                            setOk("");
+                            setEliminarPlan(plan);
+                          }}
+                        >
+                          <Trash2 className="planes-icon" />
+                        </Button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -213,7 +268,13 @@ function PlanesPago() {
       </div>
 
       {mostrarFormulario ? (
-        <Modal title="Crear plan de pago" onClose={() => setMostrarFormulario(false)}>
+        <Modal
+          title={planEditar ? "Editar plan de pago" : "Crear plan de pago"}
+          onClose={() => {
+            setMostrarFormulario(false);
+            setPlanEditar(null);
+          }}
+        >
           <div className="planes-form">
             <Field
               label="Nombre del plan"
@@ -261,12 +322,57 @@ function PlanesPago() {
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => setMostrarFormulario(false)}
+                onClick={() => {
+                  setMostrarFormulario(false);
+                  setPlanEditar(null);
+                }}
               >
                 Cancelar
               </Button>
               <Button type="button" onClick={guardar} disabled={!formValido}>
-                {saving ? "Guardando..." : "Crear plan"}
+                {saving
+                  ? "Guardando..."
+                  : planEditar
+                    ? "Guardar cambios"
+                    : "Crear plan"}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
+
+      {planVer ? (
+        <Modal title="Detalle del plan de pago" onClose={() => setPlanVer(null)}>
+          <div className="planes-form">
+            <div className="planes-form-grid">
+              <div className="planes-ver-item">
+                <span>Nombre</span>
+                <strong>{planVer.nombre}</strong>
+              </div>
+              <div className="planes-ver-item">
+                <span>Cantidad de cuotas</span>
+                <strong>{planVer.cantidadCuotas || "Contado"}</strong>
+              </div>
+              <div className="planes-ver-item">
+                <span>Interés</span>
+                <strong>{planVer.interes}%</strong>
+              </div>
+              <div className="planes-ver-item">
+                <span>Bonificación</span>
+                <strong>{planVer.bonificaciones}%</strong>
+              </div>
+              <div className="planes-ver-item">
+                <span>Anticipo</span>
+                <strong>{money(planVer.anticipo)}</strong>
+              </div>
+            </div>
+            <div className="planes-form-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setPlanVer(null)}
+              >
+                Cerrar
               </Button>
             </div>
           </div>

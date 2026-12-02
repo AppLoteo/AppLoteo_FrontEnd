@@ -218,6 +218,29 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     return out.sort((a, b) => Number(a.numero) - Number(b.numero));
   }, [cuenta]);
 
+  // Una cuota solo puede cobrarse cuando todas las anteriores de la misma
+  // venta ya están saldadas. El backend valida lo mismo para "Pago de cuota".
+  const cuotaHabilitada = (cuota) =>
+    cuotas
+      .filter(
+        (c) =>
+          String(c.ventaId) === String(cuota.ventaId) &&
+          Number(c.numero) < Number(cuota.numero),
+      )
+      .every((c) => Number(c.saldo || 0) <= 0 || PAGADA(c.estado));
+
+  // Si una cuota seleccionada deja de ser válida (por ejemplo al recargar
+  // la cuenta), la quitamos de la selección.
+  useEffect(() => {
+    setSelectedCuotas((prev) => {
+      const next = prev.filter((id) => {
+        const cuota = cuotas.find((c) => c.id === id);
+        return cuota ? cuotaHabilitada(cuota) : false;
+      });
+      return next.length === prev.length ? prev : next;
+    });
+  }, [cuotas]);
+
   const cuotasPendientes = useMemo(
     () => cuotas.filter((c) => Number(c.saldo) > 0),
     [cuotas],
@@ -859,23 +882,39 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                             Este cliente no tiene cuotas pendientes.
                           </small>
                         )}
-                        {cuotasPendientes.map((c) => (
-                          <label
-                            key={c.id}
-                            className="collections-payment-option"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={selectedCuotas.includes(c.id)}
-                              onChange={() => toggleCuota(c.id)}
-                            />
-                            <span>
-                              Cuota {c.numero} de {cuotas.length} ·{" "}
-                              {money(c.saldo)} · vence{" "}
-                              {fechaCorta(fechaDeCuota(c))}
-                            </span>
-                          </label>
-                        ))}
+                        {cuotasPendientes.map((c) => {
+                          const habilitada = cuotaHabilitada(c);
+                          return (
+                            <label
+                              key={c.id}
+                              className={`collections-payment-option ${
+                                habilitada
+                                  ? ""
+                                  : "collections-payment-option-disabled"
+                              }`}
+                              title={
+                                habilitada
+                                  ? undefined
+                                  : "Debés abonar las cuotas anteriores antes de esta cuota."
+                              }
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedCuotas.includes(c.id)}
+                                disabled={!habilitada}
+                                onChange={() => toggleCuota(c.id)}
+                              />
+                              <span>
+                                Cuota {c.numero} de {cuotas.length} ·{" "}
+                                {money(c.saldo)} · vence{" "}
+                                {fechaCorta(fechaDeCuota(c))}
+                                {!habilitada
+                                  ? " · Aboná primero las cuotas anteriores"
+                                  : ""}
+                              </span>
+                            </label>
+                          );
+                        })}
                       </div>
                     </div>
                   )}

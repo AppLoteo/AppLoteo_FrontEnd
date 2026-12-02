@@ -128,7 +128,7 @@ function AppShell({
   const venderReserva = (reserva) => {
     setSelectedLoteo(reserva.loteoNombre || "");
     navigate(
-      `/ventas?clienteId=${encodeURIComponent(reserva.clienteId)}&loteId=${encodeURIComponent(reserva.loteId)}`,
+      `/ventas?reservaId=${encodeURIComponent(reserva.id)}&clienteId=${encodeURIComponent(reserva.clienteId)}&loteId=${encodeURIComponent(reserva.loteId)}`,
     );
   };
 
@@ -155,27 +155,6 @@ function AppShell({
     await onCreateLoteo(nombre, extra);
     handleSelectLoteoAndGo(nombre);
   };
-
-  // Datos filtrados por el loteo seleccionado (render según loteo)
-  const manzanasDelLoteo = useMemo(() => {
-    if (!selectedLoteo) return manzanas;
-    return manzanas.filter(
-      (m) =>
-        String(m.loteo || "")
-          .trim()
-          .toLowerCase() === String(selectedLoteo).trim().toLowerCase(),
-    );
-  }, [manzanas, selectedLoteo]);
-
-  const lotsDelLoteo = useMemo(() => {
-    if (!selectedLoteo) return lots;
-    return lots.filter(
-      (l) =>
-        String(l.loteo || "")
-          .trim()
-          .toLowerCase() === String(selectedLoteo).trim().toLowerCase(),
-    );
-  }, [lots, selectedLoteo]);
 
   return (
     <div className="app-container">
@@ -301,14 +280,7 @@ function AppShell({
                 path="/ventas"
                 element={guardarRuta(
                   "ventas",
-                  <Sales
-                    loteos={loteosNames}
-                    manzanas={manzanasDelLoteo}
-                    lots={lotsDelLoteo}
-                    onReloadLots={onReloadLots}
-                    onSuccess={() => setView("ventas")}
-                    onCancel={() => setView("clientes")}
-                  />,
+                  <Sales onReloadLots={onReloadLots} role={role} />,
                 )}
               />
 

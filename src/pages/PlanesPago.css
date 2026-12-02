@@ -100,8 +100,35 @@
   border-bottom: 0;
 }
 
+.planes-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
 .planes-action-danger {
   color: #b91c1c;
+}
+
+.planes-ver-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.planes-ver-item span {
+  color: var(--muted-text);
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.planes-ver-item strong {
+  color: var(--ink);
+  font-size: 0.95rem;
 }
 
 .planes-form,

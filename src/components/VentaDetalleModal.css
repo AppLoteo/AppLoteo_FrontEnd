@@ -1,0 +1,42 @@
+@import "../styles/detalle-modal.css";
+
+.dashboard-detalle-badge-finalizada {
+  background-color: #eef2ff;
+  border-color: #c7d2fe;
+  color: #4338ca;
+}
+
+.venta-cuotas-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+.venta-cuotas-table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.venta-cuotas-table th,
+.venta-cuotas-table td {
+  padding: 0.55rem 0.7rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+
+.venta-cuotas-table th {
+  color: var(--muted-text);
+  font-size: 0.72rem;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.venta-cuotas-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.venta-cuotas-table tbody tr:nth-child(even) {
+  background: #f8fbf9;
+}

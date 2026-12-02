@@ -858,3 +858,14 @@
 .collections-hist-table th {
   background: #f1f5f9;
 }
+
+.collections-payment-option-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background-color: #f8fafc;
+}
+
+.collections-payment-option-disabled:hover {
+  border-color: var(--line);
+  background-color: #f8fafc;
+}

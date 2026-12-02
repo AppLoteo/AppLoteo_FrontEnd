@@ -98,6 +98,12 @@ export const money = (value: unknown): string => formatMoney(value, 0);
 export const moneyPrecise = (value: unknown): string =>
   formatMoney(value, 2);
 
+export const moneyAdaptive = (value: unknown): string => {
+  const n = Number(value || 0);
+  const hasDecimals = Math.abs(n - Math.round(n)) > 0.000001;
+  return formatMoney(n, hasDecimals ? 2 : 0);
+};
+
 export const toNumber = (value: unknown): number => {
   const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
   return Number.isFinite(n) ? n : 0;
