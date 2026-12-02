@@ -1012,7 +1012,8 @@
 }
 
 .clients-filter-field input,
-.clients-filter-field select {
+.clients-filter-field select,
+.clients-filter-input {
   height: 2.5rem;
   width: 100%;
   min-width: 0;

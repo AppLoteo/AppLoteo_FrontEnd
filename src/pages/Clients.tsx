@@ -416,6 +416,35 @@ function Clients() {
           </div>
 
           <div className="clients-filter-field">
+            <label htmlFor="clients-filter-telefono">Teléfono</label>
+
+            <input
+              id="clients-filter-telefono"
+              type="text"
+              value={filterTelefono}
+              onChange={(e) =>
+                setFilterTelefono(soloNumeros(e.target.value).slice(0, 14))
+              }
+              placeholder="Teléfono"
+              inputMode="numeric"
+              className="clients-filter-input"
+            />
+          </div>
+
+          <div className="clients-filter-field">
+            <label htmlFor="clients-filter-email">Mail</label>
+
+            <input
+              id="clients-filter-email"
+              type="email"
+              value={filterEmail}
+              onChange={(e) => setFilterEmail(e.target.value)}
+              placeholder="correo@ejemplo.com"
+              className="clients-filter-input"
+            />
+          </div>
+
+          <div className="clients-filter-field">
             <label htmlFor="clients-filter-lote">Lote</label>
 
             <select
@@ -448,15 +477,13 @@ function Clients() {
             </select>
           </div>
 
-          <div>
-            <button
-              type="button"
-              className="clients-filter-clear"
-              onClick={limpiarFiltros}
-            >
-              Limpiar filtros
-            </button>
-          </div>
+          <button
+            type="button"
+            className="clients-filter-clear"
+            onClick={limpiarFiltros}
+          >
+            Limpiar filtros
+          </button>
         </div>
 
         {/* RESUMEN */}
