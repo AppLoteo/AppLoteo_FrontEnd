@@ -233,6 +233,24 @@ export async function getPlan(id) {
 }
 
 // Backend PlanPago -> shape simple para la UI.
+export async function createPlan(payload) {
+  return request("/planes-pago", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function updatePlan(id, payload) {
+  return request(`/planes-pago/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(payload),
+  });
+}
+
+export async function deletePlan(id) {
+  return request(`/planes-pago/${id}`, { method: "DELETE" });
+}
+
 export const mapPlan = (p) => ({
   id: p.id,
   nombre: p.nombre,

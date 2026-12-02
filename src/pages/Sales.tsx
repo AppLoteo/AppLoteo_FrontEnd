@@ -14,6 +14,7 @@ import {
   datosClienteParaFormulario,
   normalizarDni,
 } from "../lib/clientes.ts";
+import { moneyPrecise, truncarDecimales } from "../lib/reservas.ts";
 import "./Sales.css";
 
 // =====================================================
@@ -196,10 +197,10 @@ function Sales({
     watch,
     setError,
     clearErrors,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid },
   } = useForm({
     defaultValues: DEFAULT_VALUES,
-    mode: "onBlur",
+    mode: "onChange",
   });
 
   // Reiniciar todos los campos cada vez que se monta la sección
@@ -570,7 +571,8 @@ function Sales({
     const cantidad = Math.max(0, Math.trunc(toNumber(cantidadCuotasWatch)));
     const interes = Math.max(0, toNumber(interesWatch));
     const totalConInteres = importeFinanciado * (1 + interes / 100);
-    const valorCuota = cantidad > 0 ? totalConInteres / cantidad : 0;
+    const valorCuota =
+      cantidad > 0 ? truncarDecimales(totalConInteres / cantidad) : 0;
     return {
       precioLista,
       bonImp,
@@ -1402,7 +1404,7 @@ function Sales({
               <span className="sales-resumen-label">Valor de cada cuota</span>
               <span className="sales-resumen-value">
                 {calculoVenta.cantidad > 0
-                  ? `${fmtMoneda(calculoVenta.valorCuota)} × ${calculoVenta.cantidad} cuotas`
+                  ? `${moneyPrecise(calculoVenta.valorCuota)} × ${calculoVenta.cantidad} cuotas`
                   : "Ingresá la cantidad de cuotas"}
               </span>
             </div>
@@ -1637,7 +1639,7 @@ function Sales({
             Cancelar
           </Button>
 
-          <Button type="submit" disabled={isSubmitting}>
+          <Button type="submit" disabled={isSubmitting || !isValid}>
             <CircleDollarSign className="sales-element-11" />
 
             {isSubmitting ? "Generando..." : "Generar venta"}

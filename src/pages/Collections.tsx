@@ -14,6 +14,7 @@ import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import * as api from "../lib/api.ts";
+import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 
 import "./Collections.css";
 import "../components/ClientSearch.css";
@@ -132,13 +133,20 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     reset,
     setValue,
     watch,
-    formState: { errors },
-  } = useForm({ defaultValues: DEFAULT_VALUES, mode: "onBlur" });
+    formState: { errors, isValid },
+  } = useForm({ defaultValues: DEFAULT_VALUES, mode: "onChange" });
 
   const paymentType = watch("paymentType");
   const currency = watch("currency");
   const paymentDate = watch("paymentDate");
   const amount = watch("amount");
+  const formValido =
+    isValid &&
+    !saving &&
+    !!paymentDate &&
+    toNumber(amount) > 0 &&
+    (paymentType !== "Pago de cuota" || selectedCuotas.length > 0) &&
+    selectedMedios.length > 0;
 
   // ---------------------------------------------------
   // CARGA INICIAL (deudores + medios de pago)
@@ -999,7 +1007,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                 )}
 
                 <div className="collections-actions">
-                  <Button onClick={registrar} disabled={saving}>
+                  <Button onClick={registrar} disabled={!formValido}>
                     <CircleDollarSign className="collections-icon" />
                     {saving ? "Registrando..." : "Registrar cobro"}
                   </Button>
@@ -1027,8 +1035,16 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
 // =====================================================
 
 function HistorialModal({ cuotas, pagos, onClose }) {
+  useDialogBehavior(onClose);
+
   return (
-    <div className="collections-modal-overlay" onClick={onClose}>
+    <div
+      className="collections-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Historial de pagos"
+      onClick={onClose}
+    >
       <div
         className="collections-modal"
         onClick={(e) => e.stopPropagation()}

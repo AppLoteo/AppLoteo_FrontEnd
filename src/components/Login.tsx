@@ -20,6 +20,12 @@ function Login({ onLogin }) {
   const [forgotMsg, setForgotMsg] = useState("");
   const [forgotError, setForgotError] = useState("");
   const [forgotLoading, setForgotLoading] = useState(false);
+
+  const loginValido =
+    /^\d{7,8}$/.test(dni.trim()) && password.trim().length > 0 && !loading;
+  const forgotValido =
+    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim()) && !forgotLoading;
+
   useEffect(() => {
     setDni("");
     setPassword("");
@@ -199,7 +205,7 @@ const handleSubmit = async (e) => {
                 <Button
                   type="submit"
                   className="login-element-17"
-                  disabled={loading}
+                  disabled={!loginValido}
                 >
                   {loading ? "Iniciando sesión" : "Iniciar sesión"}
                 </Button>
@@ -252,7 +258,7 @@ const handleSubmit = async (e) => {
                 <Button
                   type="submit"
                   className="login-element-17"
-                  disabled={forgotLoading}
+                  disabled={!forgotValido}
                 >
                   {forgotLoading ? "Enviando..." : "Enviar enlace"}
                 </Button>
