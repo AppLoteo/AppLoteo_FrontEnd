@@ -216,10 +216,10 @@ function Reports() {
             )}
             {porManzana.map((m) => (
               <tr key={m.manzana}>
-                <td>{m.manzana}</td>
-                <td>{m.libres}</td>
-                <td>{m.reservados}</td>
-                <td>{m.vendidos}</td>
+                <td data-label="Manzana">{m.manzana}</td>
+                <td data-label="Libres">{m.libres}</td>
+                <td data-label="Reservados">{m.reservados}</td>
+                <td data-label="Vendidos">{m.vendidos}</td>
               </tr>
             ))}
           </tbody>

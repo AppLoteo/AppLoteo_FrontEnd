@@ -976,7 +976,13 @@
   }
 }
 
-@media (min-width: 640px) {
+@media (max-width: 1199px) {
+  .clients-desktop-table {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
   .lots-mobile-list {
     display: none;
   }
@@ -1231,28 +1237,6 @@
   .clients-filter-clear {
     justify-self: stretch;
     width: 100%;
-  }
-
-  .clients-desktop-table {
-    display: none;
-  }
-
-  .clients-mobile-data {
-    grid-template-columns: 1fr;
-  }
-
-  .clients-table-mobile {
-    padding: 1rem;
-  }
-}
-
-@media (min-width: 640px) {
-  .lots-mobile-list {
-    display: none;
-  }
-
-  .clients-desktop-table {
-    display: block;
   }
 }
 

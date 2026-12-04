@@ -155,11 +155,13 @@ function VentaDetalleModal({ venta, onClose }: VentaDetalleModalProps) {
                 <tbody>
                   {venta.cuotas.map((cuota) => (
                     <tr key={cuota.id ?? cuota.numero}>
-                      <td>{cuota.numero}</td>
-                      <td>{cuota.fechaVencimiento || "-"}</td>
-                      <td>{money(cuota.importe)}</td>
-                      <td>{money(cuota.saldo)}</td>
-                      <td>{cuota.estado}</td>
+                      <td data-label="Cuota">{cuota.numero}</td>
+                      <td data-label="Vencimiento">
+                        {cuota.fechaVencimiento || "-"}
+                      </td>
+                      <td data-label="Importe">{money(cuota.importe)}</td>
+                      <td data-label="Saldo">{money(cuota.saldo)}</td>
+                      <td data-label="Estado">{cuota.estado}</td>
                     </tr>
                   ))}
                 </tbody>

@@ -271,6 +271,69 @@ function Sales({ onReloadLots, role }: SalesProps) {
           </p>
         ) : (
           <>
+            <div className="reservas-cards">
+              {visibles.map((v) => (
+                <article
+                  key={v.id}
+                  className="reservas-card-item"
+                  onClick={() => abrirDetalle(v)}
+                >
+                  <header className="reservas-card-head">
+                    <div>
+                      <strong>{v.clienteNombre || "-"}</strong>
+                      <span className="reservas-sub">
+                        DNI {v.clienteDni || "-"}
+                      </span>
+                    </div>
+
+                    <span
+                      className={`reservas-badge reservas-badge-${normalizeText(
+                        v.estado,
+                      )}`}
+                    >
+                      {ESTADO_LABEL[v.estado] ?? v.estado}
+                    </span>
+                  </header>
+
+                  <p className="reservas-card-lote">
+                    <strong>{v.loteNombre || "-"}</strong> · Mz{" "}
+                    {v.manzanaNombre || "-"} · {v.loteoNombre || "-"}
+                  </p>
+
+                  <dl className="reservas-card-data">
+                    <div>
+                      <dt>Financiado</dt>
+                      <dd>
+                        {money(v.importeFinanciado)} · {v.cantidadCuotas}{" "}
+                        cuota(s)
+                      </dd>
+                    </div>
+
+                    <div>
+                      <dt>Fecha</dt>
+                      <dd>{v.fechaVenta || "-"}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="reservas-card-actions">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      title="Ver detalle de la venta"
+                      aria-label="Ver detalle de la venta"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        abrirDetalle(v);
+                      }}
+                    >
+                      <Eye className="reservas-icon" />
+                      Ver detalle
+                    </Button>
+                  </div>
+                </article>
+              ))}
+            </div>
+
             <div className="reservas-table-wrap">
               <table className="reservas-table">
                 <thead>

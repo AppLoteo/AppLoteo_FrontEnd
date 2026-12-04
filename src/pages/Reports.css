@@ -349,6 +349,51 @@
   margin-bottom: 1.25rem;
 }
 
+@media (max-width: 1199px) {
+  .reports-table-wrap {
+    overflow-x: visible;
+    border: 0;
+  }
+
+  .reports-table thead {
+    display: none;
+  }
+
+  .reports-table,
+  .reports-table tbody,
+  .reports-table tr,
+  .reports-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .reports-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .reports-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .reports-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .reports-table td::before {
+    content: attr(data-label);
+    color: var(--muted-text);
+    font-weight: 600;
+  }
+}
+
 .reports-table {
   width: 100%;
   border-collapse: collapse;

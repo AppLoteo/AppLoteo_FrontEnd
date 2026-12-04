@@ -73,6 +73,73 @@
   background: #f6f2e8;
 }
 
+.planes-cards {
+  display: none;
+  gap: 0.75rem;
+}
+
+.planes-card-item {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.planes-card-item-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.planes-card-item-head strong {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.planes-card-item-data {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.planes-card-item-data div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.planes-card-item-data dt {
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}
+
+.planes-card-item-data dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1199px) {
+  .planes-cards {
+    display: grid;
+  }
+
+  .planes-table-wrap {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .planes-cards {
+    display: none;
+  }
+}
+
 .planes-table {
   width: 100%;
   min-width: 640px;

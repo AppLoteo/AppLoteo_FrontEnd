@@ -75,6 +75,47 @@
   border-color: var(--brand);
 }
 
+/* El SelectField de estado debe igualar la altura, tipografía y radio de los
+   inputs de texto de esta barra (Reservas y Ventas comparten estos estilos). */
+.reservas-filters .select-field-label {
+  gap: 0.35rem;
+  font-size: inherit;
+  font-weight: inherit;
+  line-height: inherit;
+  color: inherit;
+}
+
+.reservas-filters .select-field-label > span:first-child {
+  color: var(--muted-text);
+  font-size: 0.78rem;
+  font-weight: 400;
+}
+
+.reservas-filters .select-field-wrapper {
+  display: block;
+  min-width: 0;
+}
+
+.reservas-filters .select-field-input {
+  height: auto;
+  min-height: 0;
+  padding: 0.55rem 2.1rem 0.55rem 0.7rem;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  line-height: normal;
+}
+
+.reservas-filters .select-field-input:focus {
+  outline: 2px solid color-mix(in srgb, var(--brand) 35%, transparent);
+  border-color: var(--brand);
+}
+
+.reservas-filters .select-field-icon {
+  top: 50%;
+  right: 0.7rem;
+  transform: translateY(-50%);
+}
+
 .reservas-icon {
   width: 1rem;
   height: 1rem;
@@ -308,5 +349,100 @@
 
   .confirm-cancel-modal-actions > * {
     flex: 1 1 auto;
+  }
+}
+
+/* =========================================================
+   TARJETAS RESPONSIVE (Reservas y Ventas comparten estilos)
+   ========================================================= */
+
+.reservas-cards {
+  display: none;
+  gap: 0.75rem;
+}
+
+.reservas-card-item {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.reservas-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.reservas-card-head strong {
+  display: block;
+  color: var(--ink);
+}
+
+.reservas-card-lote {
+  margin: 0;
+  color: var(--muted-text);
+  font-size: 0.85rem;
+}
+
+.reservas-card-lote strong {
+  color: var(--ink);
+}
+
+.reservas-card-data {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.65rem;
+  margin: 0;
+}
+
+.reservas-card-data div {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.reservas-card-data dt {
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}
+
+.reservas-card-data dd {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.9rem;
+  overflow-wrap: anywhere;
+}
+
+.reservas-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  padding-top: 0.6rem;
+  border-top: 1px solid var(--line);
+}
+
+@media (max-width: 1199px) {
+  .reservas-cards {
+    display: grid;
+  }
+
+  .reservas-table-wrap {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
+  .reservas-cards {
+    display: none;
+  }
+
+  .reservas-table-wrap {
+    display: block;
   }
 }

@@ -61,6 +61,7 @@
   border-color: var(--line);
   background-color: #fff;
   padding: 1.25rem;
+  overflow: hidden;
   box-shadow:
     0 20px 25px -5px rgb(0 0 0 / 0.1),
     0 8px 10px -6px rgb(0 0 0 / 0.1);
@@ -100,6 +101,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex: 0 0 auto;
 }
 
 .sidebar-element-6 {
@@ -129,11 +131,19 @@
   text-transform: uppercase;
   letter-spacing: 0.18em;
   color: var(--muted-text);
+  flex: 0 0 auto;
 }
 
 .sidebar-element-9 {
   display: grid;
   gap: 0.25rem;
+  align-content: start;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 0.35rem;
+  scrollbar-gutter: stable;
 }
 
 .sidebar-element-10 {

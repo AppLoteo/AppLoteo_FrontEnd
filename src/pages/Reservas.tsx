@@ -166,6 +166,70 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
     }
   };
 
+  const renderAccionesReserva = (r: ReservaItem) => (
+    <div className="reservas-row-actions">
+      <Button
+        type="button"
+        variant="ghost"
+        className="reservas-action-icon"
+        title="Ver datos de la reserva"
+        aria-label="Ver datos de la reserva"
+        onClick={(event) => {
+          event.stopPropagation();
+          setReservaDetalle(r);
+        }}
+      >
+        <Eye className="reservas-icon" />
+      </Button>
+      {puedeModificar && r.estado !== "CANCELADA" ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="reservas-action-icon"
+          title="Modificar reserva"
+          aria-label="Modificar reserva"
+          onClick={(event) => {
+            event.stopPropagation();
+            abrirModificar(r);
+          }}
+        >
+          <Pencil className="reservas-icon" />
+        </Button>
+      ) : null}
+      {(r.estado === "ACTIVA" || r.estado === "VENCIDA") && puedeCrear ? (
+        <Button
+          type="button"
+          variant="ghost"
+          className="reservas-action-icon reservas-action-icon-danger"
+          title="Cancelar reserva"
+          aria-label="Cancelar reserva"
+          onClick={(event) => {
+            event.stopPropagation();
+            setReservaCancelar(r);
+          }}
+        >
+          <Trash2 className="reservas-icon" />
+        </Button>
+      ) : null}
+      {(r.estado === "ACTIVA" || r.estado === "VENCIDA") &&
+      puedeCrear &&
+      onVender ? (
+        <Button
+          type="button"
+          variant="outline"
+          className="reservas-action-vender"
+          title="Vender el lote reservado"
+          onClick={(event) => {
+            event.stopPropagation();
+            onVender(r);
+          }}
+        >
+          Vender
+        </Button>
+      ) : null}
+    </div>
+  );
+
   return (
     <section className="reservas-page">
       <PageHeading
@@ -247,6 +311,52 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
           </p>
         ) : (
           <>
+            <div className="reservas-cards">
+              {visibles.map((r) => (
+                <article
+                  key={r.id}
+                  className="reservas-card-item"
+                  onClick={() => setReservaDetalle(r)}
+                >
+                  <header className="reservas-card-head">
+                    <div>
+                      <strong>{r.clienteNombre}</strong>
+                      <span className="reservas-sub">DNI {r.clienteDni}</span>
+                    </div>
+
+                    <span
+                      className={`reservas-badge reservas-badge-${normalizeText(
+                        r.estado,
+                      )}`}
+                    >
+                      {ESTADO_LABEL[r.estado] ?? r.estado}
+                    </span>
+                  </header>
+
+                  <p className="reservas-card-lote">
+                    <strong>{r.loteNombre}</strong> · Mz {r.manzanaNombre} ·{" "}
+                    {r.loteoNombre}
+                  </p>
+
+                  <dl className="reservas-card-data">
+                    <div>
+                      <dt>Importe</dt>
+                      <dd>{money(r.monto)}</dd>
+                    </div>
+
+                    <div>
+                      <dt>Vencimiento</dt>
+                      <dd>{r.vencimiento || "Sin vencimiento"}</dd>
+                    </div>
+                  </dl>
+
+                  <div className="reservas-card-actions">
+                    {renderAccionesReserva(r)}
+                  </div>
+                </article>
+              ))}
+            </div>
+
             <div className="reservas-table-wrap">
               <table className="reservas-table">
                 <thead>
@@ -294,70 +404,7 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
                       </td>
                       <td>{money(r.monto)}</td>
                       <td>{r.vencimiento || "Sin vencimiento"}</td>
-                      <td>
-                        <div className="reservas-row-actions">
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            className="reservas-action-icon"
-                            title="Ver datos de la reserva"
-                            aria-label="Ver datos de la reserva"
-                            onClick={(event) => {
-                              event.stopPropagation();
-                              setReservaDetalle(r);
-                            }}
-                          >
-                            <Eye className="reservas-icon" />
-                          </Button>
-                          {puedeModificar && r.estado !== "CANCELADA" ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="reservas-action-icon"
-                              title="Modificar reserva"
-                              aria-label="Modificar reserva"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                abrirModificar(r);
-                              }}
-                            >
-                              <Pencil className="reservas-icon" />
-                            </Button>
-                          ) : null}
-                          {(r.estado === "ACTIVA" || r.estado === "VENCIDA") &&
-                          puedeCrear ? (
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              className="reservas-action-icon reservas-action-icon-danger"
-                              title="Cancelar reserva"
-                              aria-label="Cancelar reserva"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                setReservaCancelar(r);
-                              }}
-                            >
-                              <Trash2 className="reservas-icon" />
-                            </Button>
-                          ) : null}
-                          {(r.estado === "ACTIVA" || r.estado === "VENCIDA") &&
-                          puedeCrear &&
-                          onVender ? (
-                            <Button
-                              type="button"
-                              variant="outline"
-                              className="reservas-action-vender"
-                              title="Vender el lote reservado"
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                onVender(r);
-                              }}
-                            >
-                              Vender
-                            </Button>
-                          ) : null}
-                        </div>
-                      </td>
+                      <td>{renderAccionesReserva(r)}</td>
                     </tr>
                   ))}
                 </tbody>

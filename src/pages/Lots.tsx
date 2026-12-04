@@ -39,6 +39,11 @@ const getBlockName = (name) =>
 const belongsToLoteo = (manzana, loteo) =>
   normalize(manzana?.loteo) === normalize(loteo);
 
+const esVendido = (lot) => normalize(lot?.status) === "vendido";
+
+const propietarioDe = (lot) =>
+  String(lot?.comprador ?? "").trim() || "Sin datos";
+
 /*
  * ---------------------------------------------------------
  * DEFAULT VALUES
@@ -256,6 +261,37 @@ function Lots({
   const statusSeleccionado = watch("status");
 
   const esquinaSeleccionada = watch("esquina");
+
+  const precioValor = watch("price") ?? "";
+
+  const handlePriceChange = (event) => {
+    const soloDigitos = String(event?.target?.value ?? "")
+      .replace(/\D/g, "")
+      .slice(0, 12);
+
+    setValue("price", soloDigitos, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    if (Number(soloDigitos) > 0) {
+      clearErrors("price");
+    }
+  };
+
+  const handlePriceBlur = () => {
+    const actual = String(watch("price") ?? "").replace(/\D/g, "");
+
+    if (!actual || Number(actual) <= 0) {
+      setError("price", {
+        type: "manual",
+        message: "Ingresá un valor numérico mayor a 0.",
+      });
+      return;
+    }
+
+    setValue("price", actual, { shouldValidate: true });
+  };
 
   /*
    * ---------------------------------------------------------
@@ -631,7 +667,10 @@ function Lots({
       largo: lot.largo || "",
       ancho: lot.ancho || "",
       id: lot.id || "",
-      price: lot.price || "",
+      price:
+        lot.precioNumber != null && String(lot.precioNumber).trim() !== ""
+          ? String(lot.precioNumber)
+          : String(api.parsePrice(lot.price) || ""),
       direccion: lot.direccion || "",
       entre_calle_1: lot.entre_calle_1 || "",
       entre_calle_2: lot.entre_calle_2 || "",
@@ -764,12 +803,12 @@ function Lots({
 
     const area = largoNumber * anchoNumber;
 
-    const price = String(data.price || "").trim();
+    const price = String(data.price || "").replace(/\D/g, "");
 
-    if (!price) {
+    if (!price || Number(price) <= 0) {
       setError("price", {
         type: "manual",
-        message: "Ingresá el valor del lote.",
+        message: "Ingresá un valor numérico mayor a 0.",
       });
 
       return;
@@ -1050,6 +1089,19 @@ function Lots({
                   <span className="lots-element-22">Servicios</span>
                 </span>
 
+                {esVendido(lot) && (
+                  <span>
+                    <strong className="lots-element-17">
+                      {propietarioDe(lot)}
+                    </strong>
+
+                    <span className="lots-element-18">
+                      Propietario
+                      {lot.compradorDni ? ` · DNI ${lot.compradorDni}` : ""}
+                    </span>
+                  </span>
+                )}
+
                 <span>
                   <strong className="lots-element-15">{lot.direccion}</strong>
 
@@ -1119,6 +1171,7 @@ function Lots({
                   "Superficie",
                   "Valor",
                   "Estado",
+                  "Propietario",
                   "Servicios",
                   "Acciones",
                 ].map((h) => (
@@ -1148,6 +1201,21 @@ function Lots({
 
                   <td className="lots-element-36">
                     <Status value={lot.status} />
+                  </td>
+
+                  <td className="lots-element-33">
+                    {esVendido(lot) ? (
+                      <>
+                        <span>{propietarioDe(lot)}</span>
+                        {lot.compradorDni ? (
+                          <span className="lots-owner-dni">
+                            DNI {lot.compradorDni}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
                   </td>
 
                   <td className="lots-element-37">{lot.service}</td>
@@ -1538,15 +1606,14 @@ function Lots({
 
                 <div className="lots-field-wrapper">
                   <Field
-                    label="Valor del lote *"
-                    placeholder="$0"
+                    label="Valor del lote (USD) *"
+                    placeholder="Ej. 18000"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     error={errors.price?.message}
-                    {...register("price", {
-                      required: "Ingresá el valor del lote.",
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá el valor del lote.",
-                    })}
+                    value={precioValor}
+                    onChange={handlePriceChange}
+                    onBlur={handlePriceBlur}
                   />
                 </div>
               </div>

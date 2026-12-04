@@ -27,6 +27,11 @@
   object-fit: cover;
 }
 
+/* Logo de Administrador (SIFRAN): conservar proporción sin recortar. */
+.logo-element-3-sifran {
+  object-fit: contain;
+}
+
 .logo-element-4 {
   line-height: 1.25;
 }

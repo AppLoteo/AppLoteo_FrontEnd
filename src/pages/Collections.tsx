@@ -1119,11 +1119,13 @@ function HistorialModal({ cuotas, pagos, onClose }) {
               )}
               {cuotas.map((c) => (
                 <tr key={c.id}>
-                  <td>{c.numero}</td>
-                  <td>{fechaCorta(c.fechaVencimiento)}</td>
-                  <td>{money(c.importe)}</td>
-                  <td>{money(c.saldo)}</td>
-                  <td>{c.estado}</td>
+                  <td data-label="#">{c.numero}</td>
+                  <td data-label="Vencimiento">
+                    {fechaCorta(c.fechaVencimiento)}
+                  </td>
+                  <td data-label="Importe">{money(c.importe)}</td>
+                  <td data-label="Saldo">{money(c.saldo)}</td>
+                  <td data-label="Estado">{c.estado}</td>
                 </tr>
               ))}
             </tbody>
@@ -1149,10 +1151,10 @@ function HistorialModal({ cuotas, pagos, onClose }) {
               )}
               {(pagos || []).map((p) => (
                 <tr key={p.id}>
-                  <td>{fechaCorta(p.fechaPago)}</td>
-                  <td>{money(p.importeTotal)}</td>
-                  <td>{p.moneda}</td>
-                  <td>{p.observaciones || "-"}</td>
+                  <td data-label="Fecha">{fechaCorta(p.fechaPago)}</td>
+                  <td data-label="Importe">{money(p.importeTotal)}</td>
+                  <td data-label="Moneda">{p.moneda}</td>
+                  <td data-label="Observaciones">{p.observaciones || "-"}</td>
                 </tr>
               ))}
             </tbody>

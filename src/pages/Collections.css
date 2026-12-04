@@ -859,6 +859,51 @@
   background: #f1f5f9;
 }
 
+@media (max-width: 1199px) {
+  .collections-hist-wrap {
+    overflow-x: visible;
+    border: 0;
+  }
+
+  .collections-hist-table thead {
+    display: none;
+  }
+
+  .collections-hist-table,
+  .collections-hist-table tbody,
+  .collections-hist-table tr,
+  .collections-hist-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .collections-hist-table tr {
+    margin-bottom: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .collections-hist-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .collections-hist-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .collections-hist-table td::before {
+    content: attr(data-label);
+    color: var(--muted-text);
+    font-weight: 600;
+  }
+}
+
 .collections-payment-option-disabled {
   opacity: 0.55;
   cursor: not-allowed;

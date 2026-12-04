@@ -195,7 +195,78 @@ function PlanesPago() {
         ) : planes.length === 0 ? (
           <p className="planes-empty">Todavía no hay planes de pago cargados.</p>
         ) : (
-          <div className="planes-table-wrap">
+          <>
+            <div className="planes-cards">
+              {planes.map((plan) => (
+                <article className="planes-card-item" key={plan.id}>
+                  <header className="planes-card-item-head">
+                    <strong>{plan.nombre}</strong>
+
+                    <div className="planes-actions">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="planes-action"
+                        aria-label={`Ver ${plan.nombre}`}
+                        title="Ver plan"
+                        onClick={() => {
+                          setError("");
+                          setOk("");
+                          setPlanVer(plan);
+                        }}
+                      >
+                        <Eye className="planes-icon" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="planes-action"
+                        aria-label={`Editar ${plan.nombre}`}
+                        title="Editar plan"
+                        onClick={() => abrirEditar(plan)}
+                      >
+                        <Pencil className="planes-icon" />
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="planes-action-danger"
+                        aria-label={`Eliminar ${plan.nombre}`}
+                        title="Eliminar plan"
+                        onClick={() => {
+                          setError("");
+                          setOk("");
+                          setEliminarPlan(plan);
+                        }}
+                      >
+                        <Trash2 className="planes-icon" />
+                      </Button>
+                    </div>
+                  </header>
+
+                  <dl className="planes-card-item-data">
+                    <div>
+                      <dt>Cuotas</dt>
+                      <dd>{plan.cantidadCuotas || "Contado"}</dd>
+                    </div>
+                    <div>
+                      <dt>Interés</dt>
+                      <dd>{plan.interes}%</dd>
+                    </div>
+                    <div>
+                      <dt>Bonificación</dt>
+                      <dd>{plan.bonificaciones}%</dd>
+                    </div>
+                    <div>
+                      <dt>Anticipo</dt>
+                      <dd>{money(plan.anticipo)}</dd>
+                    </div>
+                  </dl>
+                </article>
+              ))}
+            </div>
+
+            <div className="planes-table-wrap">
             <table className="planes-table">
               <thead>
                 <tr>
@@ -263,7 +334,8 @@ function PlanesPago() {
                 ))}
               </tbody>
             </table>
-          </div>
+            </div>
+          </>
         )}
       </div>
 
