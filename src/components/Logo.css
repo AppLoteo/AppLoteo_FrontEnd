@@ -27,13 +27,49 @@
   object-fit: cover;
 }
 
+/* Encabezado del portal cliente (SIFRAN): contenedor más grande y legible. */
+.logo-element-2-sifran {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
+  border-radius: 0.875rem;
+  padding: 0.25rem;
+}
+
+@media (min-width: 1024px) {
+  .logo-element-2-sifran {
+    width: 56px;
+    height: 56px;
+    border-radius: 1rem;
+  }
+}
+
+@media (max-width: 639px) {
+  .logo-element-2-sifran {
+    width: 44px;
+    height: 44px;
+    border-radius: 0.75rem;
+  }
+}
+
 /* Logo de Administrador (SIFRAN): conservar proporción sin recortar. */
 .logo-element-3-sifran {
+  width: 100%;
+  height: 100%;
   object-fit: contain;
+  display: block;
 }
 
 .logo-element-4 {
   line-height: 1.25;
+}
+
+/* Nombre "Sifran Invin SRL": centrado vertical junto al logo. */
+.logo-element-4-sifran {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-self: stretch;
 }
 
 .logo-element-5 {
@@ -51,4 +87,11 @@
   text-transform: uppercase;
   letter-spacing: 0.16em;
   color: var(--brand);
+}
+
+/* Nombre "Sifran Invin SRL": legible y con buen contraste. */
+.logo-element-5-sifran {
+  color: var(--ink);
+  font-size: 0.9375rem;
+  line-height: 1.3;
 }
