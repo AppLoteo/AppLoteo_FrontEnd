@@ -12,6 +12,14 @@ export interface CuotaItem {
   estado: string;
 }
 
+export interface GaranteItem {
+  nombre: string;
+  apellido: string;
+  dni: string;
+  telefono: string;
+  direccion: string;
+}
+
 export interface VentaItem {
   id: number;
   compradorId: number | null;
@@ -32,11 +40,15 @@ export interface VentaItem {
   precioFinal: number;
   anticipo: number;
   entrega: number;
+  importeAFinanciar: number;
   importeFinanciado: number;
+  importeTotalAPagar: number;
   cantidadCuotas: number;
   interes: number;
   importeInteres: number;
   valorCuota: number;
+  garantes: GaranteItem[];
+  boletoUrl: string;
   cuotas: CuotaItem[];
 }
 
@@ -56,10 +68,14 @@ export const ESTADO_OPTIONS: { value: VentaEstado | ""; label: string }[] = [
 const redondear = (valor: number): number =>
   Math.round((Number(valor) || 0) * 100) / 100;
 
-const truncar = (valor: number): number =>
-  Math.trunc((Number(valor) || 0) * 100) / 100;
+export const roundUp2 = (valor: number): number => {
+  const n = Number(valor);
+  if (!Number.isFinite(n)) return 0;
+  return Math.ceil(n * 100 - 1e-9) / 100;
+};
 
 export interface CalculoVenta {
+  precioLista: number;
   cantidadCuotas: number;
   interesPct: number;
   importeInteres: number;
@@ -70,11 +86,13 @@ export interface CalculoVenta {
   senaReserva: number;
   entrega: number;
   totalAnticipo: number;
+  importeAFinanciar: number;
   importeFinanciado: number;
-  importeTotalFinanciado: number;
+  importeTotalAPagar: number;
   valorCuota: number;
   faltaAnticipo: number;
   cumpleAnticipo: boolean;
+  financiacionValida: boolean;
 }
 
 export const calcularVenta = (
@@ -93,19 +111,20 @@ export const calcularVenta = (
   const sena = redondear(Number(senaReserva || 0));
   const entregaNum = redondear(Number(entrega || 0));
   const totalAnticipo = redondear(sena + entregaNum);
-  const importeFinanciado = redondear(
-    Math.max(0, precioFinal - totalAnticipo),
-  );
+  const importeAFinanciarRaw = precioFinal - sena - entregaNum;
+  const importeAFinanciar = redondear(Math.max(0, importeAFinanciarRaw));
   const interesPct = Number(plan?.interes || 0);
-  const importeInteres = redondear((importeFinanciado * interesPct) / 100);
-  const importeTotalFinanciado = redondear(
-    importeFinanciado + importeInteres,
+  const importeInteres = roundUp2(
+    (importeAFinanciar * interesPct) / 100,
   );
+  const importeFinanciado = roundUp2(importeAFinanciar + importeInteres);
+  const importeTotalAPagar = roundUp2(precioFinal + importeInteres);
   const cantidadCuotas = Number(plan?.cantidadCuotas || 0);
   const faltaAnticipo = redondear(
     Math.max(0, anticipoRequerido - totalAnticipo),
   );
   return {
+    precioLista: redondear(precio),
     cantidadCuotas,
     interesPct,
     importeInteres,
@@ -116,15 +135,17 @@ export const calcularVenta = (
     senaReserva: sena,
     entrega: entregaNum,
     totalAnticipo,
+    importeAFinanciar,
     importeFinanciado,
-    importeTotalFinanciado,
+    importeTotalAPagar,
     valorCuota:
       cantidadCuotas > 0
-        ? truncar(importeTotalFinanciado / cantidadCuotas)
+        ? roundUp2(importeFinanciado / cantidadCuotas)
         : 0,
     faltaAnticipo,
     cumpleAnticipo:
       anticipoRequerido <= 0 || totalAnticipo + 0.001 >= anticipoRequerido,
+    financiacionValida: importeAFinanciarRaw >= 0 && cantidadCuotas > 0,
   };
 };
 

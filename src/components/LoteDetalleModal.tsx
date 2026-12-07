@@ -24,7 +24,7 @@ const estadoLabel = (status) => {
     .trim()
     .toLowerCase();
 
-  if (s === "libre" || s === "disponible") return "Disponible";
+  if (s === "disponible") return "Disponible";
   if (s === "reservado") return "Reservado";
   if (s === "vendido") return "Vendido";
 

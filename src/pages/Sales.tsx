@@ -8,6 +8,7 @@ import SelectField from "../components/SelectField.tsx";
 import VentaDetalleModal from "../components/VentaDetalleModal.tsx";
 import VentaFormModal from "../components/VentaFormModal.tsx";
 import * as api from "../lib/api.ts";
+import { formatDate } from "../lib/date.ts";
 import { canCreateReserva } from "../lib/roles.ts";
 import { money, normalizeText } from "../lib/reservas.ts";
 import type {
@@ -311,7 +312,7 @@ function Sales({ onReloadLots, role }: SalesProps) {
 
                     <div>
                       <dt>Fecha</dt>
-                      <dd>{v.fechaVenta || "-"}</dd>
+                      <dd>{formatDate(v.fechaVenta) || "-"}</dd>
                     </div>
                   </dl>
 
@@ -388,7 +389,7 @@ function Sales({ onReloadLots, role }: SalesProps) {
                           {v.cantidadCuotas} cuota(s)
                         </div>
                       </td>
-                      <td>{v.fechaVenta || "-"}</td>
+                      <td>{formatDate(v.fechaVenta) || "-"}</td>
                       <td>
                         <div className="reservas-row-actions">
                           <Button

@@ -1,104 +1,65 @@
 // @ts-nocheck
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { SIFRAN_LOGO } from "../data/data.ts";
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
-import { login as apiLogin, forgotPassword as apiForgot } from "../lib/api.ts";
+import { login as apiLogin } from "../lib/api.ts";
 import "./Login.css";
 
 function Login({ onLogin }) {
+  const navigate = useNavigate();
   const [dni, setDni] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Modo "recuperar contraseña"
-  const [mode, setMode] = useState("login"); // "login" | "forgot"
-  const [forgotEmail, setForgotEmail] = useState("");
-  const [forgotMsg, setForgotMsg] = useState("");
-  const [forgotError, setForgotError] = useState("");
-  const [forgotLoading, setForgotLoading] = useState(false);
-
-  const loginValido =
-    /^\d{7,8}$/.test(dni.trim()) && password.trim().length > 0 && !loading;
-  const forgotValido =
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(forgotEmail.trim()) && !forgotLoading;
-
   useEffect(() => {
     setDni("");
     setPassword("");
     setShowPassword(false);
     setError("");
-    setMode("login");
-    setForgotEmail("");
-    setForgotMsg("");
-    setForgotError("");
   }, []);
 
-  const handleForgot = async (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    setForgotError("");
-    setForgotMsg("");
-    if (!forgotEmail.trim()) {
-      setForgotError("Ingresá tu correo.");
+    setError("");
+
+    if (!dni.trim()) {
+      setError("Ingresá el DNI.");
       return;
     }
-    setForgotLoading(true);
+
+    if (!/^\d{7,8}$/.test(dni)) {
+      setError("El DNI debe tener entre 7 y 8 números.");
+      return;
+    }
+
+    if (!password.trim()) {
+      setError("Ingresá tu contraseña.");
+      return;
+    }
+
+    setLoading(true);
+
     try {
-      const msg = await apiForgot(forgotEmail);
-      setForgotMsg(
-        msg ||
-          "Si el correo está registrado, te enviamos un enlace para recuperar la contraseña.",
-      );
+      const data = await apiLogin(dni, password);
+      const user = data?.user;
+
+      if (!user) {
+        setError("DNI o contraseña incorrectos");
+        return;
+      }
+
+      onLogin(user);
     } catch (err) {
-      setForgotError(err?.message || "No se pudo enviar el correo.");
+      setError(err?.message || "DNI o contraseña incorrectos");
     } finally {
-      setForgotLoading(false);
+      setLoading(false);
     }
   };
-
-
-
-const handleSubmit = async (e) => {
-  e.preventDefault();
-  setError("");
-
-  if (!dni.trim()) {
-    setError("Ingresá el DNI.");
-    return;
-  }
-
-  if (!/^\d{7,8}$/.test(dni)) {
-    setError("El DNI debe tener entre 7 y 8 números.");
-    return;
-  }
-
-  if (!password.trim()) {
-    setError("Ingresá tu contraseña.");
-    return;
-  }
-
-  setLoading(true);
-
-  try {
-    const data = await apiLogin(dni, password);
-    const user = data?.user;
-
-    if (!user) {
-      setError("DNI o contraseña incorrectos");
-      return;
-    }
-
-    onLogin(user);
-  } catch (err) {
-    setError("DNI o contraseña incorrectos");
-  } finally {
-    setLoading(false);
-  }
-};
-
 
   return (
     <main className="login-container">
@@ -134,158 +95,101 @@ const handleSubmit = async (e) => {
             <div className="login-element-12">
               <p className="login-element-13">¡Bienvenido!</p>
 
-              <h2 className="login-element-14">
-                {mode === "login" ? "Iniciar sesión" : "Recuperar contraseña"}
-              </h2>
+              <h2 className="login-element-14">Iniciar sesión</h2>
 
               <p className="login-element-15">
-                {mode === "login"
-                  ? "Ingresá tus datos para acceder al sistema de gestión."
-                  : "Ingresá tu correo y te enviaremos un enlace para crear una nueva contraseña."}
+                Ingresá tus datos para acceder al sistema de gestión.
               </p>
             </div>
 
-            {mode === "login" && (
-              <form
-                className="login-element-16"
-                onSubmit={handleSubmit}
-                noValidate
-              >
+            <form
+              className="login-element-16"
+              onSubmit={handleSubmit}
+              noValidate
+            >
+              <Field
+                label="DNI"
+                placeholder="Ingresá tu DNI sin puntos"
+                type="text"
+                inputMode="numeric"
+                pattern="[0-9]{7,8}"
+                maxLength={8}
+                value={dni}
+                onChange={(e) => {
+                  const v = String(e?.target?.value ?? "");
+                  setDni(v.replace(/\D/g, "").slice(0, 8));
+                  if (error) setError("");
+                }}
+              />
+
+              <div className="login-password-wrap">
                 <Field
-                  label="DNI"
-                  placeholder="Ingresá tu DNI sin puntos"
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]{7,8}"
-                  maxLength={8}
-                  value={dni}
+                  label="Contraseña"
+                  placeholder="Ingresá tu contraseña"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
                   onChange={(e) => {
-                    const v = String(e?.target?.value ?? "");
-                    setDni(v.replace(/\D/g, "").slice(0, 8));
+                    setPassword(String(e?.target?.value ?? ""));
+                    if (error) setError("");
                   }}
+                  className="login-password-input"
                 />
-
-                <div className="login-password-wrap">
-                  <Field
-                    label="Contraseña"
-                    placeholder="Ingresá tu contraseña"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) =>
-                      setPassword(String(e?.target?.value ?? ""))
-                    }
-                    className="login-password-input"
-                  />
-                  <button
-                    type="button"
-                    className="login-password-toggle"
-                    onClick={() => setShowPassword((v) => !v)}
-                    aria-label={
-                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                    }
-                    title={
-                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                    }
-                    tabIndex={-1}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="login-password-icon" />
-                    ) : (
-                      <Eye className="login-password-icon" />
-                    )}
-                  </button>
-                </div>
-
-                {error && (
-                  <p className="field-error" style={{ marginTop: "-0.25rem" }}>
-                    {error}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  className="login-element-17"
-                  disabled={!loginValido}
-                >
-                  {loading ? "Iniciando sesión" : "Iniciar sesión"}
-                </Button>
-
                 <button
                   type="button"
-                  className="login-forgot-link"
-                  onClick={() => {
-                    setMode("forgot");
-                    setError("");
-                    setForgotMsg("");
-                    setForgotError("");
-                  }}
-                >
-                  ¿Olvidaste tu contraseña?
-                </button>
-              </form>
-            )}
-
-            {mode === "forgot" && (
-              <form
-                className="login-element-16"
-                onSubmit={handleForgot}
-                noValidate
-              >
-                <Field
-                  label="Correo electrónico"
-                  placeholder="Ingresá tu correo"
-                  type="email"
-                  value={forgotEmail}
-                  onChange={(e) =>
-                    setForgotEmail(String(e?.target?.value ?? ""))
+                  className="login-password-toggle"
+                  onClick={() => setShowPassword((v) => !v)}
+                  aria-label={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
                   }
-                />
-
-                {forgotError && (
-                  <p className="field-error" style={{ marginTop: "-0.25rem" }}>
-                    {forgotError}
-                  </p>
-                )}
-                {forgotMsg && (
-                  <p
-                    className="login-forgot-ok"
-                    style={{ marginTop: "-0.25rem" }}
-                  >
-                    {forgotMsg}
-                  </p>
-                )}
-
-                <Button
-                  type="submit"
-                  className="login-element-17"
-                  disabled={!forgotValido}
+                  title={
+                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                  }
+                  tabIndex={-1}
                 >
-                  {forgotLoading ? "Enviando..." : "Enviar enlace"}
-                </Button>
+                  {showPassword ? (
+                    <EyeOff className="login-password-icon" />
+                  ) : (
+                    <Eye className="login-password-icon" />
+                  )}
+                </button>
+              </div>
 
-          <button
-  type="button"
-  className="login-forgot-link"
-  onClick={() => {
-    // Volver al modo login
-    setMode("login");
+              <div className="login-error-slot">
+                {error && <p className="field-error">{error}</p>}
+              </div>
 
-    // Limpiar campos del login
-    setDni("");
-    setPassword("");
-    setShowPassword(false);
-    setError("");
+              <Button
+                type="submit"
+                className="login-element-17"
+                disabled={loading}
+              >
+                {loading ? "Iniciando sesión" : "Iniciar sesión"}
+              </Button>
 
-    // Limpiar campos y mensajes de recuperación
-    setForgotEmail("");
-    setForgotError("");
-    setForgotMsg("");
-  }}
->
-  Volver al inicio de sesión
-</button>
-              </form>
-            )}
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => navigate("/reset-password")}
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => navigate("/register")}
+              >
+                ¿No tenés cuenta? Crear cuenta
+              </button>
+
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => navigate("/confirm-account")}
+              >
+                Confirmar mi cuenta
+              </button>
+            </form>
           </div>
         </section>
       </div>

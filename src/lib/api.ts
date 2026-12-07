@@ -11,6 +11,8 @@
  * =====================================================
  */
 
+import { roundUp2 } from "./ventas.ts";
+
 // Por defecto usamos una ruta relativa ("/api/v1"). Al correr con
 // "npm run dev", Vite reenvía esas llamadas al backend (ver vite.config.ts),
 // evitando problemas de CORS entre el navegador y el puerto 3000.
@@ -54,6 +56,29 @@ export const clearSession = () => {
 /* =====================================================
    FETCH BASE
 ===================================================== */
+
+export async function uploadFile(file) {
+  const form = new FormData();
+  form.append("file", file);
+  const token = getToken();
+  const res = await fetch(`${API_URL}/uploads`, {
+    method: "POST",
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  const payload = await res.json().catch(() => null);
+  if (!res.ok) {
+    const raw = payload?.message ?? payload?.error ?? "";
+    const message = Array.isArray(raw) ? raw.join(", ") : String(raw);
+    const error = new Error(message || "No se pudo subir el archivo.");
+    error.status = res.status;
+    throw error;
+  }
+  return {
+    url: payload?.data?.url ?? payload?.url ?? "",
+    filename: payload?.data?.filename ?? payload?.filename ?? "",
+  };
+}
 
 async function request(path, options = {}) {
   const headers = {
@@ -115,6 +140,7 @@ async function request(path, options = {}) {
 
     const err = new Error(message);
     (err as any).status = res.status;
+    (err as any).code = body?.code;
     throw err;
   }
 
@@ -141,18 +167,51 @@ export async function me() {
   return request("/auth/me");
 }
 
-/* =====================================================
-   RECUPERAR / DEFINIR CONTRASEÑA
-===================================================== */
+export async function register(payload) {
+  const res = await request("/auth/register", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+  return res;
+}
 
-// Pide el enlace de recuperación. El back siempre responde OK (no revela
+export async function verifyEmail(email, code) {
+  const res = await request("/auth/verify-email", {
+    method: "POST",
+    body: JSON.stringify({ email: String(email).trim(), code: String(code).trim() }),
+  });
+  return res?.message || "Cuenta confirmada.";
+}
+
+export async function resendVerification(email) {
+  const res = await request("/auth/resend-verification", {
+    method: "POST",
+    body: JSON.stringify({ email: String(email).trim() }),
+  });
+  return res?.message || "Te enviamos un nuevo código.";
+}
+
+// Pide el código de recuperación. El back siempre responde OK (no revela
 // si el mail existe). Devuelve el mensaje para mostrarlo al usuario.
 export async function forgotPassword(email) {
   const res = await request("/auth/forgot-password", {
     method: "POST",
     body: JSON.stringify({ email: String(email).trim() }),
   });
-  return res?.message || "Si el correo está registrado, te enviamos un enlace.";
+  return (
+    res?.message || "Si el correo está registrado, te enviamos un código."
+  );
+}
+
+export async function verifyResetCode(email, code) {
+  const res = await request("/auth/verify-reset-code", {
+    method: "POST",
+    body: JSON.stringify({
+      email: String(email).trim(),
+      code: String(code).trim(),
+    }),
+  });
+  return res?.resetToken || "";
 }
 
 // Define la nueva contraseña a partir del token recibido por mail.
@@ -443,17 +502,27 @@ export const mapVenta = (v) => {
         estado: c.estado ?? "PENDIENTE",
       }))
     : [];
-  const importeFinanciado = Number(v.importeFinanciado || 0);
+  const importeAFinanciar = Number(v.importeFinanciado || 0);
   const interes = Number(v.interes || 0);
   const cantidadCuotas = Number(v.cantidadCuotas || 0);
-  const importeInteres =
-    Math.round(importeFinanciado * (interes / 100) * 100) / 100;
+  const importeInteres = roundUp2(importeAFinanciar * (interes / 100));
+  const importeFinanciado = roundUp2(importeAFinanciar + importeInteres);
+  const importeTotalAPagar = roundUp2(
+    Number(v.precioFinal || 0) + importeInteres,
+  );
   const valorCuota =
     cantidadCuotas > 0
-      ? Math.trunc(
-          ((importeFinanciado + importeInteres) / cantidadCuotas) * 100,
-        ) / 100
+      ? roundUp2(importeFinanciado / cantidadCuotas)
       : 0;
+  const garantes = [v.garante1, v.garante2, v.garante3]
+    .filter((g) => g && typeof g === "object")
+    .map((g) => ({
+      nombre: String(g.nombre ?? ""),
+      apellido: String(g.apellido ?? ""),
+      dni: String(g.dni ?? ""),
+      telefono: String(g.telefono ?? ""),
+      direccion: String(g.direccion ?? g.domicilio ?? ""),
+    }));
   return {
     id: v.id,
     compradorId: v.compradorId ?? v.comprador?.id ?? null,
@@ -475,10 +544,14 @@ export const mapVenta = (v) => {
     anticipo: Number(v.anticipo || 0),
     entrega: Number(v.entrega || 0),
     importeFinanciado,
+    importeAFinanciar,
+    importeTotalAPagar,
     cantidadCuotas,
     interes,
     importeInteres,
     valorCuota,
+    garantes,
+    boletoUrl: v.boletoUrl ?? "",
     cuotas,
   };
 };
@@ -510,7 +583,7 @@ export async function createReserva(payload) {
   });
 }
 
-// Cancela una reserva: el lote vuelve a estar Libre.
+// Cancela una reserva: el lote vuelve a estar Disponible.
 export async function updateReserva(id, payload) {
   return request(`/reservas/${id}`, {
     method: "PATCH",
@@ -746,7 +819,7 @@ export const mapLote = (l) => {
     montoReserva,
 
     status: l.displayStatus || statusLabel(l.estado),
-    estado: l.estado || "LIBRE",
+    estado: l.estado || "DISPONIBLE",
 
     // Datos de ubicación del lote
     calle_1: l.calle_1 ?? null,
@@ -781,19 +854,27 @@ export const mapLote = (l) => {
 };
 
 function statusLabel(estado) {
-  const map = { LIBRE: "Libre", RESERVADO: "Reservado", VENDIDO: "Vendido" };
-  return map[String(estado || "").toUpperCase()] || "Libre";
+  const map = {
+    DISPONIBLE: "Disponible",
+    RESERVADO: "Reservado",
+    VENDIDO: "Vendido",
+  };
+  return map[String(estado || "").toUpperCase()] || "Disponible";
 }
 
-// "Libre"/"Reservado"/"Vendido"  ->  enum del back
+// "Disponible"/"Reservado"/"Vendido"  ->  enum del back
 export const estadoFromLabel = (label) => {
-  const map = { libre: "LIBRE", reservado: "RESERVADO", vendido: "VENDIDO" };
+  const map = {
+    disponible: "DISPONIBLE",
+    reservado: "RESERVADO",
+    vendido: "VENDIDO",
+  };
   return (
     map[
       String(label || "")
         .trim()
         .toLowerCase()
-    ] || "LIBRE"
+    ] || "DISPONIBLE"
   );
 };
 

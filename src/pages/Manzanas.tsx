@@ -24,14 +24,16 @@ const statsDeManzana = (lots, manzana) => {
       normalize(l.loteo) === normalize(manzana?.loteo) &&
       normalize(`manzana ${l.block}`) === normalize(manzana?.name),
   );
-  const libres = propios.filter((l) => normalize(l.status) === "libre").length;
+  const disponibles = propios.filter(
+    (l) => normalize(l.status) === "disponible",
+  ).length;
   const reservados = propios.filter(
     (l) => normalize(l.status) === "reservado",
   ).length;
   const vendidos = propios.filter(
     (l) => normalize(l.status) === "vendido",
   ).length;
-  return { libres, reservados, vendidos, total: propios.length };
+  return { disponibles, reservados, vendidos, total: propios.length };
 };
 
 /*
@@ -580,8 +582,8 @@ function Manzanas({
               {/* ESTADISTICAS POR MANZANA (datos reales) */}
               <div className="manzanas-stats">
                 <div className="manzanas-stat manzanas-stat-libre">
-                  <span className="manzanas-stat-num">{stats.libres}</span>
-                  <span className="manzanas-stat-label">Libres</span>
+                  <span className="manzanas-stat-num">{stats.disponibles}</span>
+                  <span className="manzanas-stat-label">Disponibles</span>
                 </div>
                 <div className="manzanas-stat manzanas-stat-reservado">
                   <span className="manzanas-stat-num">{stats.reservados}</span>
@@ -858,10 +860,7 @@ function Manzanas({
                 Cancelar
               </Button>
 
-              <Button
-                type="submit"
-                disabled={isSubmitting || !isValid || loteos.length === 0}
-              >
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting
                   ? "Guardando..."
                   : editing

@@ -6,6 +6,7 @@ import PageHeading from "../components/PageHeading.tsx";
 import Button from "../components/Button.tsx";
 import Status from "../components/Status.tsx";
 import * as api from "../lib/api.ts";
+import { formatDate, todayISO } from "../lib/date.ts";
 import "./Reports.css";
 
 // Formatea un numero como moneda ARS
@@ -22,12 +23,7 @@ const money = (n) => {
   }
 };
 
-const fechaCorta = (iso) => {
-  if (!iso) return "-";
-  const [y, m, d] = String(iso).split("-");
-  if (!y || !m || !d) return String(iso);
-  return `${d}/${m}/${y}`;
-};
+const fechaCorta = (iso) => formatDate(iso) || "-";
 
 function Reports() {
   const [loading, setLoading] = useState(true);
@@ -64,7 +60,7 @@ function Reports() {
   }, []);
 
   const totales = ventas?.totales || {
-    libres: 0,
+    disponibles: 0,
     reservados: 0,
     vendidos: 0,
     total: 0,
@@ -82,7 +78,7 @@ function Reports() {
     const filas = porManzana
       .map(
         (m) =>
-          `<tr><td>${m.manzana}</td><td>${m.libres}</td><td>${m.reservados}</td><td>${m.vendidos}</td></tr>`,
+          `<tr><td>${m.manzana}</td><td>${m.disponibles}</td><td>${m.reservados}</td><td>${m.vendidos}</td></tr>`,
       )
       .join("");
     const win = window.open("", "_blank", "width=900,height=700");
@@ -104,14 +100,14 @@ function Reports() {
         th{background:#eef3f0;}
       </style></head><body>
       <h1>Estado de ventas</h1>
-      <p class="sub">Loteo Balcarce Norte · ${new Date().toLocaleDateString("es-AR")}</p>
+      <p class="sub">Loteo Balcarce Norte · ${formatDate(todayISO())}</p>
       <div class="tot">
         <div>Total lotes <strong>${totales.total}</strong></div>
-        <div>Libres <strong>${totales.libres}</strong></div>
+        <div>Disponibles <strong>${totales.disponibles}</strong></div>
         <div>Reservados <strong>${totales.reservados}</strong></div>
         <div>Vendidos <strong>${totales.vendidos}</strong></div>
       </div>
-      <table><thead><tr><th>Manzana</th><th>Libres</th><th>Reservados</th><th>Vendidos</th></tr></thead>
+      <table><thead><tr><th>Manzana</th><th>Disponibles</th><th>Reservados</th><th>Vendidos</th></tr></thead>
       <tbody>${filas}</tbody></table>
       </body></html>`);
     win.document.close();
@@ -150,7 +146,7 @@ function Reports() {
           </span>
           <h2 className="reports-element-5">Estado de ventas</h2>
           <p className="reports-element-6">
-            Resumen de lotes vendidos, reservados y libres por manzana.
+            Resumen de lotes vendidos, reservados y disponibles por manzana.
           </p>
           <span className="reports-element-7">Imprimir reporte →</span>
         </button>
@@ -180,8 +176,8 @@ function Reports() {
           <strong className="reports-resumen-valor">{totales.total}</strong>
         </div>
         <div className="reports-resumen-card reports-resumen-libre">
-          <span className="reports-resumen-label">Libres</span>
-          <strong className="reports-resumen-valor">{totales.libres}</strong>
+          <span className="reports-resumen-label">Disponibles</span>
+          <strong className="reports-resumen-valor">{totales.disponibles}</strong>
         </div>
         <div className="reports-resumen-card reports-resumen-reservado">
           <span className="reports-resumen-label">Reservados</span>
@@ -198,7 +194,7 @@ function Reports() {
           <thead>
             <tr>
               <th>Manzana</th>
-              <th>Libres</th>
+              <th>Disponibles</th>
               <th>Reservados</th>
               <th>Vendidos</th>
             </tr>
@@ -217,7 +213,7 @@ function Reports() {
             {porManzana.map((m) => (
               <tr key={m.manzana}>
                 <td data-label="Manzana">{m.manzana}</td>
-                <td data-label="Libres">{m.libres}</td>
+                <td data-label="Disponibles">{m.disponibles}</td>
                 <td data-label="Reservados">{m.reservados}</td>
                 <td data-label="Vendidos">{m.vendidos}</td>
               </tr>

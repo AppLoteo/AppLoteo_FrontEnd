@@ -14,6 +14,7 @@ import PageHeading from "../components/PageHeading.tsx";
 import Button from "../components/Button.tsx";
 import Modal from "../components/Modal.tsx";
 import * as api from "../lib/api.ts";
+import { formatDate } from "../lib/date.ts";
 import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 
 import "./Clients.css";
@@ -26,6 +27,17 @@ const money = (n) => {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
+  });
+};
+
+const moneyUp = (n) => {
+  const v = Math.ceil(Number(n || 0) * 100 - 1e-9) / 100;
+
+  return v.toLocaleString("es-AR", {
+    style: "currency",
+    currency: "USD",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   });
 };
 
@@ -871,7 +883,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
     if (prox) {
       texto =
         `Hola ${nombre}, te recordamos que tenés la cuota N° ${prox.numero} ` +
-        `con vencimiento el ${prox.fechaVencimiento} por ${money(prox.importe)}. ` +
+        `con vencimiento el ${formatDate(prox.fechaVencimiento)} por ${money(prox.importe)}. ` +
         "¡Gracias!";
     } else {
       texto = `Hola ${nombre}, te recordamos el estado de tu cuenta. ¡Gracias!`;
@@ -954,7 +966,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
           <div className="clients-resumen-card clients-resumen-deuda">
             <span className="clients-resumen-label">Cuánto debe</span>
             <strong className="clients-resumen-valor">
-              {money(resumen.deuda)}
+              {moneyUp(resumen.deuda)}
             </strong>
             <span className="clients-resumen-detalle">Saldo pendiente</span>
           </div>
@@ -966,7 +978,7 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
             </strong>
             <span className="clients-resumen-detalle">
               {resumen.proxima
-                ? `Próx. vence ${resumen.proxima.fechaVencimiento}`
+                ? `Próx. vence ${formatDate(resumen.proxima.fechaVencimiento)}`
                 : "Sin cuotas pendientes"}
             </span>
           </div>

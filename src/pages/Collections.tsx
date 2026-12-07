@@ -14,6 +14,8 @@ import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import * as api from "../lib/api.ts";
+import { formatDate, todayISO } from "../lib/date.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
 import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 
 import "./Collections.css";
@@ -45,13 +47,6 @@ const DEFAULT_VALUES = {
 // =====================================================
 // HELPERS
 // =====================================================
-
-function todayISO() {
-  const d = new Date();
-  const m = String(d.getMonth() + 1).padStart(2, "0");
-  const day = String(d.getDate()).padStart(2, "0");
-  return `${d.getFullYear()}-${m}-${day}`;
-}
 
 const money = (n) => {
   const v = Number(n || 0);
@@ -85,12 +80,7 @@ const initials = (nombre, apellido) => {
 
 const PAGADA = (estado) => String(estado || "").toUpperCase() === "PAGADA";
 
-const fechaCorta = (iso) => {
-  if (!iso) return "-";
-  const [y, m, d] = String(iso).split("-");
-  if (!y || !m || !d) return String(iso);
-  return `${d}/${m}/${y}`;
-};
+const fechaCorta = (iso) => formatDate(iso) || "-";
 
 // =====================================================
 // COLLECTIONS
@@ -133,20 +123,14 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     reset,
     setValue,
     watch,
-    formState: { errors, isValid },
+    trigger,
+    formState: { errors },
   } = useForm({ defaultValues: DEFAULT_VALUES, mode: "onChange" });
 
   const paymentType = watch("paymentType");
   const currency = watch("currency");
   const paymentDate = watch("paymentDate");
   const amount = watch("amount");
-  const formValido =
-    isValid &&
-    !saving &&
-    !!paymentDate &&
-    toNumber(amount) > 0 &&
-    (paymentType !== "Pago de cuota" || selectedCuotas.length > 0) &&
-    selectedMedios.length > 0;
 
   // ---------------------------------------------------
   // CARGA INICIAL (deudores + medios de pago)
@@ -365,6 +349,13 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   // ---------------------------------------------------
   const registrar = async () => {
     setSubmitError("");
+    if (saving) return;
+
+    const valid = await trigger();
+    if (!valid) {
+      setTimeout(() => scrollToFirstError(".collections-form"), 0);
+      return;
+    }
 
     if (!clienteSel) {
       setSubmitError("Primero seleccioná un cliente de la lista.");
@@ -1046,7 +1037,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                 )}
 
                 <div className="collections-actions">
-                  <Button onClick={registrar} disabled={!formValido}>
+                  <Button onClick={registrar} disabled={saving}>
                     <CircleDollarSign className="collections-icon" />
                     {saving ? "Registrando..." : "Registrar cobro"}
                   </Button>

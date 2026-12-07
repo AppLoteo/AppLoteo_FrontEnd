@@ -159,7 +159,7 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
     setReservaCancelar(null);
     try {
       await api.cancelarReserva(reserva.id);
-      setOk("La reserva se canceló. El lote volvió a estar libre.");
+      setOk("La reserva se canceló. El lote volvió a estar disponible.");
       await recargar();
     } catch (e: any) {
       setError(e?.message || "No se pudo cancelar la reserva.");

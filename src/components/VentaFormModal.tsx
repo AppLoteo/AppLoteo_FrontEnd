@@ -1,9 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import * as api from "../lib/api.ts";
 import {
   money,
-  moneyAdaptive,
   moneyPrecise,
   normalizeText,
   toNumber,
@@ -87,6 +86,72 @@ function VentaFormModal({
   const [entrega, setEntrega] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [garantes, setGarantes] = useState<
+    {
+      nombre: string;
+      apellido: string;
+      dni: string;
+      telefono: string;
+      direccion: string;
+    }[]
+  >([{ nombre: "", apellido: "", dni: "", telefono: "", direccion: "" }]);
+  const [boleto, setBoleto] = useState<{
+    url: string;
+    filename: string;
+  } | null>(null);
+  const [boletoUploading, setBoletoUploading] = useState(false);
+  const errorRef = useRef<HTMLDivElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const actualizarGarante = (index: number, field: string, value: string) => {
+    setGarantes((prev) =>
+      prev.map((g, i) => (i === index ? { ...g, [field]: value } : g)),
+    );
+  };
+
+  const agregarGarante = () => {
+    if (garantes.length >= 2) return;
+    setGarantes((prev) => [
+      ...prev,
+      { nombre: "", apellido: "", dni: "", telefono: "", direccion: "" },
+    ]);
+  };
+
+  const quitarGarante = (index: number) => {
+    setGarantes((prev) => prev.filter((_, i) => i !== index));
+  };
+
+  const seleccionarBoleto = async (event: any) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    const permitidos = ["application/pdf", "image/jpeg", "image/png"];
+    if (!permitidos.includes(file.type)) {
+      setError("El boleto debe ser PDF, JPG o PNG.");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("El boleto no puede superar los 5 MB.");
+      return;
+    }
+    setError("");
+    setBoletoUploading(true);
+    try {
+      const subido = await api.uploadFile(file);
+      if (!subido.url) throw new Error("El servidor no devolvió la URL.");
+      setBoleto({ url: subido.url, filename: subido.filename || file.name });
+    } catch (e: any) {
+      setError(e?.message || "No se pudo subir el boleto.");
+    } finally {
+      setBoletoUploading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [error]);
 
   useEffect(() => {
     let cancelled = false;
@@ -135,7 +200,7 @@ function VentaFormModal({
     () =>
       lotes.filter(
         (l) =>
-          normalizeText(l.estado) === "libre" ||
+          normalizeText(l.estado) === "disponible" ||
           l._id === loteId ||
           l._id === reserva?.loteId,
       ),
@@ -197,14 +262,6 @@ function VentaFormModal({
   );
   const hayReserva = Boolean(reserva);
   const avisoAnticipo = calculo.anticipoRequerido > 0;
-  const formValido =
-    !saving &&
-    !!clienteId &&
-    !!loteId &&
-    precioLote > 0 &&
-    !!fechaVenta &&
-    !!planesPagoId &&
-    calculo.cumpleAnticipo;
   const opcionesPlanes = planes.map((p) => ({
     value: String(p.id),
     label: p.nombre,
@@ -238,6 +295,24 @@ function VentaFormModal({
       );
       return;
     }
+    if (calculo.cantidadCuotas <= 0) {
+      setError("El plan seleccionado no tiene una cantidad de cuotas válida.");
+      return;
+    }
+    if (!calculo.financiacionValida) {
+      setError("El importe a financiar no puede ser negativo.");
+      return;
+    }
+
+    const garantesCargados = garantes
+      .map((g) => ({
+        nombre: g.nombre.trim(),
+        apellido: g.apellido.trim(),
+        dni: g.dni.trim(),
+        telefono: g.telefono.trim(),
+        direccion: g.direccion.trim(),
+      }))
+      .filter((g) => Object.values(g).some((v) => v.length > 0));
 
     const payload = {
       compradorId: clienteId,
@@ -246,6 +321,9 @@ function VentaFormModal({
       reservaId: reserva?.id ?? null,
       entrega: toNumber(entrega),
       fechaVenta,
+      garante1: garantesCargados[0] ?? null,
+      garante2: garantesCargados[1] ?? null,
+      boletoUrl: boleto?.url ?? null,
     };
 
     setSaving(true);
@@ -264,7 +342,7 @@ function VentaFormModal({
     <Modal title="Crear venta" onClose={onClose}>
       <div className="reserva-form">
         {error ? (
-          <div className="reserva-form-error" role="alert">
+          <div className="reserva-form-error" role="alert" ref={errorRef}>
             {error}
           </div>
         ) : null}
@@ -401,18 +479,10 @@ function VentaFormModal({
           ) : null}
 
           {planDetalle ? (
-            <div className="reserva-plan-datos">
+            <div className="reserva-plan-datos venta-plan-datos">
               <div>
-                <span>Cantidad de cuotas</span>
-                <strong>{calculo.cantidadCuotas}</strong>
-              </div>
-              <div>
-                <span>Intereses aplicables</span>
-                <strong>{calculo.interesPct}%</strong>
-              </div>
-              <div>
-                <span>Importe de intereses</span>
-                <strong>{moneyAdaptive(calculo.importeInteres)}</strong>
+                <span>Precio de lista</span>
+                <strong>{money(calculo.precioLista)}</strong>
               </div>
               <div>
                 <span>Bonificación</span>
@@ -422,12 +492,30 @@ function VentaFormModal({
                 </strong>
               </div>
               <div>
+                <span>Interés</span>
+                <strong>
+                  {money(calculo.importeInteres)} ({calculo.interesPct}%)
+                </strong>
+              </div>
+              <div>
                 <span>Anticipo requerido</span>
                 <strong>{money(calculo.anticipoRequerido)}</strong>
               </div>
               <div>
                 <span>Seña de reserva</span>
                 <strong>{money(calculo.senaReserva)}</strong>
+              </div>
+              <div>
+                <span>Importe a financiar</span>
+                <strong>{money(calculo.importeAFinanciar)}</strong>
+              </div>
+              <div>
+                <span>Cantidad de cuotas</span>
+                <strong>{calculo.cantidadCuotas}</strong>
+              </div>
+              <div>
+                <span>Importe total a pagar</span>
+                <strong>{money(calculo.importeTotalAPagar)}</strong>
               </div>
               <div>
                 <span>Entrega</span>
@@ -447,11 +535,125 @@ function VentaFormModal({
           ) : null}
         </section>
 
+        <section className="reserva-form-section">
+          <h3>4. Garante(s)</h3>
+          {garantes.map((garante, index) => (
+            <div key={index} className="venta-garante">
+              <div className="venta-garante-head">
+                <strong>Garante {index + 1}</strong>
+                {garantes.length > 1 ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => quitarGarante(index)}
+                  >
+                    Quitar
+                  </Button>
+                ) : null}
+              </div>
+              <div className="reserva-form-grid">
+                <Field
+                  label="Nombre"
+                  value={garante.nombre}
+                  onChange={(event) =>
+                    actualizarGarante(index, "nombre", event.target.value)
+                  }
+                />
+                <Field
+                  label="Apellido"
+                  value={garante.apellido}
+                  onChange={(event) =>
+                    actualizarGarante(index, "apellido", event.target.value)
+                  }
+                />
+                <Field
+                  label="DNI"
+                  inputMode="numeric"
+                  value={garante.dni}
+                  onChange={(event) =>
+                    actualizarGarante(
+                      index,
+                      "dni",
+                      event.target.value.replace(/\D/g, ""),
+                    )
+                  }
+                />
+                <Field
+                  label="Teléfono"
+                  inputMode="numeric"
+                  value={garante.telefono}
+                  onChange={(event) =>
+                    actualizarGarante(
+                      index,
+                      "telefono",
+                      event.target.value.replace(/\D/g, ""),
+                    )
+                  }
+                />
+                <Field
+                  label="Dirección"
+                  value={garante.direccion}
+                  onChange={(event) =>
+                    actualizarGarante(index, "direccion", event.target.value)
+                  }
+                />
+              </div>
+            </div>
+          ))}
+          <Button
+            type="button"
+            variant="outline"
+            onClick={agregarGarante}
+            disabled={garantes.length >= 2}
+          >
+            Agregar garante
+          </Button>
+        </section>
+
+        <section className="reserva-form-section">
+          <h3>5. Boleto</h3>
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept="application/pdf,image/jpeg,image/png"
+            style={{ display: "none" }}
+            onChange={seleccionarBoleto}
+          />
+          {boleto ? (
+            <div className="venta-boleto">
+              <span>{boleto.filename}</span>
+              <div className="venta-boleto-actions">
+                <a href={boleto.url} target="_blank" rel="noreferrer">
+                  Ver
+                </a>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                >
+                  Reemplazar
+                </button>
+                <button type="button" onClick={() => setBoleto(null)}>
+                  Quitar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => fileInputRef.current?.click()}
+              disabled={boletoUploading}
+            >
+              {boletoUploading ? "Subiendo..." : "Adjuntar boleto"}
+            </Button>
+          )}
+        </section>
+
         <div className="reserva-form-actions">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="button" onClick={guardar} disabled={!formValido}>
+          <Button type="button" onClick={guardar} disabled={saving}>
             {saving ? "Generando..." : "Generar venta"}
           </Button>
         </div>

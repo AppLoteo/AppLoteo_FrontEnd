@@ -238,3 +238,13 @@
   padding: 0.6rem 0.75rem;
   margin: 0;
 }
+
+.login-error-slot {
+  min-height: 1.1rem;
+  display: flex;
+  align-items: center;
+}
+
+.login-error-slot .field-error {
+  margin-top: 0;
+}

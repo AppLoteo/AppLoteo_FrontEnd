@@ -20,3 +20,63 @@
 .reserva-plan-destacado {
   font-size: 1rem;
 }
+
+.venta-plan-datos {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 900px) {
+  .venta-plan-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 520px) {
+  .venta-plan-datos {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.venta-garante {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.venta-garante-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.venta-boleto {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--soft);
+}
+
+.venta-boleto-actions {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+}
+
+.venta-boleto-actions button,
+.venta-boleto-actions a {
+  border: 0;
+  background: transparent;
+  color: var(--brand);
+  cursor: pointer;
+  padding: 0;
+  font: inherit;
+  text-decoration: underline;
+}

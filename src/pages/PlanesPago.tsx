@@ -84,6 +84,7 @@ function PlanesPago() {
     numero(form.anticipo) >= 0 &&
     !saving;
 
+
   const abrirFormulario = () => {
     setError("");
     setOk("");
@@ -107,7 +108,12 @@ function PlanesPago() {
   };
 
   const guardar = async () => {
-    if (!formValido) return;
+    if (!formValido) {
+      setError(
+        "Revisá los datos del plan: nombre, cuotas, interés, bonificación y anticipo.",
+      );
+      return;
+    }
     setError("");
     setSaving(true);
     try {
@@ -401,7 +407,7 @@ function PlanesPago() {
               >
                 Cancelar
               </Button>
-              <Button type="button" onClick={guardar} disabled={!formValido}>
+              <Button type="button" onClick={guardar} disabled={saving}>
                 {saving
                   ? "Guardando..."
                   : planEditar

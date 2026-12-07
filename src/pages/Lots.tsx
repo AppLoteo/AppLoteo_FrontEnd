@@ -17,7 +17,7 @@ import "./Lots.css";
 
 const SERVICES = ["Red eléctrica", "Gas Natural", "Cloacas", "Agua Corriente"];
 
-const STATUSES = ["Libre", "Reservado"];
+const STATUSES = ["Disponible", "Reservado"];
 
 /*
  * ---------------------------------------------------------
@@ -79,7 +79,7 @@ const getDefaultValues = (loteos = [], manzanas = []) => {
 
     parcela: "",
 
-    status: "Libre",
+    status: "Disponible",
 
     services: [],
   };
@@ -550,8 +550,8 @@ function Lots({
    * ---------------------------------------------------------
    */
 
-  const libresCount = filtered.filter(
-    (lot) => normalize(lot.status) === "libre",
+  const disponiblesCount = filtered.filter(
+    (lot) => normalize(lot.status) === "disponible",
   ).length;
 
   const reservadosCount = filtered.filter(
@@ -676,7 +676,7 @@ function Lots({
       entre_calle_2: lot.entre_calle_2 || "",
       esquina: !String(lot.entre_calle_2 || "").trim(),
       parcela: lot.parcela || "",
-      status: lot.status || "Libre",
+      status: lot.status || "Disponible",
       services: Array.isArray(lot.serviciosIds)
         ? lot.serviciosIds.map((id) => String(id))
         : [],
@@ -851,9 +851,11 @@ function Lots({
       return;
     }
 
-    // El estado siempre arranca en "Libre" para lotes nuevos.
+    // El estado siempre arranca en "Disponible" para lotes nuevos.
     // Al editar se conserva el estado actual del lote.
-    const status = edit ? String(edit.status || "Libre").trim() : "Libre";
+    const status = edit
+      ? String(edit.status || "Disponible").trim()
+      : "Disponible";
 
     const serviciosIds = (Array.isArray(data.services) ? data.services : [])
       .map((v) => Number(v))
@@ -982,7 +984,7 @@ function Lots({
               onChange={(e) => setFilterStatus(e.target.value)}
             >
               <option value="">Todos los estados</option>
-              <option value="Libre">Libres</option>
+              <option value="Disponible">Disponibles</option>
               <option value="Reservado">Reservados</option>
               <option value="Vendido">Vendidos</option>
             </select>
@@ -1029,8 +1031,10 @@ function Lots({
           </div>
 
           <div className="lots-element-7">
-            {libresCount > 0 && (
-              <span className="lots-element-8">{libresCount} Libres</span>
+            {disponiblesCount > 0 && (
+              <span className="lots-element-8">
+                {disponiblesCount} Disponibles
+              </span>
             )}
 
             {reservadosCount > 0 && (
@@ -1664,7 +1668,7 @@ function Lots({
                 Cancelar
               </Button>
 
-              <Button type="submit" disabled={isSubmitting || !isValid}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting
                   ? "Guardando..."
                   : edit

@@ -98,6 +98,15 @@ export const money = (value: unknown): string => formatMoney(value, 0);
 export const moneyPrecise = (value: unknown): string =>
   formatMoney(value, 2);
 
+export const roundUp2 = (value: number): number => {
+  const n = Number(value);
+  if (!Number.isFinite(n)) return 0;
+  return Math.ceil(n * 100 - 1e-9) / 100;
+};
+
+export const moneyUp = (value: unknown): string =>
+  formatMoney(roundUp2(Number(value || 0)), 2);
+
 export const moneyAdaptive = (value: unknown): string => {
   const n = Number(value || 0);
   const hasDecimals = Math.abs(n - Math.round(n)) > 0.000001;
@@ -109,7 +118,7 @@ export const toNumber = (value: unknown): number => {
   return Number.isFinite(n) ? n : 0;
 };
 
-export const todayISO = (): string => new Date().toISOString().slice(0, 10);
+export { todayISO } from "./date.ts";
 
 export interface CalculoPlan {
   cantidadCuotas: number;

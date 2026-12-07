@@ -24,14 +24,16 @@ const statsDeLoteo = (lots, nombreLoteo) => {
   const propios = lots.filter(
     (lot) => normalize(lot.loteo) === normalize(nombreLoteo),
   );
-  const libres = propios.filter((l) => normalize(l.status) === "libre").length;
+  const disponibles = propios.filter(
+    (l) => normalize(l.status) === "disponible",
+  ).length;
   const reservados = propios.filter(
     (l) => normalize(l.status) === "reservado",
   ).length;
   const vendidos = propios.filter(
     (l) => normalize(l.status) === "vendido",
   ).length;
-  return { libres, reservados, vendidos, total: propios.length };
+  return { disponibles, reservados, vendidos, total: propios.length };
 };
 
 function Loteos({
@@ -233,8 +235,8 @@ function Loteos({
               {/* ESTADISTICAS DEL LOTEO (calculadas de datos reales) */}
               <div className="loteos-stats">
                 <div className="loteos-stat loteos-stat-libre">
-                  <span className="loteos-stat-num">{stats.libres}</span>
-                  <span className="loteos-stat-label">Libres</span>
+                  <span className="loteos-stat-num">{stats.disponibles}</span>
+                  <span className="loteos-stat-label">Disponibles</span>
                 </div>
                 <div className="loteos-stat loteos-stat-reservado">
                   <span className="loteos-stat-num">{stats.reservados}</span>

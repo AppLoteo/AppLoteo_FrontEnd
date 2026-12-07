@@ -23,10 +23,10 @@ export const navItems = [
 ];
 
 export const initialLots = [
-  { id: 'A-01', block: 'A', area: '360 m²', status: 'Libre', price: '$18.000.000', service: 'Red electrica', loteo: 'Balcarce Norte' },
+  { id: 'A-01', block: 'A', area: '360 m²', status: 'Disponible', price: '$18.000.000', service: 'Red electrica', loteo: 'Balcarce Norte' },
   { id: 'A-02', block: 'A', area: '360 m²', status: 'Vendido', price: '$18.000.000', service: 'Gas Natural', loteo: 'Balcarce Norte' },
   { id: 'B-14', block: 'B', area: '420 m²', status: 'Reservado', price: '$21.500.000', service: 'Agua Corriente', loteo: 'Balcarce Norte' },
-  { id: 'C-08', block: 'C', area: '300 m²', status: 'Libre', price: '$15.500.000', service: 'Red electrica, Gas Natural, Cloacas, Agua Corriente', loteo: 'Balcarce Norte' },
+  { id: 'C-08', block: 'C', area: '300 m²', status: 'Disponible', price: '$15.500.000', service: 'Red electrica, Gas Natural, Cloacas, Agua Corriente', loteo: 'Balcarce Norte' },
 ];
 
 export const clients = [

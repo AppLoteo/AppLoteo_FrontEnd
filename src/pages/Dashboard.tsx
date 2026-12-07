@@ -10,6 +10,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { cn } from "../lib/utils.ts";
+import { formatDate, todayISO } from "../lib/date.ts";
 import * as api from "../lib/api.ts";
 import Button from "../components/Button.tsx";
 import StatCard from "../components/StatCard.tsx";
@@ -44,13 +45,13 @@ const blockOf = (name) =>
     .replace(/^manzana\s+/i, "")
     .trim();
 
-// "Libre" -> "Disponible" para mostrar; el resto queda igual.
+// "Disponible" para mostrar; el resto queda igual.
 const estadoLabel = (status) => {
   const s = String(status || "")
     .trim()
     .toLowerCase();
 
-  if (s === "libre" || s === "disponible") return "Disponible";
+  if (s === "disponible") return "Disponible";
   if (s === "reservado") return "Reservado";
   if (s === "vendido") return "Vendido";
 
@@ -108,15 +109,11 @@ function Dashboard({
    * FECHA ACTUAL
    * =========================================
    */
-  const fechaActual = new Intl.DateTimeFormat("es-ES", {
+  const diaSemana = new Intl.DateTimeFormat("es-ES", {
     weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
   }).format(new Date());
 
-  const fechaFormateada =
-    fechaActual.charAt(0).toUpperCase() + fechaActual.slice(1);
+  const fechaFormateada = `${diaSemana.charAt(0).toUpperCase()}${diaSemana.slice(1)}, ${formatDate(todayISO())}`;
 
   /*
    * =========================================

@@ -1,8 +1,9 @@
 import Button from "./Button.tsx";
 import Modal from "./Modal.tsx";
-import { money, moneyAdaptive, moneyPrecise } from "../lib/reservas.ts";
+import { money, moneyUp, moneyAdaptive, moneyPrecise } from "../lib/reservas.ts";
 import { ESTADO_LABEL } from "../lib/ventas.ts";
 import type { VentaItem } from "../lib/ventas.ts";
+import { formatDate } from "../lib/date.ts";
 import "./VentaDetalleModal.css";
 
 interface VentaDetalleModalProps {
@@ -62,7 +63,7 @@ function VentaDetalleModal({ venta, onClose }: VentaDetalleModalProps) {
           <div>
             <span className="dashboard-detalle-k">Fecha de venta</span>
             <strong className="dashboard-detalle-v">
-              {venta.fechaVenta || "-"}
+              {formatDate(venta.fechaVenta) || "-"}
             </strong>
           </div>
         </div>
@@ -134,6 +135,51 @@ function VentaDetalleModal({ venta, onClose }: VentaDetalleModalProps) {
           </div>
         </div>
 
+        {venta.garantes.length > 0 ? (
+          <div className="dashboard-detalle-seccion">
+            <h3 className="dashboard-detalle-titulo">Garantes</h3>
+            {venta.garantes.map((garante, index) => (
+              <div key={index} className="dashboard-detalle-grid">
+                <div>
+                  <span className="dashboard-detalle-k">
+                    Garante {index + 1}
+                  </span>
+                  <strong className="dashboard-detalle-v">
+                    {`${garante.nombre} ${garante.apellido}`.trim() || "-"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="dashboard-detalle-k">DNI</span>
+                  <strong className="dashboard-detalle-v">
+                    {garante.dni || "-"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="dashboard-detalle-k">Teléfono</span>
+                  <strong className="dashboard-detalle-v">
+                    {garante.telefono || "-"}
+                  </strong>
+                </div>
+                <div>
+                  <span className="dashboard-detalle-k">Dirección</span>
+                  <strong className="dashboard-detalle-v">
+                    {garante.direccion || "-"}
+                  </strong>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : null}
+
+        {venta.boletoUrl ? (
+          <div className="dashboard-detalle-seccion">
+            <h3 className="dashboard-detalle-titulo">Boleto</h3>
+            <a href={venta.boletoUrl} target="_blank" rel="noreferrer">
+              Ver boleto adjunto
+            </a>
+          </div>
+        ) : null}
+
         <div className="dashboard-detalle-seccion">
           <h3 className="dashboard-detalle-titulo">Cuotas</h3>
           {venta.cuotas.length === 0 ? (
@@ -157,10 +203,10 @@ function VentaDetalleModal({ venta, onClose }: VentaDetalleModalProps) {
                     <tr key={cuota.id ?? cuota.numero}>
                       <td data-label="Cuota">{cuota.numero}</td>
                       <td data-label="Vencimiento">
-                        {cuota.fechaVencimiento || "-"}
+                        {formatDate(cuota.fechaVencimiento) || "-"}
                       </td>
                       <td data-label="Importe">{money(cuota.importe)}</td>
-                      <td data-label="Saldo">{money(cuota.saldo)}</td>
+                      <td data-label="Saldo">{moneyUp(cuota.saldo)}</td>
                       <td data-label="Estado">{cuota.estado}</td>
                     </tr>
                   ))}

@@ -366,6 +366,8 @@
 
 .users-field-error {
   font-size: 0.75rem;
+  line-height: 1rem;
+  min-height: 1rem;
   color: #b91c1c;
   font-weight: 500;
 }

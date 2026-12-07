@@ -50,7 +50,14 @@ const Field = forwardRef(function Field(
         {...props}
       />
 
-      {error && <span className="field-error">{error}</span>}
+      <span
+        className="field-error"
+        style={{ visibility: error ? "visible" : "hidden" }}
+        aria-live="polite"
+        aria-hidden={!error}
+      >
+        {error || " "}
+      </span>
     </label>
   );
 });

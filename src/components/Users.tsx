@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import Button from "../components/Button.tsx";
 import * as api from "../lib/api.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
 import { canonicalRole } from "../lib/roles.ts";
 import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 import "./Users.css";
@@ -450,8 +451,6 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
     return next;
   };
 
-  const formValido = Object.keys(validar()).length === 0 && !saving;
-
   // Asocia mensajes del backend con el campo que corresponde.
   const mapBackendError = (raw) => {
     const message = String(raw ?? "");
@@ -484,7 +483,10 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
     const nextErrors = validar();
     setErrors(nextErrors);
     setError("");
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      setTimeout(() => scrollToFirstError(".users-modal"), 0);
+      return;
+    }
 
     setSaving(true);
     try {
@@ -525,10 +527,15 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
   const inputClass = (field) =>
     `users-input${errors[field] ? " users-input-error" : ""}`;
 
-  const fieldError = (field) =>
-    errors[field] ? (
-      <span className="users-field-error">{errors[field]}</span>
-    ) : null;
+  const fieldError = (field) => (
+    <span
+      className="users-field-error"
+      style={{ visibility: errors[field] ? "visible" : "hidden" }}
+      aria-live="polite"
+    >
+      {errors[field] || " "}
+    </span>
+  );
 
   return (
     <div
@@ -651,7 +658,7 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
           <Button variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={guardar} disabled={!formValido}>
+          <Button onClick={guardar} disabled={saving}>
             {saving
               ? "Guardando…"
               : editando

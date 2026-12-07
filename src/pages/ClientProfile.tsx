@@ -5,6 +5,7 @@ import { LogOut, Printer } from "lucide-react";
 import Button from "../components/Button.tsx";
 import Logo from "../components/Logo.tsx";
 import * as api from "../lib/api.ts";
+import { formatDate } from "../lib/date.ts";
 import "./ClientProfile.css";
 
 // Formatea un numero como moneda USD (dólares)
@@ -102,9 +103,7 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
       .sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0))
       .map((c) => ({
         nro: c.numero,
-        vencimiento: c.fechaVencimiento
-          ? String(c.fechaVencimiento).split("T")[0].split("-").reverse().join("/")
-          : "-",
+        vencimiento: formatDate(c.fechaVencimiento) || "-",
         monto: Number(c.importe || 0),
         pagada: esPagada(c),
         vencida: esVencida(c),

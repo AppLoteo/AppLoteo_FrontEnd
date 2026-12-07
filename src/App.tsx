@@ -26,6 +26,8 @@ import Reports from "./pages/Reports.tsx";
 import Profile from "./pages/Profile.tsx";
 import ClientProfile from "./pages/ClientProfile.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
+import Register from "./pages/Register.tsx";
+import ConfirmAccount from "./pages/ConfirmAccount.tsx";
 import PlanesPago from "./pages/PlanesPago.tsx";
 
 import Users from "./components/Users.tsx";
@@ -674,6 +676,8 @@ function Root() {
     return (
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/confirm-account" element={<ConfirmAccount />} />
 
         <Route path="*" element={<Login key="login" onLogin={handleLogin} />} />
       </Routes>

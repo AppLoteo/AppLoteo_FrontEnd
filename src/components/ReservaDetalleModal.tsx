@@ -7,6 +7,7 @@ import {
   moneyPrecise,
 } from "../lib/reservas.ts";
 import type { ReservaItem } from "../lib/reservas.ts";
+import { formatDate } from "../lib/date.ts";
 import "./ReservaDetalleModal.css";
 
 interface ReservaDetalleModalProps {
@@ -62,7 +63,9 @@ function ReservaDetalleModal({ reserva, onClose }: ReservaDetalleModalProps) {
           <div className="dashboard-detalle-grid">
             <div>
               <span className="dashboard-detalle-k">Fecha de la reserva</span>
-              <strong className="dashboard-detalle-v">{reserva.fechaReserva}</strong>
+              <strong className="dashboard-detalle-v">
+                {formatDate(reserva.fechaReserva) || "-"}
+              </strong>
             </div>
             <div>
               <span className="dashboard-detalle-k">Vencimiento</span>
