@@ -34,7 +34,7 @@ function Modal({ title, children, onClose }) {
           </Button>
         </div>
 
-        {children}
+        <div className="modal-element-6">{children}</div>
       </div>
     </div>
   );

@@ -27,6 +27,7 @@ interface PaginatedPickerProps {
   searchInputs: PickerSearchInput[];
   emptyLabel: string;
   pageSize?: number;
+  error?: string;
 }
 
 function PaginatedPicker({
@@ -37,6 +38,7 @@ function PaginatedPicker({
   searchInputs,
   emptyLabel,
   pageSize = 5,
+  error,
 }: PaginatedPickerProps) {
   const [page, setPage] = useState(1);
   const searchKey = searchInputs.map((input) => input.value).join("|");
@@ -70,6 +72,8 @@ function PaginatedPicker({
           />
         ))}
       </div>
+
+      {error ? <p className="field-error picker-error">{error}</p> : null}
 
       {visible.length === 0 ? (
         <p className="picker-empty">{emptyLabel}</p>
@@ -110,17 +114,19 @@ function PaginatedPicker({
               className="picker-page-button"
               disabled={currentPage <= 1}
               onClick={() => setPage(currentPage - 1)}
-              aria-label="Página anterior"
+              aria-label="Anterior"
             >
               <ChevronLeft size={16} />
+              <span>Anterior</span>
             </button>
             <button
               type="button"
               className="picker-page-button"
               disabled={currentPage >= totalPages}
               onClick={() => setPage(currentPage + 1)}
-              aria-label="Página siguiente"
+              aria-label="Siguiente"
             >
+              <span>Siguiente</span>
               <ChevronRight size={16} />
             </button>
           </div>

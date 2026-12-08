@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import Button from "../components/Button.tsx";
 import * as api from "../lib/api.ts";
 import { scrollToFirstError } from "../lib/formErrors.ts";
@@ -372,6 +372,7 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
 
   const set = (k) => (e) => {
     const val = e.target.value;
@@ -641,13 +642,28 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
                 ? "Contraseña (dejar vacío para no cambiarla)"
                 : "Contraseña * (mínimo 6 caracteres)"}
             </span>
-            <input
-              className={inputClass("password")}
-              value={form.password}
-              onChange={set("password")}
-              type="text"
-              aria-invalid={!!errors.password}
-            />
+            <div className="users-input-wrap">
+              <input
+                className={inputClass("password")}
+                value={form.password}
+                onChange={set("password")}
+                type={showPassword ? "text" : "password"}
+                aria-invalid={!!errors.password}
+              />
+              <button
+                type="button"
+                className="users-input-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+                title={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
             {fieldError("password")}
           </label>
         </div>

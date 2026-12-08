@@ -15,6 +15,7 @@ import type {
   PlanPagoItem,
   ReservaItem,
 } from "../lib/reservas.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
 import Button from "./Button.tsx";
 import Field from "./Field.tsx";
 import Modal from "./Modal.tsx";
@@ -86,6 +87,7 @@ function VentaFormModal({
   const [entrega, setEntrega] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const [garantes, setGarantes] = useState<
     {
       nombre: string;
@@ -152,6 +154,14 @@ function VentaFormModal({
       errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }, [error]);
+
+  const clearFieldError = (key: string) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
 
   useEffect(() => {
     let cancelled = false;
@@ -249,6 +259,7 @@ function VentaFormModal({
   const cambiarLote = (value: string) => {
     setFiltroLote(value);
     setLoteId(value ? Number(value) : null);
+    clearFieldError("lote");
   };
 
   const precioLote = selectedLote
@@ -269,38 +280,34 @@ function VentaFormModal({
 
   const guardar = async () => {
     setError("");
-    if (!clienteId) {
-      setError("Seleccioná un cliente para la venta.");
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!clienteId)
+      nextErrors.cliente = "Seleccioná un cliente para la venta.";
     if (!loteId) {
-      setError("Seleccioná un lote para la venta.");
-      return;
+      nextErrors.lote = "Seleccioná un lote para la venta.";
+    } else if (precioLote <= 0) {
+      nextErrors.lote = "El lote seleccionado no tiene un precio válido.";
     }
-    if (precioLote <= 0) {
-      setError("El lote seleccionado no tiene un precio válido.");
-      return;
-    }
-    if (!fechaVenta) {
-      setError("Establecé la fecha de la venta.");
-      return;
-    }
+    if (!fechaVenta)
+      nextErrors.fechaVenta = "La fecha de la venta es obligatoria.";
     if (!planesPagoId) {
-      setError("Seleccioná un plan de pago.");
-      return;
+      nextErrors.plan = "Seleccioná un plan de pago.";
+    } else if (calculo.cantidadCuotas <= 0) {
+      nextErrors.plan =
+        "El plan seleccionado no tiene una cantidad de cuotas válida.";
     }
-    if (!calculo.cumpleAnticipo) {
-      setError(
-        `La reserva más la entrega deben cubrir el anticipo del plan. Faltan ${money(calculo.faltaAnticipo)}.`,
-      );
-      return;
+    if (loteId && precioLote > 0 && planesPagoId) {
+      if (!calculo.cumpleAnticipo) {
+        nextErrors.entrega =
+          `La reserva más la entrega deben cubrir el anticipo del plan. Faltan ${money(calculo.faltaAnticipo)}.`;
+      } else if (!calculo.financiacionValida) {
+        nextErrors.entrega = "El importe a financiar no puede ser negativo.";
+      }
     }
-    if (calculo.cantidadCuotas <= 0) {
-      setError("El plan seleccionado no tiene una cantidad de cuotas válida.");
-      return;
-    }
-    if (!calculo.financiacionValida) {
-      setError("El importe a financiar no puede ser negativo.");
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setTimeout(() => scrollToFirstError(".reserva-form"), 0);
       return;
     }
 
@@ -358,7 +365,11 @@ function VentaFormModal({
               meta: c.email || c.telefono || "",
             }))}
             selectedId={clienteId}
-            onSelect={(id) => setClienteId(id === null ? null : Number(id))}
+            onSelect={(id) => {
+              setClienteId(id === null ? null : Number(id));
+              clearFieldError("cliente");
+            }}
+            error={errors.cliente}
             searchInputs={[
               {
                 value: nombreCliente,
@@ -403,6 +414,7 @@ function VentaFormModal({
                 label: `Lote ${l.id} · Mz ${getBlockName(l.block)} · ${l.loteo}`,
               }))}
               value={filtroLote}
+              error={errors.lote}
               onChange={(event) => cambiarLote(event.target.value)}
             />
           </div>
@@ -442,28 +454,35 @@ function VentaFormModal({
               label="Fecha de la venta"
               type="date"
               value={fechaVenta}
-              onChange={(event) => setFechaVenta(event.target.value)}
-              error={
-                !fechaVenta ? "La fecha de la venta es obligatoria." : undefined
-              }
+              onChange={(event) => {
+                setFechaVenta(event.target.value);
+                clearFieldError("fechaVenta");
+              }}
+              error={errors.fechaVenta}
             />
             <Field
               label="Entrega (US$)"
               placeholder="Ej: 1000"
               inputMode="numeric"
               value={entrega}
-              onChange={(event) => setEntrega(event.target.value)}
+              onChange={(event) => {
+                setEntrega(event.target.value);
+                clearFieldError("entrega");
+              }}
+              error={errors.entrega}
             />
             <SelectField
               label="Tipo de plan"
               placeholder="Elegí plan de pago"
               options={opcionesPlanes}
               value={planesPagoId ? String(planesPagoId) : ""}
-              onChange={(event) =>
+              error={errors.plan}
+              onChange={(event) => {
                 setPlanesPagoId(
                   event.target.value ? Number(event.target.value) : null,
-                )
-              }
+                );
+                clearFieldError("plan");
+              }}
             />
           </div>
 

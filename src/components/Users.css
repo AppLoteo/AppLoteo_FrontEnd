@@ -141,6 +141,11 @@
   box-shadow: 0 0 0 3px rgb(16 41 31 / 8%);
 }
 
+.users-filters > .button-base {
+  height: 2.5rem;
+  box-sizing: border-box;
+}
+
 .users-result-count {
   color: var(--muted-text);
   font-size: 0.82rem;
@@ -299,6 +304,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  background: #fff;
+
+  padding-bottom: 0.35rem;
 }
 
 .users-modal-title {
@@ -357,6 +370,37 @@
 
 .users-input:focus {
   border-color: var(--brand);
+}
+
+.users-input-wrap {
+  position: relative;
+  display: block;
+}
+
+.users-input-wrap .users-input {
+  padding-right: 2.75rem;
+}
+
+.users-input-toggle {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  padding: 0;
+  border: none;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--muted-text, #6b7280);
+  cursor: pointer;
+}
+
+.users-input-toggle:hover {
+  background: var(--soft);
 }
 
 .users-input-error,

@@ -23,6 +23,7 @@ function ResetPassword() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const [error, setError] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
@@ -222,41 +223,72 @@ function ResetPassword() {
                 onSubmit={savePassword}
                 noValidate
               >
-                <div className="login-password-wrap">
-                  <Field
-                    label="Nueva contraseña"
-                    placeholder="Mínimo 6 caracteres"
-                    type={showPassword ? "text" : "password"}
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(String(e?.target?.value ?? ""));
-                      if (error) setError("");
-                    }}
-                    className="login-password-input"
-                  />
-                  <button
-                    type="button"
-                    className="login-password-toggle"
-                    onClick={() => setShowPassword((v) => !v)}
-                    tabIndex={-1}
-                  >
-                    {showPassword ? (
-                      <EyeOff className="login-password-icon" />
-                    ) : (
-                      <Eye className="login-password-icon" />
-                    )}
-                  </button>
-                </div>
+                <Field
+                  label="Nueva contraseña"
+                  placeholder="Mínimo 6 caracteres"
+                  type={showPassword ? "text" : "password"}
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(String(e?.target?.value ?? ""));
+                    if (error) setError("");
+                  }}
+                  trailing={
+                    <button
+                      type="button"
+                      className="login-password-toggle"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={
+                        showPassword
+                          ? "Ocultar contraseña"
+                          : "Mostrar contraseña"
+                      }
+                      title={
+                        showPassword
+                          ? "Ocultar contraseña"
+                          : "Mostrar contraseña"
+                      }
+                    >
+                      {showPassword ? (
+                        <EyeOff className="login-password-icon" />
+                      ) : (
+                        <Eye className="login-password-icon" />
+                      )}
+                    </button>
+                  }
+                />
 
                 <Field
                   label="Repetir contraseña"
                   placeholder="Volvé a escribir la contraseña"
-                  type={showPassword ? "text" : "password"}
+                  type={showConfirm ? "text" : "password"}
                   value={confirm}
                   onChange={(e) => {
                     setConfirm(String(e?.target?.value ?? ""));
                     if (error) setError("");
                   }}
+                  trailing={
+                    <button
+                      type="button"
+                      className="login-password-toggle"
+                      onClick={() => setShowConfirm((v) => !v)}
+                      aria-label={
+                        showConfirm
+                          ? "Ocultar contraseña"
+                          : "Mostrar contraseña"
+                      }
+                      title={
+                        showConfirm
+                          ? "Ocultar contraseña"
+                          : "Mostrar contraseña"
+                      }
+                    >
+                      {showConfirm ? (
+                        <EyeOff className="login-password-icon" />
+                      ) : (
+                        <Eye className="login-password-icon" />
+                      )}
+                    </button>
+                  }
                 />
 
                 <div className="login-error-slot">

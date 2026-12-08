@@ -8,7 +8,14 @@
   color: var(--ink);
 }
 
+.field-input-wrap {
+  position: relative;
+  display: block;
+}
+
 .field-input {
+  box-sizing: border-box;
+  width: 100%;
   height: 2.75rem;
   border-radius: 0.75rem;
   border-width: 1px;
@@ -48,6 +55,20 @@
   background-color: #f7f5ef;
   color: var(--muted-text);
   cursor: not-allowed;
+}
+
+.field-input-with-trailing {
+  padding-right: 2.75rem;
+}
+
+.field-trailing {
+  position: absolute;
+  top: 50%;
+  right: 0.4rem;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .field-error {

@@ -1,7 +1,7 @@
 // @ts-nocheck
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
+import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
@@ -42,6 +42,8 @@ function Register() {
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   const update = (key) => (e) => {
     let value = String(e?.target?.value ?? "");
@@ -142,18 +144,56 @@ function Register() {
               <Field
                 label="Contraseña"
                 placeholder="Mínimo 6 caracteres"
-                type="password"
+                type={showPassword ? "text" : "password"}
                 value={form.password}
                 onChange={update("password")}
                 error={errors.password}
+                trailing={
+                  <button
+                    type="button"
+                    className="login-password-toggle"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    title={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="login-password-icon" />
+                    ) : (
+                      <Eye className="login-password-icon" />
+                    )}
+                  </button>
+                }
               />
               <Field
                 label="Repetir contraseña"
                 placeholder="Volvé a escribir la contraseña"
-                type="password"
+                type={showConfirm ? "text" : "password"}
                 value={form.confirm}
                 onChange={update("confirm")}
                 error={errors.confirm}
+                trailing={
+                  <button
+                    type="button"
+                    className="login-password-toggle"
+                    onClick={() => setShowConfirm((v) => !v)}
+                    aria-label={
+                      showConfirm ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    title={
+                      showConfirm ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                  >
+                    {showConfirm ? (
+                      <EyeOff className="login-password-icon" />
+                    ) : (
+                      <Eye className="login-password-icon" />
+                    )}
+                  </button>
+                }
               />
 
               <div className="login-error-slot">

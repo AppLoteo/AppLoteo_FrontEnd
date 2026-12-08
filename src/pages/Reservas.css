@@ -57,11 +57,14 @@
 .reservas-filter span {
   color: var(--muted-text);
   font-size: 0.78rem;
+  line-height: 1rem;
 }
 
 .reservas-filter input {
+  box-sizing: border-box;
   width: 100%;
-  padding: 0.55rem 0.7rem;
+  height: 2.5rem;
+  padding: 0 0.7rem;
   border: 1px solid var(--line);
   border-radius: 10px;
   background: #fff;
@@ -88,7 +91,14 @@
 .reservas-filters .select-field-label > span:first-child {
   color: var(--muted-text);
   font-size: 0.78rem;
+  line-height: 1rem;
   font-weight: 400;
+}
+
+/* En la barra de filtros no se muestran errores: ocultamos el espacio
+   reservado para no desalinear el select respecto de los inputs. */
+.reservas-filters .select-field-label > .field-error {
+  display: none;
 }
 
 .reservas-filters .select-field-wrapper {
@@ -97,12 +107,19 @@
 }
 
 .reservas-filters .select-field-input {
-  height: auto;
+  box-sizing: border-box;
+  height: 2.5rem;
   min-height: 0;
-  padding: 0.55rem 2.1rem 0.55rem 0.7rem;
+  padding: 0 2.1rem 0 0.7rem;
   border-radius: 10px;
   font-size: 0.85rem;
   line-height: normal;
+}
+
+/* La barra de filtros (Reservas y Ventas) alinea inputs, selects y botón */
+.reservas-filters > .button-base {
+  height: 2.5rem;
+  box-sizing: border-box;
 }
 
 .reservas-filters .select-field-input:focus {

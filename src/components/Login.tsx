@@ -122,37 +122,35 @@ function Login({ onLogin }) {
                 }}
               />
 
-              <div className="login-password-wrap">
-                <Field
-                  label="Contraseña"
-                  placeholder="Ingresá tu contraseña"
-                  type={showPassword ? "text" : "password"}
-                  value={password}
-                  onChange={(e) => {
-                    setPassword(String(e?.target?.value ?? ""));
-                    if (error) setError("");
-                  }}
-                  className="login-password-input"
-                />
-                <button
-                  type="button"
-                  className="login-password-toggle"
-                  onClick={() => setShowPassword((v) => !v)}
-                  aria-label={
-                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
-                  title={
-                    showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
-                  }
-                  tabIndex={-1}
-                >
-                  {showPassword ? (
-                    <EyeOff className="login-password-icon" />
-                  ) : (
-                    <Eye className="login-password-icon" />
-                  )}
-                </button>
-              </div>
+              <Field
+                label="Contraseña"
+                placeholder="Ingresá tu contraseña"
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => {
+                  setPassword(String(e?.target?.value ?? ""));
+                  if (error) setError("");
+                }}
+                trailing={
+                  <button
+                    type="button"
+                    className="login-password-toggle"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    title={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="login-password-icon" />
+                    ) : (
+                      <Eye className="login-password-icon" />
+                    )}
+                  </button>
+                }
+              />
 
               <div className="login-error-slot">
                 {error && <p className="field-error">{error}</p>}

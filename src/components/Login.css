@@ -169,19 +169,7 @@
 }
 
 /* Campo de contraseña con botón de ojo (mostrar / ocultar) */
-.login-password-wrap {
-  position: relative;
-}
-
-.login-password-wrap .login-password-input {
-  /* espacio a la derecha para que el texto no quede debajo del ojo */
-  padding-right: 2.75rem;
-}
-
 .login-password-toggle {
-  position: absolute;
-  right: 0.5rem;
-  bottom: 0.4rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;

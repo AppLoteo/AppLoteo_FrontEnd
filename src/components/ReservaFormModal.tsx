@@ -16,6 +16,7 @@ import type {
   PlanPagoItem,
   ReservaItem,
 } from "../lib/reservas.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
 import Button from "./Button.tsx";
 import Field from "./Field.tsx";
 import Modal from "./Modal.tsx";
@@ -81,6 +82,7 @@ function ReservaFormModal({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const errorRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -88,6 +90,14 @@ function ReservaFormModal({
       errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
     }
   }, [error]);
+
+  const clearFieldError = (key: string) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
 
   useEffect(() => {
     let cancelled = false;
@@ -189,32 +199,26 @@ function ReservaFormModal({
 
   const guardar = async () => {
     setError("");
-    if (!clienteId) {
-      setError("Seleccioná un cliente para la reserva.");
-      return;
-    }
-    if (!loteId) {
-      setError("Seleccioná un lote para la reserva.");
-      return;
-    }
+    const nextErrors: Record<string, string> = {};
+    if (!clienteId)
+      nextErrors.cliente = "Seleccioná un cliente para la reserva.";
+    if (!loteId) nextErrors.lote = "Seleccioná un lote para la reserva.";
     if (montoNum <= 0) {
-      setError("Ingresá el importe de la reserva.");
-      return;
+      nextErrors.monto = "Ingresá un importe mayor a cero.";
+    } else if (precioLote > 0 && montoNum > precioLote) {
+      nextErrors.monto =
+        "El importe de la reserva no puede superar el precio del lote.";
     }
-    if (precioLote > 0 && montoNum > precioLote) {
-      setError("El importe de la reserva no puede superar el precio del lote.");
-      return;
-    }
-    if (!fechaReserva) {
-      setError("Establecé la fecha de la reserva.");
-      return;
-    }
-    if (!vencimiento) {
-      setError("Establecé la fecha de vencimiento de la reserva.");
-      return;
-    }
-    if (!planesPagoId) {
-      setError("Seleccioná un tipo de plan de pago.");
+    if (!fechaReserva)
+      nextErrors.fechaReserva = "La fecha de la reserva es obligatoria.";
+    if (!vencimiento)
+      nextErrors.vencimiento = "La fecha de vencimiento es obligatoria.";
+    if (!planesPagoId)
+      nextErrors.plan = "Seleccioná un tipo de plan de pago.";
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setTimeout(() => scrollToFirstError(".reserva-form"), 0);
       return;
     }
 
@@ -264,7 +268,11 @@ function ReservaFormModal({
               meta: c.email || c.telefono || "",
             }))}
             selectedId={clienteId}
-            onSelect={(id) => setClienteId(id === null ? null : Number(id))}
+            onSelect={(id) => {
+              setClienteId(id === null ? null : Number(id));
+              clearFieldError("cliente");
+            }}
+            error={errors.cliente}
             searchInputs={[
               {
                 value: nombreCliente,
@@ -289,8 +297,12 @@ function ReservaFormModal({
             title="Lotes disponibles"
             items={pickerLotes}
             selectedId={loteId}
-            onSelect={(id) => setLoteId(id != null ? Number(id) : null)}
+            onSelect={(id) => {
+              setLoteId(id != null ? Number(id) : null);
+              clearFieldError("lote");
+            }}
             pageSize={5}
+            error={errors.lote}
             searchInputs={[
               {
                 value: filtroLoteo,
@@ -337,22 +349,31 @@ function ReservaFormModal({
               placeholder="Ej: 2000"
               inputMode="numeric"
               value={monto}
-              onChange={(event) => setMonto(event.target.value)}
-              error={!montoNum ? "Ingresá un importe mayor a cero." : undefined}
+              onChange={(event) => {
+                setMonto(event.target.value);
+                clearFieldError("monto");
+              }}
+              error={errors.monto}
             />
             <Field
               label="Fecha de la reserva"
               type="date"
               value={fechaReserva}
-              onChange={(event) => setFechaReserva(event.target.value)}
-              error={!fechaReserva ? "La fecha de la reserva es obligatoria." : undefined}
+              onChange={(event) => {
+                setFechaReserva(event.target.value);
+                clearFieldError("fechaReserva");
+              }}
+              error={errors.fechaReserva}
             />
             <Field
               label="Vencimiento de reserva"
               type="date"
               value={vencimiento}
-              onChange={(event) => setVencimiento(event.target.value)}
-              error={!vencimiento ? "La fecha de vencimiento es obligatoria." : undefined}
+              onChange={(event) => {
+                setVencimiento(event.target.value);
+                clearFieldError("vencimiento");
+              }}
+              error={errors.vencimiento}
             />
             <Field
               label="Observaciones"
@@ -366,9 +387,13 @@ function ReservaFormModal({
               options={opcionesPlanes}
               value={planesPagoId ? String(planesPagoId) : ""}
               disabled={!planHabilitado}
-              onChange={(event) =>
-                setPlanesPagoId(event.target.value ? Number(event.target.value) : null)
-              }
+              error={errors.plan}
+              onChange={(event) => {
+                setPlanesPagoId(
+                  event.target.value ? Number(event.target.value) : null,
+                );
+                clearFieldError("plan");
+              }}
             />
           </div>
 

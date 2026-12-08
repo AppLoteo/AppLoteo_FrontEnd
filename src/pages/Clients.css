@@ -527,6 +527,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 1rem;
+
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  background: #fff;
+
+  padding-bottom: 0.35rem;
 }
 
 .clients-modal-title {
@@ -1071,8 +1079,6 @@
 }
 
 .clients-filter-clear {
-  grid-column: 1 / -1;
-  justify-self: end;
   height: 2.5rem;
   border: 1px solid var(--line);
   border-radius: 0.75rem;
