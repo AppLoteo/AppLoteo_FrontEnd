@@ -360,7 +360,7 @@ function Clients() {
     } catch (err) {
       setDeleteError(
         err?.message ||
-          "No se pudo eliminar el cliente. Verificá si tiene registros asociados.",
+        "No se pudo eliminar el cliente. Verificá si tiene registros asociados.",
       );
     } finally {
       setDeleting(false);
@@ -424,22 +424,6 @@ function Clients() {
                 setFilterDni(soloNumeros(e.target.value).slice(0, 8))
               }
               placeholder="DNI"
-              inputMode="numeric"
-              className="clients-filter-input"
-            />
-          </div>
-
-          <div className="clients-filter-field">
-            <label htmlFor="clients-filter-telefono">Teléfono</label>
-
-            <input
-              id="clients-filter-telefono"
-              type="text"
-              value={filterTelefono}
-              onChange={(e) =>
-                setFilterTelefono(soloNumeros(e.target.value).slice(0, 14))
-              }
-              placeholder="Teléfono"
               inputMode="numeric"
               className="clients-filter-input"
             />
@@ -907,9 +891,8 @@ function ClientDetail({ cliente, resumen, onBack, onSaved }) {
       <span className="clients-field-label">{label}</span>
 
       <input
-        className={`clients-input ${
-          fieldErrors[key] ? "clients-input-error" : ""
-        }`}
+        className={`clients-input ${fieldErrors[key] ? "clients-input-error" : ""
+          }`}
         value={form[key]}
         onChange={set(key)}
         type={options.type || "text"}
@@ -1234,9 +1217,8 @@ function CreateClientModal({ roleId, clientes = [], onClose, onCreated }) {
 
       <input
         id={`cliente-${key}`}
-        className={`clients-input ${
-          fieldErrors[key] ? "clients-input-error" : ""
-        }`}
+        className={`clients-input ${fieldErrors[key] ? "clients-input-error" : ""
+          }`}
         value={form[key]}
         onChange={set(key)}
         onBlur={() => {

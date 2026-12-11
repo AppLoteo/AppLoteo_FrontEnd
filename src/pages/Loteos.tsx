@@ -363,7 +363,7 @@ function Loteos({
                 Cancelar
               </Button>
 
-              <Button type="submit" disabled={isSubmitting || !isValid}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting
                   ? "Guardando..."
                   : editing

@@ -171,7 +171,7 @@ function Login({ onLogin }) {
               >
                 ¿Olvidaste tu contraseña?
               </button>
-
+{/* 
               <button
                 type="button"
                 className="login-forgot-link"
@@ -186,7 +186,7 @@ function Login({ onLogin }) {
                 onClick={() => navigate("/confirm-account")}
               >
                 Confirmar mi cuenta
-              </button>
+              </button> */}
             </form>
           </div>
         </section>
