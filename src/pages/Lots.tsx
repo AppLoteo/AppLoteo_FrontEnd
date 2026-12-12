@@ -2,20 +2,22 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import Modal from "../components/Modal.tsx";
+import LoteDetalleModal from "../components/LoteDetalleModal.tsx";
 import PageHeading from "../components/PageHeading.tsx";
 import Status from "../components/Status.tsx";
+import * as api from "../lib/api.ts";
 
 import "./Lots.css";
 
 const SERVICES = ["Red eléctrica", "Gas Natural", "Cloacas", "Agua Corriente"];
 
-const STATUSES = ["Libre", "Reservado"];
+const STATUSES = ["Disponible", "Reservado"];
 
 /*
  * ---------------------------------------------------------
@@ -36,6 +38,11 @@ const getBlockName = (name) =>
 
 const belongsToLoteo = (manzana, loteo) =>
   normalize(manzana?.loteo) === normalize(loteo);
+
+const esVendido = (lot) => normalize(lot?.status) === "vendido";
+
+const propietarioDe = (lot) =>
+  String(lot?.comprador ?? "").trim() || "Sin datos";
 
 /*
  * ---------------------------------------------------------
@@ -68,13 +75,91 @@ const getDefaultValues = (loteos = [], manzanas = []) => {
     entre_calle_1: "",
     entre_calle_2: "",
 
-    status: "Libre",
+    esquina: false,
+
+    parcela: "",
+
+    status: "Disponible",
 
     services: [],
   };
 };
 
-function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
+// Formatea un importe como moneda USD (dólares). Devuelve "" si no hay valor.
+const fmtMoney = (value) => {
+  if (value == null || value === "" || Number(value) <= 0) return "";
+  const n = Number(value);
+  if (!Number.isFinite(n)) return "";
+  try {
+    return n.toLocaleString("es-AR", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    });
+  } catch {
+    return `$${n}`;
+  }
+};
+
+// Arma la lista de planes de un lote para mostrar en las tarjetas.
+// El precio de cada plan se CALCULA a partir del precio de contado y el
+// porcentaje de interés cargado:  total = contado * (1 + interes/100).
+// Si un plan no tiene interés cargado, se muestra "No informado".
+const buildPlanes = (lot) => {
+  const contado = Number(lot.precioContado ?? lot.precioNumber ?? 0);
+
+  const totalConInteres = (interes) => {
+    if (contado <= 0) return null;
+    if (interes == null || interes === "") return null;
+    const i = Number(interes);
+    if (!Number.isFinite(i) || i < 0) return null;
+    return Math.round(contado * (1 + i / 100));
+  };
+
+  const linea = (label, cuotas, interes) => {
+    const total = totalConInteres(interes);
+    if (total == null) {
+      return { label, valor: "No informado" };
+    }
+    const i = Number(interes);
+    const interesTxt = i > 0 ? `interés ${i}%` : "sin interés";
+    if (cuotas > 0) {
+      const cuotaMonto = Math.round(total / cuotas);
+      return {
+        label,
+        valor: `${fmtMoney(total)} — ${cuotas} cuotas de ${fmtMoney(cuotaMonto)} (${interesTxt})`,
+      };
+    }
+    return { label, valor: `${fmtMoney(total)} (${interesTxt})` };
+  };
+
+  const items = [
+    {
+      label: "Precio contado",
+      valor: contado > 0 ? fmtMoney(contado) : "No informado",
+    },
+    linea("Plan 24 cuotas", 24, lot.interes24),
+    linea("Plan 24 cuotas + cancelación", 24, lot.interes24Cancelacion),
+    linea("Plan 60 cuotas", 60, lot.interes60),
+    linea("Plan 120 cuotas", 120, lot.interes120),
+  ];
+  if (String(lot.planOtroNombre || "").trim()) {
+    items.push(linea(String(lot.planOtroNombre).trim(), 0, lot.interesOtro));
+  }
+  return items;
+};
+
+function Lots({
+  lots = [],
+  manzanas = [],
+  loteos = [],
+  selectedLoteo = "",
+  servicios = [],
+  onCreateLote,
+  onUpdateLote,
+  onDeleteLote,
+  canCreate = true,
+}) {
   /*
    * -------------------------------------------------------
    * ESTADOS DEL LISTADO
@@ -83,11 +168,20 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
   const [query, setQuery] = useState("");
 
-  const [filterLoteo, setFilterLoteo] = useState("");
+  const [filterLoteo, setFilterLoteo] = useState(selectedLoteo || "");
+
+  useEffect(() => {
+    setFilterLoteo(selectedLoteo || "");
+    setFilterBlock("");
+  }, [selectedLoteo]);
 
   const [filterBlock, setFilterBlock] = useState("");
 
   const [filterStatus, setFilterStatus] = useState("");
+
+  const [saveError, setSaveError] = useState("");
+
+  const [deleteError, setDeleteError] = useState("");
 
   /*
    * -------------------------------------------------------
@@ -98,6 +192,43 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
   const [open, setOpen] = useState(false);
 
   const [edit, setEdit] = useState(null);
+
+  // Lote marcado para eliminar (muestra el modal de confirmacion)
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Lote seleccionado para ver el detalle (mismo modal que el Resumen general)
+  const [loteDetalle, setLoteDetalle] = useState(null);
+
+  // Planes de pago cargados en la base (contado / 24 / 60 / 120 / etc.).
+  const [planes, setPlanes] = useState([]);
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      try {
+        const data = await api.getPlanes();
+        if (!cancel) setPlanes((data || []).map(api.mapPlan));
+      } catch {
+        if (!cancel) setPlanes([]);
+      }
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, []);
+
+  // Manzana del lote abierto en el detalle (para mostrar sus datos).
+  const manzanaDelLote = useMemo(() => {
+    if (!loteDetalle) return null;
+    return (
+      manzanas.find(
+        (m) =>
+          belongsToLoteo(m, loteDetalle.loteo) &&
+          normalize(getBlockName(m.name)) ===
+            normalize(getBlockName(loteDetalle.block)),
+      ) || null
+    );
+  }, [loteDetalle, manzanas]);
 
   /*
    * -------------------------------------------------------
@@ -113,10 +244,10 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
     setError,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid },
   } = useForm({
     defaultValues: getDefaultValues(loteos, manzanas),
-    mode: "onBlur",
+    mode: "onChange",
   });
 
   const loteoSeleccionado = watch("loteo");
@@ -128,6 +259,39 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
   const ancho = watch("ancho");
 
   const statusSeleccionado = watch("status");
+
+  const esquinaSeleccionada = watch("esquina");
+
+  const precioValor = watch("price") ?? "";
+
+  const handlePriceChange = (event) => {
+    const soloDigitos = String(event?.target?.value ?? "")
+      .replace(/\D/g, "")
+      .slice(0, 12);
+
+    setValue("price", soloDigitos, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    if (Number(soloDigitos) > 0) {
+      clearErrors("price");
+    }
+  };
+
+  const handlePriceBlur = () => {
+    const actual = String(watch("price") ?? "").replace(/\D/g, "");
+
+    if (!actual || Number(actual) <= 0) {
+      setError("price", {
+        type: "manual",
+        message: "Ingresá un valor numérico mayor a 0.",
+      });
+      return;
+    }
+
+    setValue("price", actual, { shouldValidate: true });
+  };
 
   /*
    * ---------------------------------------------------------
@@ -178,6 +342,33 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
     return resultado;
   }, [manzanasDelLoteo]);
+
+  /*
+   * ---------------------------------------------------------
+   * CALLES DE LA MANZANA SELECCIONADA (para los selects)
+   * ---------------------------------------------------------
+   */
+
+  const opcionesCalles = useMemo(() => {
+    const manzana = manzanasDelLoteo.find(
+      (m) => normalize(getBlockName(m?.name)) === normalize(blockSeleccionado),
+    );
+    if (!manzana) return [];
+    const calles = [
+      manzana.calle_par_1,
+      manzana.calle_par_2,
+      manzana.calle_impar_1,
+      manzana.calle_impar_2,
+    ]
+      .map((c) => String(c ?? "").trim())
+      .filter(Boolean);
+    // Quitar duplicados conservando el orden
+    const unicas = [];
+    for (const c of calles) {
+      if (!unicas.some((x) => normalize(x) === normalize(c))) unicas.push(c);
+    }
+    return unicas;
+  }, [manzanasDelLoteo, blockSeleccionado]);
 
   /*
    * ---------------------------------------------------------
@@ -242,38 +433,36 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
   }, [loteos, manzanas, open, reset]);
 
   /*
-   * ---------------------------------------------------------
    * MANZANAS DISPONIBLES PARA EL FILTRO
-   * ---------------------------------------------------------
+   * Se obtienen de manzanas, no de lots.
    */
 
   const filterManzanas = useMemo(() => {
-    if (!filterLoteo) {
-      return [];
-    }
+    if (!filterLoteo) return [];
 
     const resultado = [];
 
-    lots
-      .filter((lot) => normalize(lot.loteo) === normalize(filterLoteo))
-      .forEach((lot) => {
-        const block = getBlockName(lot.block);
+    manzanas
+      .filter((manzana) => belongsToLoteo(manzana, filterLoteo))
+      .forEach((manzana) => {
+        const block = getBlockName(manzana.name);
 
-        if (!block) {
-          return;
-        }
+        if (!block) return;
 
         const existe = resultado.some(
           (item) => normalize(item) === normalize(block),
         );
 
-        if (!existe) {
-          resultado.push(block);
-        }
+        if (!existe) resultado.push(block);
       });
 
-    return resultado;
-  }, [lots, filterLoteo]);
+    return resultado.sort((a, b) =>
+      a.localeCompare(b, "es", {
+        numeric: true,
+        sensitivity: "base",
+      }),
+    );
+  }, [manzanas, filterLoteo]);
 
   /*
    * ---------------------------------------------------------
@@ -284,75 +473,52 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
   const filtered = useMemo(() => {
     const search = normalize(query);
 
-    const resultado = lots.filter((lot) => {
-      const searchableText = normalize(
-        `${lot.id ?? ""} ${lot.block ?? ""} ${lot.status ?? ""} ${
-          lot.loteo ?? ""
-        } ${lot.direccion ?? ""}`,
-      );
+    return lots
+      .filter((lot) => {
+        const matchesSelectedLoteo =
+          !selectedLoteo || normalize(lot.loteo) === normalize(selectedLoteo);
 
-      const matchesQuery = !search || searchableText.includes(search);
+        const searchableText = normalize(
+          `${lot.id ?? ""} ${lot.block ?? ""} ${lot.status ?? ""} ${
+            lot.loteo ?? ""
+          } ${lot.direccion ?? ""}`,
+        );
 
-      const matchesLoteo =
-        !filterLoteo || normalize(lot.loteo) === normalize(filterLoteo);
+        const matchesQuery = !search || searchableText.includes(search);
 
-      const matchesBlock =
-        !filterBlock ||
-        normalize(getBlockName(lot.block)) === normalize(filterBlock);
+        const matchesLoteo =
+          !filterLoteo || normalize(lot.loteo) === normalize(filterLoteo);
 
-      const matchesStatus =
-        !filterStatus || normalize(lot.status) === normalize(filterStatus);
+        const matchesBlock =
+          !filterBlock ||
+          normalize(getBlockName(lot.block)) === normalize(filterBlock);
 
-      return matchesQuery && matchesLoteo && matchesBlock && matchesStatus;
-    });
+        const matchesStatus =
+          !filterStatus || normalize(lot.status) === normalize(filterStatus);
 
-    return resultado.sort((a, b) => {
-      // -----------------------------------------------
-      // 1. ORDENAR POR LOTEO
-      // -----------------------------------------------
+        return (
+          matchesSelectedLoteo &&
+          matchesQuery &&
+          matchesLoteo &&
+          matchesBlock &&
+          matchesStatus
+        );
+      })
+      .sort((a, b) => {
+        const blockCompare = normalize(getBlockName(a.block)).localeCompare(
+          normalize(getBlockName(b.block)),
+          "es",
+          { numeric: true, sensitivity: "base" },
+        );
 
-      const loteoA = normalize(a.loteo);
-      const loteoB = normalize(b.loteo);
+        if (blockCompare !== 0) return blockCompare;
 
-      const loteoCompare = loteoA.localeCompare(loteoB, "es", {
-        numeric: true,
-        sensitivity: "base",
+        return normalize(a.id).localeCompare(normalize(b.id), "es", {
+          numeric: true,
+          sensitivity: "base",
+        });
       });
-
-      if (loteoCompare !== 0) {
-        return loteoCompare;
-      }
-
-      // -----------------------------------------------
-      // 2. ORDENAR POR MANZANA A → Z
-      // -----------------------------------------------
-
-      const blockA = normalize(getBlockName(a.block));
-      const blockB = normalize(getBlockName(b.block));
-
-      const blockCompare = blockA.localeCompare(blockB, "es", {
-        numeric: true,
-        sensitivity: "base",
-      });
-
-      if (blockCompare !== 0) {
-        return blockCompare;
-      }
-
-      // -----------------------------------------------
-      // 3. DENTRO DE LA MISMA MANZANA,
-      //    ORDENAR POR NÚMERO / ID DEL LOTE
-      // -----------------------------------------------
-
-      const idA = normalize(a.id);
-      const idB = normalize(b.id);
-
-      return idA.localeCompare(idB, "es", {
-        numeric: true,
-        sensitivity: "base",
-      });
-    });
-  }, [lots, query, filterLoteo, filterBlock, filterStatus]);
+  }, [lots, query, filterLoteo, filterBlock, filterStatus, selectedLoteo]);
 
   /*
    * ---------------------------------------------------------
@@ -384,8 +550,8 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
    * ---------------------------------------------------------
    */
 
-  const libresCount = filtered.filter(
-    (lot) => normalize(lot.status) === "libre",
+  const disponiblesCount = filtered.filter(
+    (lot) => normalize(lot.status) === "disponible",
   ).length;
 
   const reservadosCount = filtered.filter(
@@ -435,10 +601,35 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
   const openCreateModal = () => {
     setEdit(null);
-
     clearErrors();
 
-    reset(getDefaultValues(loteos, manzanas));
+    // Priorizar los filtros seleccionados.
+    const defaults = getDefaultValues(loteos, manzanas);
+
+    const loteoInicial = filterLoteo || selectedLoteo || defaults.loteo;
+
+    // Obtener las manzanas del loteo seleccionado.
+    const manzanasDisponibles = manzanas.filter((manzana) =>
+      belongsToLoteo(manzana, loteoInicial),
+    );
+
+    const opciones = manzanasDisponibles
+      .map((manzana) => getBlockName(manzana.name))
+      .filter(Boolean);
+
+    // Si hay una manzana seleccionada en el filtro,
+    // conservarla. De lo contrario, seleccionar la primera.
+    const manzanaFiltroExiste = opciones.some(
+      (opcion) => normalize(opcion) === normalize(filterBlock),
+    );
+
+    const blockInicial = manzanaFiltroExiste ? filterBlock : opciones[0] || "";
+
+    reset({
+      ...defaults,
+      loteo: loteoInicial,
+      block: blockInicial,
+    });
 
     setOpen(true);
   };
@@ -470,29 +661,56 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
     clearErrors();
 
-    const servicios =
-      lot.service && lot.service !== "Sin servicios"
-        ? lot.service
-            .split(",")
-            .map((service) => service.trim())
-            .filter(Boolean)
-        : [];
-
     reset({
       loteo: lot.loteo || "",
       block: getBlockName(lot.block || ""),
       largo: lot.largo || "",
       ancho: lot.ancho || "",
       id: lot.id || "",
-      price: lot.price || "",
+      price:
+        lot.precioNumber != null && String(lot.precioNumber).trim() !== ""
+          ? String(lot.precioNumber)
+          : String(api.parsePrice(lot.price) || ""),
       direccion: lot.direccion || "",
       entre_calle_1: lot.entre_calle_1 || "",
       entre_calle_2: lot.entre_calle_2 || "",
-      status: lot.status || "Libre",
-      services: servicios,
+      esquina: !String(lot.entre_calle_2 || "").trim(),
+      parcela: lot.parcela || "",
+      status: lot.status || "Disponible",
+      services: Array.isArray(lot.serviciosIds)
+        ? lot.serviciosIds.map((id) => String(id))
+        : [],
     });
 
     setOpen(true);
+  };
+
+  /*
+   * ---------------------------------------------------------
+   * ELIMINAR (contra el backend)
+   * ---------------------------------------------------------
+   */
+
+  const handleDelete = (lot) => {
+    setDeleteError("");
+    setDeleteTarget(lot);
+  };
+
+  // Confirmar la eliminacion desde el modal
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleting(true);
+      setDeleteError("");
+      await onDeleteLote(deleteTarget._id);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(
+        err?.message || "No se pudo eliminar el lote. Intentá de nuevo.",
+      );
+    } finally {
+      setDeleting(false);
+    }
   };
 
   /*
@@ -501,7 +719,7 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
    * ---------------------------------------------------------
    */
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     const loteo = String(data.loteo || "").trim();
 
     const block = getBlockName(data.block || "");
@@ -568,7 +786,7 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
     if (!Number.isFinite(largoNumber) || largoNumber <= 0) {
       setError("largo", {
         type: "manual",
-        message: "El largo debe ser mayor a 0.",
+        message: "El frente debe ser mayor a 0.",
       });
 
       return;
@@ -577,7 +795,7 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
     if (!Number.isFinite(anchoNumber) || anchoNumber <= 0) {
       setError("ancho", {
         type: "manual",
-        message: "El ancho debe ser mayor a 0.",
+        message: "El fondo debe ser mayor a 0.",
       });
 
       return;
@@ -585,12 +803,12 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
     const area = largoNumber * anchoNumber;
 
-    const price = String(data.price || "").trim();
+    const price = String(data.price || "").replace(/\D/g, "");
 
-    if (!price) {
+    if (!price || Number(price) <= 0) {
       setError("price", {
         type: "manual",
-        message: "Ingresá el valor del lote.",
+        message: "Ingresá un valor numérico mayor a 0.",
       });
 
       return;
@@ -609,7 +827,11 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
     const entreCalle1 = String(data.entre_calle_1 || "").trim();
 
-    const entreCalle2 = String(data.entre_calle_2 || "").trim();
+    const esEsquina = Boolean(data.esquina);
+
+    const entreCalle2 = esEsquina
+      ? ""
+      : String(data.entre_calle_2 || "").trim();
 
     if (!entreCalle1) {
       setError("entre_calle_1", {
@@ -620,7 +842,7 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
       return;
     }
 
-    if (!entreCalle2) {
+    if (!esEsquina && !entreCalle2) {
       setError("entre_calle_2", {
         type: "manual",
         message: "Ingresá la segunda calle entre las que se encuentra.",
@@ -629,20 +851,17 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
       return;
     }
 
-    const status = String(data.status || "").trim();
+    // El estado siempre arranca en "Disponible" para lotes nuevos.
+    // Al editar se conserva el estado actual del lote.
+    const status = edit
+      ? String(edit.status || "Disponible").trim()
+      : "Disponible";
 
-    if (!status) {
-      setError("status", {
-        type: "manual",
-        message: "Seleccioná un estado.",
-      });
+    const serviciosIds = (Array.isArray(data.services) ? data.services : [])
+      .map((v) => Number(v))
+      .filter((v) => Number.isFinite(v) && v > 0);
 
-      return;
-    }
-
-    const services = Array.isArray(data.services)
-      ? data.services.filter(Boolean)
-      : [];
+    const parcela = String(data.parcela || "").trim();
 
     const next = {
       id: lotId,
@@ -656,25 +875,23 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
       direccion,
       entre_calle_1: entreCalle1,
       entre_calle_2: entreCalle2,
-      service: services.length > 0 ? services.join(", ") : "Sin servicios",
+      parcela,
+      serviciosIds,
     };
 
-    setLots((items) => {
+    try {
+      setSaveError("");
       if (!edit) {
-        return [...items, next];
+        await onCreateLote(next);
+      } else {
+        await onUpdateLote(edit._id, next);
       }
-
-      return items.map((lot) => {
-        const sameLot =
-          normalize(lot.id) === normalize(edit.id) &&
-          normalize(lot.loteo) === normalize(edit.loteo) &&
-          normalize(lot.block) === normalize(edit.block);
-
-        return sameLot ? next : lot;
-      });
-    });
-
-    closeModal();
+      closeModal();
+    } catch (err) {
+      setSaveError(
+        err?.message || "No se pudo guardar el lote. Intent\u00e1 de nuevo.",
+      );
+    }
   };
 
   /*
@@ -694,18 +911,24 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
   return (
     <div className="lots-container">
       <PageHeading
-        title="Lotes"
-        eyebrow="Inventario disponible"
+        title={selectedLoteo ? `Lotes del Loteo ${selectedLoteo}` : "Lotes"}
         description="Consultá el estado y la información comercial de cada lote."
         action={
-          <Button type="button" onClick={openCreateModal}>
-            <Plus className="lots-element-1" />
-            Crear lote
-          </Button>
+          canCreate ? (
+            <Button type="button" onClick={openCreateModal}>
+              <Plus className="lots-element-1" />
+              Crear lote
+            </Button>
+          ) : null
         }
       />
 
       <div className="lots-element-2">
+        {deleteError && (
+          <p className="field-error" style={{ marginBottom: "0.75rem" }}>
+            {deleteError}
+          </p>
+        )}
         {/* =================================================
             FILTROS
         ================================================= */}
@@ -761,7 +984,7 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
               onChange={(e) => setFilterStatus(e.target.value)}
             >
               <option value="">Todos los estados</option>
-              <option value="Libre">Libres</option>
+              <option value="Disponible">Disponibles</option>
               <option value="Reservado">Reservados</option>
               <option value="Vendido">Vendidos</option>
             </select>
@@ -808,11 +1031,21 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
           </div>
 
           <div className="lots-element-7">
-            <span className="lots-element-8">{libresCount} Libres</span>
+            {disponiblesCount > 0 && (
+              <span className="lots-element-8">
+                {disponiblesCount} Disponibles
+              </span>
+            )}
 
-            <span className="lots-element-9">{reservadosCount} Reservados</span>
+            {reservadosCount > 0 && (
+              <span className="lots-element-9">
+                {reservadosCount} Reservados
+              </span>
+            )}
 
-            <span className="lots-element-44">{vendidosCount} Vendidos</span>
+            {vendidosCount > 0 && (
+              <span className="lots-element-44">{vendidosCount} Vendidos</span>
+            )}
           </div>
         </div>
 
@@ -824,7 +1057,10 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
           {filtered.map((lot) => (
             <div
               key={`${lot.loteo}-${lot.block}-${lot.id}`}
-              className="lots-element-11"
+              className="lots-element-11 lots-card-clickable"
+              role="button"
+              tabIndex={0}
+              onClick={() => setLoteDetalle(lot)}
             >
               <div className="lots-element-12">
                 <div>
@@ -857,6 +1093,19 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                   <span className="lots-element-22">Servicios</span>
                 </span>
 
+                {esVendido(lot) && (
+                  <span>
+                    <strong className="lots-element-17">
+                      {propietarioDe(lot)}
+                    </strong>
+
+                    <span className="lots-element-18">
+                      Propietario
+                      {lot.compradorDni ? ` · DNI ${lot.compradorDni}` : ""}
+                    </span>
+                  </span>
+                )}
+
                 <span>
                   <strong className="lots-element-15">{lot.direccion}</strong>
 
@@ -868,7 +1117,22 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                 <Button
                   type="button"
                   variant="ghost"
-                  onClick={() => startEdit(lot)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLoteDetalle(lot);
+                  }}
+                >
+                  <Eye className="lots-element-24" />
+                  Ver
+                </Button>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    startEdit(lot);
+                  }}
                 >
                   <Pencil className="lots-element-24" />
                   Editar
@@ -877,18 +1141,10 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                 <Button
                   type="button"
                   variant="danger"
-                  onClick={() =>
-                    setLots((items) =>
-                      items.filter(
-                        (item) =>
-                          !(
-                            normalize(item.id) === normalize(lot.id) &&
-                            normalize(item.loteo) === normalize(lot.loteo) &&
-                            normalize(item.block) === normalize(lot.block)
-                          ),
-                      ),
-                    )
-                  }
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(lot);
+                  }}
                 >
                   <Trash2 className="lots-element-25" />
                   Eliminar
@@ -919,6 +1175,7 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                   "Superficie",
                   "Valor",
                   "Estado",
+                  "Propietario",
                   "Servicios",
                   "Acciones",
                 ].map((h) => (
@@ -933,7 +1190,8 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
               {filtered.map((lot) => (
                 <tr
                   key={`${lot.loteo}-${lot.block}-${lot.id}`}
-                  className="lots-element-31"
+                  className="lots-element-31 lots-row-clickable"
+                  onClick={() => setLoteDetalle(lot)}
                 >
                   <td className="lots-element-32">{lot.id}</td>
 
@@ -949,6 +1207,21 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                     <Status value={lot.status} />
                   </td>
 
+                  <td className="lots-element-33">
+                    {esVendido(lot) ? (
+                      <>
+                        <span>{propietarioDe(lot)}</span>
+                        {lot.compradorDni ? (
+                          <span className="lots-owner-dni">
+                            DNI {lot.compradorDni}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
+                  </td>
+
                   <td className="lots-element-37">{lot.service}</td>
 
                   <td className="lots-element-38">
@@ -956,7 +1229,23 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                       <Button
                         type="button"
                         variant="ghost"
-                        onClick={() => startEdit(lot)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setLoteDetalle(lot);
+                        }}
+                        className="lots-element-40"
+                        aria-label={`Ver ${lot.id}`}
+                      >
+                        <Eye className="lots-element-41" />
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          startEdit(lot);
+                        }}
                         className="lots-element-40"
                         aria-label={`Modificar ${lot.id}`}
                       >
@@ -966,19 +1255,10 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                       <Button
                         type="button"
                         variant="ghost"
-                        onClick={() =>
-                          setLots((items) =>
-                            items.filter(
-                              (item) =>
-                                !(
-                                  normalize(item.id) === normalize(lot.id) &&
-                                  normalize(item.loteo) ===
-                                    normalize(lot.loteo) &&
-                                  normalize(item.block) === normalize(lot.block)
-                                ),
-                            ),
-                          )
-                        }
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDelete(lot);
+                        }}
                         className="lots-element-42"
                         aria-label={`Eliminar ${lot.id}`}
                       >
@@ -1104,11 +1384,23 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                     {...register("id", {
                       required: "Ingresá el nombre o número del lote.",
 
+                      onChange: (event) => {
+                        // Fuerza mayúsculas y no permite puntos.
+                        const limpio = String(event?.target?.value ?? "")
+                          .toUpperCase()
+                          .replace(/\./g, "");
+                        setValue("id", limpio, { shouldValidate: false });
+                      },
+
                       validate: (value) => {
                         const id = String(value || "").trim();
 
                         if (!id) {
                           return "Ingresá el nombre o número del lote.";
+                        }
+
+                        if (id.includes(".")) {
+                          return "El nombre del lote no puede tener puntos.";
                         }
 
                         if (
@@ -1131,6 +1423,15 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
                     })}
                   />
                 </div>
+
+                <div className="lots-field-wrapper">
+                  <Field
+                    label="Parcela"
+                    placeholder="Ej. 12"
+                    error={errors.parcela?.message}
+                    {...register("parcela")}
+                  />
+                </div>
               </div>
             </section>
 
@@ -1145,50 +1446,110 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
               <div className="lots-form-grid">
                 <div className="lots-field-wrapper">
-                  <Field
+                  <SelectField
                     label="Calle principal *"
-                    placeholder="Ej. Av. San Martín"
-                    error={errors.direccion?.message}
-                    {...register("direccion", {
-                      required: "Ingresá la calle principal.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una calle principal válida.",
-                    })}
+                    options={opcionesCalles}
+                    value={watch("direccion") || ""}
+                    placeholder={
+                      opcionesCalles.length > 0
+                        ? "Seleccioná una calle"
+                        : "Primero seleccioná una manzana con calles"
+                    }
+                    disabled={opcionesCalles.length === 0}
+                    onChange={(event) => {
+                      setValue(
+                        "direccion",
+                        String(event?.target?.value ?? "").trim(),
+                        { shouldValidate: true, shouldDirty: true },
+                      );
+                      clearErrors("direccion");
+                    }}
                   />
+                  {errors.direccion && (
+                    <span className="field-error">
+                      {errors.direccion.message}
+                    </span>
+                  )}
                 </div>
 
                 <div className="lots-field-wrapper">
-                  <Field
+                  <SelectField
                     label="Entre calle 1 *"
-                    placeholder="Ej. Calle 10"
-                    error={errors.entre_calle_1?.message}
-                    {...register("entre_calle_1", {
-                      required:
-                        "Ingresá la primera calle entre las que se encuentra.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una calle secundaria válida.",
-                    })}
+                    options={opcionesCalles}
+                    value={watch("entre_calle_1") || ""}
+                    placeholder={
+                      opcionesCalles.length > 0
+                        ? "Seleccioná una calle"
+                        : "Primero seleccioná una manzana con calles"
+                    }
+                    disabled={opcionesCalles.length === 0}
+                    onChange={(event) => {
+                      setValue(
+                        "entre_calle_1",
+                        String(event?.target?.value ?? "").trim(),
+                        { shouldValidate: true, shouldDirty: true },
+                      );
+                      clearErrors("entre_calle_1");
+                    }}
                   />
+                  {errors.entre_calle_1 && (
+                    <span className="field-error">
+                      {errors.entre_calle_1.message}
+                    </span>
+                  )}
                 </div>
 
                 <div className="lots-field-wrapper">
-                  <Field
-                    label="Entre calle 2 *"
-                    placeholder="Ej. Calle 12"
-                    error={errors.entre_calle_2?.message}
-                    {...register("entre_calle_2", {
-                      required:
-                        "Ingresá la segunda calle entre las que se encuentra.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una calle secundaria válida.",
-                    })}
+                  <SelectField
+                    label="Entre calle 2"
+                    options={opcionesCalles}
+                    value={
+                      esquinaSeleccionada ? "" : watch("entre_calle_2") || ""
+                    }
+                    placeholder={
+                      esquinaSeleccionada
+                        ? "El lote es esquina"
+                        : opcionesCalles.length > 0
+                          ? "Seleccioná una calle"
+                          : "Primero seleccioná una manzana con calles"
+                    }
+                    disabled={
+                      esquinaSeleccionada || opcionesCalles.length === 0
+                    }
+                    onChange={(event) => {
+                      setValue(
+                        "entre_calle_2",
+                        String(event?.target?.value ?? "").trim(),
+                        { shouldValidate: true, shouldDirty: true },
+                      );
+                      clearErrors("entre_calle_2");
+                    }}
                   />
+                  {errors.entre_calle_2 && (
+                    <span className="field-error">
+                      {errors.entre_calle_2.message}
+                    </span>
+                  )}
+                </div>
+
+                <div className="lots-field-wrapper">
+                  <label className="lots-element-46">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(esquinaSeleccionada)}
+                      onChange={(event) => {
+                        const checked = event.target.checked;
+                        setValue("esquina", checked, { shouldDirty: true });
+                        if (checked) {
+                          setValue("entre_calle_2", "", {
+                            shouldValidate: true,
+                          });
+                          clearErrors("entre_calle_2");
+                        }
+                      }}
+                    />
+                    Es lote de esquina (no lleva segunda calle)
+                  </label>
                 </div>
               </div>
             </section>
@@ -1205,36 +1566,36 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
               <div className="lots-form-grid">
                 <div className="lots-field-wrapper">
                   <Field
-                    label="Largo *"
+                    label="Frente *"
                     type="number"
                     min="0.01"
                     step="0.01"
                     error={errors.largo?.message}
                     {...register("largo", {
-                      required: "Ingresá el largo del lote.",
+                      required: "Ingresá el frente del lote.",
                       valueAsNumber: true,
                       validate: (value) =>
                         Number.isFinite(value) && value > 0
                           ? true
-                          : "El largo debe ser mayor a 0.",
+                          : "El frente debe ser mayor a 0.",
                     })}
                   />
                 </div>
 
                 <div className="lots-field-wrapper">
                   <Field
-                    label="Ancho *"
+                    label="Fondo *"
                     type="number"
                     min="0.01"
                     step="0.01"
                     error={errors.ancho?.message}
                     {...register("ancho", {
-                      required: "Ingresá el ancho del lote.",
+                      required: "Ingresá el fondo del lote.",
                       valueAsNumber: true,
                       validate: (value) =>
                         Number.isFinite(value) && value > 0
                           ? true
-                          : "El ancho debe ser mayor a 0.",
+                          : "El fondo debe ser mayor a 0.",
                     })}
                   />
                 </div>
@@ -1249,15 +1610,14 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
                 <div className="lots-field-wrapper">
                   <Field
-                    label="Valor del lote *"
-                    placeholder="$0"
+                    label="Valor del lote (USD) *"
+                    placeholder="Ej. 18000"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     error={errors.price?.message}
-                    {...register("price", {
-                      required: "Ingresá el valor del lote.",
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá el valor del lote.",
-                    })}
+                    value={precioValor}
+                    onChange={handlePriceChange}
+                    onBlur={handlePriceBlur}
                   />
                 </div>
               </div>
@@ -1265,57 +1625,43 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
 
             <section className="lots-form-section">
               <div className="lots-form-section-header">
-                <h3 className="lots-form-section-title">Estado y servicios</h3>
+                <h3 className="lots-form-section-title">Servicios</h3>
 
                 <p className="lots-form-section-description">
-                  Definí el estado inicial y los servicios disponibles en el
-                  lote.
+                  Seleccioná los servicios disponibles en el lote.
                 </p>
               </div>
 
               <div className="lots-form-grid">
-                <div className="lots-field-wrapper">
-                  <SelectField
-                    label="Estado inicial *"
-                    options={STATUSES}
-                    value={statusSeleccionado || ""}
-                    placeholder="Seleccioná un estado"
-                    onChange={(event) => {
-                      const nuevoEstado = String(
-                        event?.target?.value ?? "",
-                      ).trim();
-
-                      setValue("status", nuevoEstado, {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                      });
-
-                      clearErrors("status");
-                    }}
-                  />
-
-                  {errors.status && (
-                    <span className="field-error">{errors.status.message}</span>
-                  )}
-                </div>
-
                 <div className="lots-element-45">
                   <span>Servicios disponibles</span>
 
-                  {SERVICES.map((service) => (
-                    <label key={service} className="lots-element-46">
+                  {servicios.length === 0 && (
+                    <p className="lots-form-section-description">
+                      No hay servicios cargados en el sistema.
+                    </p>
+                  )}
+
+                  {servicios.map((servicio) => (
+                    <label key={servicio.id} className="lots-element-46">
                       <input
                         type="checkbox"
-                        value={service}
+                        value={String(servicio.id)}
                         {...register("services")}
                       />
 
-                      {service}
+                      {servicio.nombre}
                     </label>
                   ))}
                 </div>
               </div>
             </section>
+
+            {saveError && (
+              <p className="field-error" style={{ marginTop: "0.25rem" }}>
+                {saveError}
+              </p>
+            )}
 
             <div className="lots-form-actions">
               <Button type="button" variant="outline" onClick={closeModal}>
@@ -1332,6 +1678,67 @@ function Lots({ lots = [], setLots, manzanas = [], loteos = [] }) {
             </div>
           </form>
         </Modal>
+      )}
+
+      {/* ===================================================
+          MODAL DE CONFIRMACION DE ELIMINACION
+      =================================================== */}
+
+      {deleteTarget && (
+        <Modal
+          title="Eliminar lote"
+          onClose={() => (deleting ? null : setDeleteTarget(null))}
+        >
+          <div className="lots-delete-modal">
+            <p>
+              ¿Seguro que querés eliminar el lote{" "}
+              <strong>"{deleteTarget.id}"</strong>?
+            </p>
+            <p className="lots-delete-modal-hint">
+              Esta acción no se puede deshacer.
+            </p>
+
+            {deleteError && (
+              <p className="field-error" style={{ marginTop: "0.5rem" }}>
+                {deleteError}
+              </p>
+            )}
+
+            <div className="lots-form-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+              >
+                Cancelar
+              </Button>
+
+              <Button
+                type="button"
+                variant="danger"
+                onClick={confirmDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Eliminando..." : "Eliminar"}
+              </Button>
+            </div>
+          </div>
+        </Modal>
+      )}
+
+      {/* ===================================================
+          MODAL DE DETALLE DEL LOTE (mismo del Resumen general)
+      =================================================== */}
+
+      {loteDetalle && (
+        <LoteDetalleModal
+          lote={loteDetalle}
+          planes={planes}
+          manzana={manzanaDelLote}
+          loteoName={loteDetalle.loteo}
+          onClose={() => setLoteDetalle(null)}
+        />
       )}
     </div>
   );

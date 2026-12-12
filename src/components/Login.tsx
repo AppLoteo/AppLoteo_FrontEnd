@@ -1,15 +1,65 @@
 // @ts-nocheck
-import { useState } from "react";
-import { ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { ShieldCheck, Eye, EyeOff } from "lucide-react";
 import { SIFRAN_LOGO } from "../data/data.ts";
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
-import SelectField from "../components/SelectField.tsx";
+import { login as apiLogin } from "../lib/api.ts";
 import "./Login.css";
 
 function Login({ onLogin }) {
-  const [role, setRole] = useState("ADMINISTRADOR");
+  const navigate = useNavigate();
   const [dni, setDni] = useState("");
+  const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setDni("");
+    setPassword("");
+    setShowPassword(false);
+    setError("");
+  }, []);
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setError("");
+
+    if (!dni.trim()) {
+      setError("Ingresá el DNI.");
+      return;
+    }
+
+    if (!/^\d{7,8}$/.test(dni)) {
+      setError("El DNI debe tener entre 7 y 8 números.");
+      return;
+    }
+
+    if (!password.trim()) {
+      setError("Ingresá tu contraseña.");
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      const data = await apiLogin(dni, password);
+      const user = data?.user;
+
+      if (!user) {
+        setError("DNI o contraseña incorrectos");
+        return;
+      }
+
+      onLogin(user);
+    } catch (err) {
+      setError(err?.message || "DNI o contraseña incorrectos");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   return (
     <main className="login-container">
@@ -54,53 +104,89 @@ function Login({ onLogin }) {
 
             <form
               className="login-element-16"
-              onSubmit={(e) => {
-                e.preventDefault();
-
-                const selectedRole = String(role || "").trim();
-
-                if (!selectedRole) {
-                  return;
-                }
-
-                onLogin(selectedRole);
-              }}
+              onSubmit={handleSubmit}
+              noValidate
             >
               <Field
                 label="DNI"
                 placeholder="Ingresá tu DNI sin puntos"
                 type="text"
                 inputMode="numeric"
-                pattern="[0-9]{8}"
+                pattern="[0-9]{7,8}"
                 maxLength={8}
                 value={dni}
-                onChange={(value) => {
-                  setDni(value.replace(/\D/g, "").slice(0, 8));
+                onChange={(e) => {
+                  const v = String(e?.target?.value ?? "");
+                  setDni(v.replace(/\D/g, "").slice(0, 8));
+                  if (error) setError("");
                 }}
               />
 
               <Field
                 label="Contraseña"
                 placeholder="Ingresá tu contraseña"
-                type="password"
-              />
-
-              <SelectField
-                label="Ingresar como"
-                options={["ADMINISTRADOR", "COBRANZA", "CLIENTE"]}
-                value={role}
-                onChange={(event) => {
-                  const selectedRole = String(
-                    event?.target?.value ?? "",
-                  ).trim();
-
-                  setRole(selectedRole);
+                type={showPassword ? "text" : "password"}
+                value={password}
+                onChange={(e) => {
+                  setPassword(String(e?.target?.value ?? ""));
+                  if (error) setError("");
                 }}
+                trailing={
+                  <button
+                    type="button"
+                    className="login-password-toggle"
+                    onClick={() => setShowPassword((v) => !v)}
+                    aria-label={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                    title={
+                      showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                    }
+                  >
+                    {showPassword ? (
+                      <EyeOff className="login-password-icon" />
+                    ) : (
+                      <Eye className="login-password-icon" />
+                    )}
+                  </button>
+                }
               />
 
-              <Button type="submit" className="login-element-17">
-                Ingresar al sistema
+              <div className="login-error-slot">
+                {error && <p className="field-error">{error}</p>}
+              </div>
+
+              <Button
+                type="submit"
+                className="login-element-17"
+                disabled={loading}
+              >
+                {loading ? "Iniciando sesión" : "Iniciar sesión"}
               </Button>
+
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => navigate("/reset-password")}
+              >
+                ¿Olvidaste tu contraseña?
+              </button>
+{/* 
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => navigate("/register")}
+              >
+                ¿No tenés cuenta? Crear cuenta
+              </button>
+
+              <button
+                type="button"
+                className="login-forgot-link"
+                onClick={() => navigate("/confirm-account")}
+              >
+                Confirmar mi cuenta
+              </button> */}
             </form>
           </div>
         </section>

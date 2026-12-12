@@ -1,15 +1,14 @@
 // @ts-nocheck
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
-
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
 import Modal from "../components/Modal.tsx";
 import PageHeading from "../components/PageHeading.tsx";
 
-import { Map, Plus } from "lucide-react";
+import { Plus, Pencil, Trash2, Search } from "lucide-react";
 
 import "./Manzanas.css";
 
@@ -18,16 +17,40 @@ const normalize = (value) =>
     .trim()
     .toLowerCase();
 
+// Cuenta los lotes de una manzana por estado (datos reales).
+const statsDeManzana = (lots, manzana) => {
+  const propios = lots.filter(
+    (l) =>
+      normalize(l.loteo) === normalize(manzana?.loteo) &&
+      normalize(`manzana ${l.block}`) === normalize(manzana?.name),
+  );
+  const disponibles = propios.filter(
+    (l) => normalize(l.status) === "disponible",
+  ).length;
+  const reservados = propios.filter(
+    (l) => normalize(l.status) === "reservado",
+  ).length;
+  const vendidos = propios.filter(
+    (l) => normalize(l.status) === "vendido",
+  ).length;
+  return { disponibles, reservados, vendidos, total: propios.length };
+};
+
 /*
  * ---------------------------------------------------------
  * DEFAULT VALUES
  * ---------------------------------------------------------
  */
 
-const getDefaultValues = (loteos = []) => ({
+const getDefaultValues = (loteos = [], preferido = "") => ({
   name: "",
 
-  loteo: loteos.length > 0 ? String(loteos[0]).trim() : "",
+  loteo:
+    preferido && loteos.some((l) => normalize(l) === normalize(preferido))
+      ? String(preferido).trim()
+      : loteos.length > 0
+        ? String(loteos[0]).trim()
+        : "",
 
   circunscripcion: "",
 
@@ -46,8 +69,34 @@ const getDefaultValues = (loteos = []) => ({
   calle_impar_2: "",
 });
 
-function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
+function Manzanas({
+  manzanas = [],
+  lots = [],
+  onCreateManzana,
+  onUpdateManzana,
+  onDeleteManzana,
+  loteos = [],
+  selectedLoteo = "",
+}) {
   const [open, setOpen] = useState(false);
+  // null = creando, objeto = editando esa manzana
+  const [editing, setEditing] = useState(null);
+  const [saveError, setSaveError] = useState("");
+
+  // Selector LOCAL e independiente de la sección Manzanas.
+  // Por defecto "Todos los loteos" (cadena vacía).
+  const [localLoteo, setLocalLoteo] = useState("");
+
+  // Buscador libre de manzanas.
+  const [query, setQuery] = useState("");
+
+  // Manzana resaltada (consulta informativa, sin navegación).
+  const [highlightedKey, setHighlightedKey] = useState("");
+
+  // Manzana marcada para eliminar (modal de confirmacion)
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
 
   const {
     register,
@@ -57,10 +106,12 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     setError,
     clearErrors,
     watch,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isValid },
   } = useForm({
-    defaultValues: getDefaultValues(loteos),
-    mode: "onBlur",
+    defaultValues: getDefaultValues(loteos, localLoteo),
+    mode: "onChange",
+    reValidateMode: "onChange",
+    criteriaMode: "firstError",
   });
 
   const loteoSeleccionado = watch("loteo");
@@ -73,9 +124,9 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
   useEffect(() => {
     if (!open) {
-      reset(getDefaultValues(loteos));
+      reset(getDefaultValues(loteos, localLoteo));
     }
-  }, [loteos, open, reset]);
+  }, [loteos, localLoteo, open, reset]);
 
   /*
    * ---------------------------------------------------------
@@ -86,7 +137,35 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
   const openCreateModal = () => {
     clearErrors();
 
-    reset(getDefaultValues(loteos));
+    setEditing(null);
+    setSaveError("");
+
+    reset(getDefaultValues(loteos, localLoteo));
+
+    setOpen(true);
+  };
+
+  const openEditModal = (m) => {
+    clearErrors();
+
+    setEditing(m);
+    setSaveError("");
+
+    // Mostramos el nombre sin el prefijo "Manzana " para editar comodo
+    const nombreCorto = String(m.name || "").replace(/^manzana\s+/i, "");
+
+    reset({
+      name: nombreCorto,
+      loteo: m.loteo || "",
+      circunscripcion: m.circunscripcion || "",
+      seccion: m.seccion || "",
+      quinta: m.quinta || "",
+      parcela: m.parcela || "",
+      calle_par_1: m.calle_par_1 || "",
+      calle_par_2: m.calle_par_2 || "",
+      calle_impar_1: m.calle_impar_1 || "",
+      calle_impar_2: m.calle_impar_2 || "",
+    });
 
     setOpen(true);
   };
@@ -100,10 +179,44 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
   const closeModal = () => {
     setOpen(false);
 
+    setEditing(null);
+
     clearErrors();
 
-    reset(getDefaultValues(loteos));
+    setSaveError("");
+
+    reset(getDefaultValues(loteos, localLoteo));
   };
+
+  const confirmDelete = async () => {
+    if (!deleteTarget) return;
+    try {
+      setDeleting(true);
+      setDeleteError("");
+      await onDeleteManzana(deleteTarget.id);
+      setDeleteTarget(null);
+    } catch (err) {
+      setDeleteError(
+        err?.message ||
+          "No se pudo eliminar la manzana. Puede tener lotes asociados.",
+      );
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  // Manzanas visibles: filtradas por el selector local y el buscador.
+  const manzanasView = useMemo(() => {
+    const search = normalize(query);
+    return manzanas.filter((m) => {
+      const coincideLoteo =
+        !localLoteo || normalize(m.loteo) === normalize(localLoteo);
+      if (!coincideLoteo) return false;
+      if (!search) return true;
+      const texto = normalize(`${m.name ?? ""} ${m.loteo ?? ""}`);
+      return texto.includes(search);
+    });
+  }, [manzanas, localLoteo, query]);
 
   /*
    * ---------------------------------------------------------
@@ -136,7 +249,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
    * ---------------------------------------------------------
    */
 
-  const onSubmit = (data) => {
+  const onSubmit = async (data) => {
     /*
      * -------------------------------------------------------
      * LOTEO
@@ -201,139 +314,18 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
     /*
      * -------------------------------------------------------
-     * CIRCUNSCRIPCIÓN
+     * DATOS CATASTRALES (todos opcionales)
      * -------------------------------------------------------
      */
 
     const circunscripcion = String(data.circunscripcion || "").trim();
-
-    if (!circunscripcion) {
-      setError("circunscripcion", {
-        type: "manual",
-        message: "Ingresá la circunscripción.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * SECCIÓN
-     * -------------------------------------------------------
-     */
-
     const seccion = String(data.seccion || "").trim();
-
-    if (!seccion) {
-      setError("seccion", {
-        type: "manual",
-        message: "Ingresá la sección.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * QUINTA
-     * -------------------------------------------------------
-     */
-
     const quinta = String(data.quinta || "").trim();
-
-    if (!quinta) {
-      setError("quinta", {
-        type: "manual",
-        message: "Ingresá la quinta o chacra.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * PARCELA
-     * -------------------------------------------------------
-     */
-
     const parcela = String(data.parcela || "").trim();
-
-    if (!parcela) {
-      setError("parcela", {
-        type: "manual",
-        message: "Ingresá la parcela.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * CALLE PAR 1
-     * -------------------------------------------------------
-     */
-
     const callePar1 = String(data.calle_par_1 || "").trim();
-
-    if (!callePar1) {
-      setError("calle_par_1", {
-        type: "manual",
-        message: "Ingresá la Calle Par/Nombre 1.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * CALLE PAR 2
-     * -------------------------------------------------------
-     */
-
     const callePar2 = String(data.calle_par_2 || "").trim();
-
-    if (!callePar2) {
-      setError("calle_par_2", {
-        type: "manual",
-        message: "Ingresá la Calle Par/Nombre 2.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * CALLE IMPAR 1
-     * -------------------------------------------------------
-     */
-
     const calleImpar1 = String(data.calle_impar_1 || "").trim();
-
-    if (!calleImpar1) {
-      setError("calle_impar_1", {
-        type: "manual",
-        message: "Ingresá la Calle Impar/Nombre 1.",
-      });
-
-      return;
-    }
-
-    /*
-     * -------------------------------------------------------
-     * CALLE IMPAR 2
-     * -------------------------------------------------------
-     */
-
     const calleImpar2 = String(data.calle_impar_2 || "").trim();
-
-    if (!calleImpar2) {
-      setError("calle_impar_2", {
-        type: "manual",
-        message: "Ingresá la Calle Impar/Nombre 2.",
-      });
-
-      return;
-    }
 
     /*
      * -------------------------------------------------------
@@ -344,7 +336,9 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     const existe = manzanas.some(
       (manzana) =>
         normalize(manzana?.loteo) === normalize(loteo) &&
-        normalize(manzana?.name) === normalize(nombreNormalizado),
+        normalize(manzana?.name) === normalize(nombreNormalizado) &&
+        // al editar, la propia manzana no cuenta como duplicado
+        !(editing && manzana?.id === editing.id),
     );
 
     if (existe) {
@@ -387,13 +381,26 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
     /*
      * -------------------------------------------------------
-     * GUARDAR
+     * GUARDAR (contra el backend)
      * -------------------------------------------------------
      */
 
-    setManzanas((items) => [...items, nuevaManzana]);
-
-    closeModal();
+    try {
+      setSaveError("");
+      if (editing) {
+        await onUpdateManzana(editing.id, nuevaManzana);
+      } else {
+        await onCreateManzana(nuevaManzana);
+      }
+      closeModal();
+    } catch (err) {
+      setSaveError(
+        err?.message ||
+          (editing
+            ? "No se pudo actualizar la manzana. Intent\u00e1 de nuevo."
+            : "No se pudo crear la manzana. Intent\u00e1 de nuevo."),
+      );
+    }
   };
 
   /*
@@ -406,7 +413,6 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
     <div className="manzanas-container">
       <PageHeading
         title="Manzanas"
-        eyebrow="Estructura del proyecto"
         description="Organizá y consultá las manzanas que componen el loteo."
         action={
           <Button type="button" onClick={openCreateModal}>
@@ -416,93 +422,200 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
         }
       />
 
-      <div className="manzanas-element-2">
-        {manzanas.map((m) => (
-          <button
-            type="button"
-            key={`${m.loteo}-${m.name}`}
-            onClick={() => setView("lotes")}
-            className="manzanas-element-3"
+      {/* FILTROS: selector local + buscador libre */}
+      <div className="manzanas-filters">
+        <label className="manzanas-loteo-selector">
+          <span className="manzanas-loteo-selector-label">Loteo</span>
+          <select
+            value={localLoteo}
+            onChange={(e) => setLocalLoteo(e.target.value)}
+            className="manzanas-loteo-selector-input"
           >
-            <span className="manzanas-element-4">
-              <Map className="manzanas-element-5" />
-            </span>
+            <option value="">Todos los loteos</option>
+            {loteos.map((loteo) => (
+              <option key={loteo} value={loteo}>
+                {loteo}
+              </option>
+            ))}
+          </select>
+        </label>
 
-            <h2 className="manzanas-element-6">{m.name}</h2>
+        <div className="manzanas-search">
+          <Search className="manzanas-search-icon" />
+          <input
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Buscar por manzana o loteo..."
+            className="manzanas-search-input"
+          />
+        </div>
+      </div>
 
-            <p className="manzanas-element-7">Loteo {m.loteo}</p>
+      <div className="manzanas-element-2">
+        {manzanasView.map((m) => {
+          const cardKey = `${m.loteo}-${m.name}`;
+          const stats = statsDeManzana(lots, m);
+          const activa = highlightedKey === cardKey;
+          return (
+            <div
+              key={cardKey}
+              onClick={() =>
+                setHighlightedKey((prev) => (prev === cardKey ? "" : cardKey))
+              }
+              className={`manzanas-element-3 manzanas-card${
+                activa ? " manzanas-card-active" : ""
+              }`}
+              role="button"
+              tabIndex={0}
+              aria-pressed={activa}
+            >
+              <div className="manzanas-card-top">
+                <h2 className="manzanas-element-6">{m.name}</h2>
 
-            <div className="manzanas-element-8">
-              <span>
-                <strong className="manzanas-element-9">
-                  {m.circunscripcion || "—"}
-                </strong>
+                <div className="manzanas-card-actions">
+                  <button
+                    type="button"
+                    className="manzanas-icon-btn"
+                    aria-label={`Modificar ${m.name}`}
+                    title="Modificar"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      openEditModal(m);
+                    }}
+                  >
+                    <Pencil className="manzanas-icon" />
+                  </button>
 
-                <span className="manzanas-element-10">Circunscripción</span>
-              </span>
+                  <button
+                    type="button"
+                    className="manzanas-icon-btn manzanas-icon-btn-danger"
+                    aria-label={`Eliminar ${m.name}`}
+                    title="Eliminar"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setDeleteError("");
+                      setDeleteTarget(m);
+                    }}
+                  >
+                    <Trash2 className="manzanas-icon" />
+                  </button>
+                </div>
+              </div>
 
-              <span>
-                <strong className="manzanas-element-9">
-                  {m.seccion || "—"}
-                </strong>
+              <p className="manzanas-element-7">Loteo {m.loteo}</p>
 
-                <span className="manzanas-element-10">Sección</span>
-              </span>
+              <div className="manzanas-element-8">
+                <span>
+                  <strong className="manzanas-element-9">
+                    {m.circunscripcion || "—"}
+                  </strong>
 
-              <span>
-                <strong className="manzanas-element-9">
-                  {m.quinta || "—"}
-                </strong>
+                  <span className="manzanas-element-10">Circunscripción</span>
+                </span>
 
-                <span className="manzanas-element-10">Quinta/Chacra</span>
-              </span>
+                <span>
+                  <strong className="manzanas-element-9">
+                    {m.seccion || "—"}
+                  </strong>
 
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.parcela || "—"}
-                </strong>
+                  <span className="manzanas-element-10">Sección</span>
+                </span>
 
-                <span className="manzanas-element-12">Parcela</span>
-              </span>
+                <span>
+                  <strong className="manzanas-element-9">
+                    {m.quinta || "—"}
+                  </strong>
 
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_par_1 || "—"}
-                </strong>
+                  <span className="manzanas-element-10">Quinta/Chacra</span>
+                </span>
 
-                <span className="manzanas-element-12">Calle Par/Nombre 1</span>
-              </span>
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.parcela || "—"}
+                  </strong>
 
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_par_2 || "—"}
-                </strong>
+                  <span className="manzanas-element-12">Parcela</span>
+                </span>
 
-                <span className="manzanas-element-12">Calle Par/Nombre 2</span>
-              </span>
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_par_1 || "—"}
+                  </strong>
 
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_impar_1 || "—"}
-                </strong>
+                  <span className="manzanas-element-12">
+                    Calle Par/Nombre 1
+                  </span>
+                </span>
 
-                <span className="manzanas-element-12">Calle Impar/Nombre 1</span>
-              </span>
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_par_2 || "—"}
+                  </strong>
 
-              <span>
-                <strong className="manzanas-element-11">
-                  {m.calle_impar_2 || "—"}
-                </strong>
+                  <span className="manzanas-element-12">
+                    Calle Par/Nombre 2
+                  </span>
+                </span>
 
-                <span className="manzanas-element-12">Calle Impar/Nombre 2</span>
-              </span>
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_impar_1 || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">
+                    Calle Impar/Nombre 1
+                  </span>
+                </span>
+
+                <span>
+                  <strong className="manzanas-element-11">
+                    {m.calle_impar_2 || "—"}
+                  </strong>
+
+                  <span className="manzanas-element-12">
+                    Calle Impar/Nombre 2
+                  </span>
+                </span>
+              </div>
+
+              {/* ESTADISTICAS POR MANZANA (datos reales) */}
+              <div className="manzanas-stats">
+                <div className="manzanas-stat manzanas-stat-libre">
+                  <span className="manzanas-stat-num">{stats.disponibles}</span>
+                  <span className="manzanas-stat-label">Disponibles</span>
+                </div>
+                <div className="manzanas-stat manzanas-stat-reservado">
+                  <span className="manzanas-stat-num">{stats.reservados}</span>
+                  <span className="manzanas-stat-label">Reservados</span>
+                </div>
+                <div className="manzanas-stat manzanas-stat-vendido">
+                  <span className="manzanas-stat-num">{stats.vendidos}</span>
+                  <span className="manzanas-stat-label">Vendidos</span>
+                </div>
+                <div className="manzanas-stat manzanas-stat-total">
+                  <span className="manzanas-stat-num">{stats.total}</span>
+                  <span className="manzanas-stat-label">Total</span>
+                </div>
+              </div>
             </div>
-          </button>
-        ))}
+          );
+        })}
+
+        {manzanasView.length === 0 && (
+          <p className="manzanas-empty">
+            {manzanas.length === 0
+              ? "Todavía no hay manzanas cargadas."
+              : "Sin resultados para tu búsqueda."}
+          </p>
+        )}
       </div>
 
       {open && (
-        <Modal title="Crear manzana" onClose={closeModal}>
+        <Modal
+          title={editing ? "Modificar manzana" : "Crear manzana"}
+          onClose={closeModal}
+        >
           <form
             className="manzanas-form"
             onSubmit={handleSubmit(onSubmit)}
@@ -554,7 +667,7 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                 <div className="manzanas-field-wrapper">
                   <Field
                     label="Manzana *"
-                    placeholder="Ej. Manzana A"
+                    placeholder="Ej. A"
                     error={errors.name?.message}
                     {...register("name", {
                       required: "Ingresá el nombre de la manzana.",
@@ -592,7 +705,8 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                 </h3>
 
                 <p className="manzanas-form-section-description">
-                  Completá los datos catastrales correspondientes a la manzana.
+                  Completá los datos catastrales correspondientes a la manzana
+                  (opcionales).
                 </p>
               </div>
 
@@ -601,16 +715,10 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Circunscripción *"
+                    label="Circunscripción"
                     placeholder="Ej. I"
                     error={errors.circunscripcion?.message}
-                    {...register("circunscripcion", {
-                      required: "Ingresá la circunscripción.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá la circunscripción.",
-                    })}
+                    {...register("circunscripcion")}
                   />
                 </div>
 
@@ -618,16 +726,10 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Sección *"
+                    label="Sección"
                     placeholder="Ej. A"
                     error={errors.seccion?.message}
-                    {...register("seccion", {
-                      required: "Ingresá la sección.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá la sección.",
-                    })}
+                    {...register("seccion")}
                   />
                 </div>
 
@@ -635,16 +737,10 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Quinta / Chacra *"
+                    label="Quinta / Chacra"
                     placeholder="Ej. 12"
                     error={errors.quinta?.message}
-                    {...register("quinta", {
-                      required: "Ingresá la quinta o chacra.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá la quinta o chacra.",
-                    })}
+                    {...register("quinta")}
                   />
                 </div>
 
@@ -652,16 +748,10 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Parcela *"
+                    label="Parcela"
                     placeholder="Ej. 05"
                     error={errors.parcela?.message}
-                    {...register("parcela", {
-                      required: "Ingresá la parcela.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá la parcela.",
-                    })}
+                    {...register("parcela")}
                   />
                 </div>
               </div>
@@ -685,72 +775,73 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
 
               <div className="manzanas-form-grid">
                 {/* CALLE PAR 1 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Par/Nombre 1 *"
+                    label="Calle Par/Nombre 1"
                     placeholder="Ej. Calle 10"
                     error={errors.calle_par_1?.message}
                     {...register("calle_par_1", {
-                      required: "Ingresá la Calle Par/Nombre 1.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Par/Nombre 1 válida.",
+                      required: "Ingresá la calle Par/Nombre 1.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle par 1 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
                     })}
                   />
                 </div>
-
                 {/* CALLE PAR 2 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Par/Nombre 2 *"
+                    label="Calle Par/Nombre 2"
                     placeholder="Ej. Calle 12"
                     error={errors.calle_par_2?.message}
                     {...register("calle_par_2", {
-                      required: "Ingresá la Calle Par/Nombre 2.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Par/Nombre 2 válida.",
+                      required: "Ingresá la calle Par/Nombre 2.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle par 2 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
                     })}
                   />
                 </div>
-
                 {/* CALLE IMPAR 1 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Impar/Nombre 1 *"
+                    label="Calle Impar/Nombre 1"
                     placeholder="Ej. Calle 07"
                     error={errors.calle_impar_1?.message}
                     {...register("calle_impar_1", {
-                      required: "Ingresá la Calle Impar/Nombre 1.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Impar/Nombre 1 válida.",
+                      required: "Ingresá la calle Impar/Nombre 1.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle impar 1 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
                     })}
                   />
                 </div>
-
                 {/* CALLE IMPAR 2 */}
-
                 <div className="manzanas-field-wrapper">
                   <Field
-                    label="Calle Impar/Nombre 2 *"
+                    label="Calle Impar/Nombre 2"
                     placeholder="Ej. Calle 09"
                     error={errors.calle_impar_2?.message}
                     {...register("calle_impar_2", {
-                      required: "Ingresá la Calle Impar/Nombre 2.",
-
-                      validate: (value) =>
-                        String(value || "").trim().length >= 2 ||
-                        "Ingresá una Calle Impar/Nombre 2 válida.",
+                      required: "Ingresá la calle Impar/Nombre 2.",
+                      validate: (value) => {
+                        if (String(value || "").trim().length > 50) {
+                          return "La calle impar 2 no puede superar los 50 caracteres.";
+                        }
+                        return true;
+                      },
                     })}
                   />
-                </div>
+                </div>{" "}
               </div>
             </section>
 
@@ -758,19 +849,70 @@ function Manzanas({ manzanas = [], setManzanas, setView, loteos = [] }) {
                 BOTONES
             ================================================= */}
 
+            {saveError && (
+              <p className="field-error" style={{ marginTop: "0.25rem" }}>
+                {saveError}
+              </p>
+            )}
+
             <div className="manzanas-form-actions">
               <Button type="button" variant="outline" onClick={closeModal}>
                 Cancelar
               </Button>
 
-              <Button
-                type="submit"
-                disabled={isSubmitting || loteos.length === 0}
-              >
-                {isSubmitting ? "Guardando..." : "Generar Manzana"}
+              <Button type="submit" disabled={isSubmitting}>
+                {isSubmitting
+                  ? "Guardando..."
+                  : editing
+                    ? "Guardar cambios"
+                    : "Generar Manzana"}
               </Button>
             </div>
           </form>
+        </Modal>
+      )}
+
+      {deleteTarget && (
+        <Modal
+          title="Eliminar manzana"
+          onClose={() => (deleting ? null : setDeleteTarget(null))}
+        >
+          <div className="manzanas-delete-modal">
+            <p>
+              ¿Seguro que querés eliminar la{" "}
+              <strong>"{deleteTarget.name}"</strong> del loteo{" "}
+              <strong>{deleteTarget.loteo}</strong>?
+            </p>
+            <p className="manzanas-delete-modal-hint">
+              Esta acción no se puede deshacer.
+            </p>
+
+            {deleteError && (
+              <p className="field-error" style={{ marginTop: "0.5rem" }}>
+                {deleteError}
+              </p>
+            )}
+
+            <div className="manzanas-form-actions">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => setDeleteTarget(null)}
+                disabled={deleting}
+              >
+                Cancelar
+              </Button>
+
+              <Button
+                type="button"
+                variant="danger"
+                onClick={confirmDelete}
+                disabled={deleting}
+              >
+                {deleting ? "Eliminando..." : "Eliminar"}
+              </Button>
+            </div>
+          </div>
         </Modal>
       )}
     </div>

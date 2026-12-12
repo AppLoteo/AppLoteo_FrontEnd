@@ -1,3 +1,5 @@
+@import "../styles/detalle-modal.css";
+
 /* =========================================
    DASHBOARD
 ========================================= */
@@ -43,25 +45,104 @@
 }
 
 /* =========================================
+   SELECTOR DE LOTEO EN EL DASHBOARD
+========================================= */
+
+.dashboard-loteo-selector {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.4rem;
+
+  width: 100%;
+  max-width: 360px;
+  min-width: 0;
+  margin-top: 0.75rem;
+}
+
+.dashboard-loteo-selector-label {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted-text);
+}
+
+.dashboard-loteo-selector-input {
+  appearance: none;
+  -webkit-appearance: none;
+
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+
+  padding: 0.7rem 2.75rem 0.7rem 0.9rem;
+
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+
+  background-color: #fff;
+  color: var(--ink);
+
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  line-height: 1.4;
+
+  cursor: pointer;
+
+  box-shadow: 0 3px 10px rgb(16 41 31 / 4%);
+
+  transition:
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    background-color 150ms ease;
+
+  /* Flecha usando la paleta del dashboard */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%230a7f5a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.9rem center;
+  background-size: 1rem;
+}
+
+.dashboard-loteo-selector-input:hover {
+  border-color: var(--brand);
+}
+
+.dashboard-loteo-selector-input:focus {
+  outline: none;
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgb(10 127 90 / 12%);
+}
+
+.dashboard-loteo-selector-input option {
+  background-color: #fff;
+  color: var(--ink);
+}
+
+/* =========================================
    ESTADÍSTICAS
 ========================================= */
 
 .dashboard-element-7 {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 1rem;
 }
 
 @media (min-width: 640px) {
   .dashboard-element-7 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     margin-bottom: -2rem;
+    gap: 1rem;
   }
 }
 
 @media (min-width: 1280px) {
   .dashboard-element-7 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
   }
 }
 
@@ -103,27 +184,21 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-
   gap: 1rem;
 }
 
 .dashboard-element-11 {
   font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
-
   font-size: 1.125rem;
   line-height: 1.75rem;
-
   font-weight: 700;
-
   color: var(--ink);
 }
 
 .dashboard-element-12 {
   margin-top: 0.25rem;
-
   font-size: 0.875rem;
   line-height: 1.25rem;
-
   color: var(--muted-text);
 }
 
@@ -133,19 +208,13 @@
 
 .dashboard-element-13 {
   margin-top: 1.5rem;
-
   display: flex;
   flex-wrap: wrap;
-
   gap: 1rem;
-
   border-top: 1px solid var(--line);
-
   padding-top: 1rem;
-
   font-size: 0.75rem;
   line-height: 1rem;
-
   color: var(--muted-text);
 }
 
@@ -154,34 +223,27 @@
 .dashboard-element-18 {
   display: flex;
   align-items: center;
-
   gap: 0.5rem;
 }
 
 .dashboard-element-15 {
   width: 0.75rem;
   height: 0.75rem;
-
   border-radius: 9999px;
-
   background-color: #a7e8d2;
 }
 
 .dashboard-element-17 {
   width: 0.75rem;
   height: 0.75rem;
-
   border-radius: 9999px;
-
   background-color: #f0d889;
 }
 
 .dashboard-element-19 {
   width: 0.75rem;
   height: 0.75rem;
-
   border-radius: 9999px;
-
   background-color: #f1b4c0;
 }
 
@@ -191,10 +253,8 @@
 
 .dashboard-element-20 {
   margin-top: 1.5rem;
-
   display: grid;
   gap: 1rem;
-
   width: 100%;
   min-width: 0;
 }
@@ -212,9 +272,7 @@
 
 .dashboard-element-21 {
   display: grid;
-
   grid-template-columns: repeat(2, minmax(0, 1fr));
-
   gap: 0.5rem;
 }
 
@@ -228,31 +286,13 @@
    CARRUSEL DE MANZANAS
 ========================================= */
 
-/*
- * IMPORTANTE:
- *
- * Antes las flechas estaban position:absolute
- * y podían tapar el primer botón.
- *
- * Ahora usamos:
- *
- * [ flecha ] [ carrusel ] [ flecha ]
- *
- * con CSS Grid.
- */
-
 .dashboard-manzanas-wrapper {
   display: grid;
-
   grid-template-columns: 36px minmax(0, 1fr) 36px;
-
   align-items: center;
-
   gap: 0.5rem;
-
   width: 100%;
   min-width: 0;
-
   margin-top: 1.5rem;
 }
 
@@ -263,23 +303,15 @@
 .dashboard-manzanas-carousel {
   display: flex;
   align-items: stretch;
-
   gap: 0.75rem;
-
   width: 100%;
   min-width: 0;
-
   overflow-x: auto;
   overflow-y: hidden;
-
   padding: 0.25rem 0.125rem;
-
   scroll-behavior: smooth;
-
   scroll-snap-type: x proximity;
-
   scrollbar-width: none;
-
   -webkit-overflow-scrolling: touch;
 }
 
@@ -293,29 +325,18 @@
 
 .dashboard-manzana-button {
   flex: 0 0 180px;
-
   min-height: 92px;
-
   display: flex;
   flex-direction: column;
-
   align-items: flex-start;
   justify-content: center;
-
   padding: 0.875rem 1rem;
-
   border: 1px solid var(--line);
-
   border-radius: 0.75rem;
-
   background-color: #fff;
-
   text-align: left;
-
   cursor: pointer;
-
   scroll-snap-align: start;
-
   transition:
     color 150ms ease,
     background-color 150ms ease,
@@ -326,42 +347,31 @@
 
 .dashboard-manzana-button:hover {
   border-color: var(--brand);
-
   transform: translateY(-1px);
-
   box-shadow: 0 6px 18px rgb(16 41 31 / 8%);
 }
 
 .dashboard-manzana-button span {
   font-size: 0.75rem;
   line-height: 1rem;
-
   color: var(--muted-text);
 }
 
 .dashboard-manzana-button strong {
   display: block;
-
   margin-top: 0.125rem;
-
   font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
-
   font-size: 1.5rem;
   line-height: 1.75rem;
-
   font-weight: 700;
-
   color: var(--ink);
 }
 
 .dashboard-manzana-button small {
   display: block;
-
   margin-top: 0.125rem;
-
   font-size: 0.75rem;
   line-height: 1rem;
-
   color: var(--brand);
 }
 
@@ -371,9 +381,7 @@
 
 .dashboard-manzana-button-active {
   background-color: var(--soft);
-
   border-color: var(--brand);
-
   box-shadow: 0 4px 14px rgb(16 41 31 / 7%);
 }
 
@@ -396,27 +404,17 @@
 .dashboard-manzanas-arrow {
   width: 36px;
   height: 36px;
-
   flex-shrink: 0;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   padding: 0;
-
   border: 1px solid var(--line);
-
   border-radius: 9999px;
-
   background-color: #fff;
-
   color: var(--ink);
-
   cursor: pointer;
-
   box-shadow: 0 4px 12px rgb(16 41 31 / 8%);
-
   transition:
     color 150ms ease,
     background-color 150ms ease,
@@ -427,13 +425,9 @@
 
 .dashboard-manzanas-arrow:hover {
   background-color: var(--brand);
-
   border-color: var(--brand);
-
   color: #fff;
-
   transform: scale(1.05);
-
   box-shadow: 0 6px 16px rgb(16 41 31 / 12%);
 }
 
@@ -448,50 +442,37 @@
 .dashboard-lotes-selected {
   width: 100%;
   min-width: 0;
-
   margin-top: 1.5rem;
 }
 
 .dashboard-lotes-selected-header {
   display: flex;
-
   align-items: center;
   justify-content: space-between;
-
   gap: 1rem;
-
   margin-bottom: 1rem;
-
   padding-bottom: 0.75rem;
-
   border-bottom: 1px solid var(--line);
 }
 
 .dashboard-lotes-selected-header div {
   display: flex;
-
   align-items: baseline;
-
   gap: 0.5rem;
-
   min-width: 0;
 }
 
 .dashboard-lotes-selected-header span {
   font-size: 0.75rem;
   line-height: 1rem;
-
   color: var(--muted-text);
 }
 
 .dashboard-lotes-selected-header strong {
   font-family: "Manrope", ui-sans-serif, system-ui, sans-serif;
-
   font-size: 1rem;
   line-height: 1.5rem;
-
   font-weight: 700;
-
   color: var(--ink);
 }
 
@@ -535,19 +516,12 @@
 
 .dashboard-element-0 {
   width: 100%;
-
   border-radius: 0.75rem;
-
   border: 1px solid var(--line);
-
   padding: 0.75rem;
-
   text-align: left;
-
   background-color: #fff;
-
   cursor: pointer;
-
   transition:
     color 150ms ease,
     background-color 150ms ease,
@@ -558,48 +532,38 @@
 
 .dashboard-element-0:hover {
   border-color: var(--brand);
-
   transform: translateY(-1px);
 }
 
 .dashboard-element-1 {
   border-color: var(--brand);
-
   background-color: var(--soft);
 }
 
 .dashboard-element-2 {
   border-color: var(--line);
-
   background-color: #fff;
 }
 
 .dashboard-element-22 {
   font-size: 0.75rem;
   line-height: 1rem;
-
   color: var(--muted-text);
 }
 
 .dashboard-element-23 {
   margin-top: 0.25rem;
-
   display: block;
-
   font-size: 1.125rem;
   line-height: 1.75rem;
-
   color: var(--ink);
 }
 
 .dashboard-element-24 {
   margin-top: 0.25rem;
-
   display: block;
-
   font-size: 0.75rem;
   line-height: 1rem;
-
   color: var(--brand);
 }
 
@@ -610,17 +574,11 @@
 .dashboard-lote {
   width: 100%;
   min-width: 0;
-
   border-radius: 0.75rem;
-
   border: 1px solid;
-
   padding: 0.75rem;
-
   text-align: center;
-
   cursor: pointer;
-
   transition:
     transform 150ms ease,
     box-shadow 150ms ease,
@@ -629,7 +587,6 @@
 
 .dashboard-lote:hover {
   transform: translateY(-2px);
-
   box-shadow: 0 6px 18px rgb(16 41 31 / 8%);
 }
 
@@ -637,14 +594,10 @@
 
 .dashboard-lote-disponible {
   background-color: #eafaf4;
-
   border-color: #a7e8d2;
 }
 
-.dashboard-lote-disponible .dashboard-lote-number {
-  color: var(--brand);
-}
-
+.dashboard-lote-disponible .dashboard-lote-number,
 .dashboard-lote-disponible .dashboard-lote-status {
   color: var(--brand);
 }
@@ -653,14 +606,10 @@
 
 .dashboard-lote-reservado {
   background-color: #fff9e8;
-
   border-color: #f0d889;
 }
 
-.dashboard-lote-reservado .dashboard-lote-number {
-  color: #8b6914;
-}
-
+.dashboard-lote-reservado .dashboard-lote-number,
 .dashboard-lote-reservado .dashboard-lote-status {
   color: #8b6914;
 }
@@ -669,14 +618,10 @@
 
 .dashboard-lote-vendido {
   background-color: #fff0f3;
-
   border-color: #f1b4c0;
 }
 
-.dashboard-lote-vendido .dashboard-lote-number {
-  color: #b91c1c;
-}
-
+.dashboard-lote-vendido .dashboard-lote-number,
 .dashboard-lote-vendido .dashboard-lote-status {
   color: #b91c1c;
 }
@@ -685,27 +630,21 @@
 
 .dashboard-lote-label {
   display: block;
-
   font-size: 10px;
   line-height: 1rem;
-
   color: var(--muted-text);
 }
 
 .dashboard-lote-number {
   display: block;
-
   font-size: 0.875rem;
   line-height: 1.25rem;
-
   margin-top: 0.125rem;
 }
 
 .dashboard-lote-status {
   display: block;
-
   margin-top: 0.125rem;
-
   font-size: 10px;
   line-height: 1rem;
 }
@@ -722,17 +661,11 @@
 .dashboard-element-46 {
   width: 100%;
   min-width: 0;
-
   border-radius: 0.75rem;
-
   border: 1px solid;
-
   padding: 0.75rem;
-
   text-align: center;
-
   cursor: pointer;
-
   transition:
     transform 150ms ease,
     box-shadow 150ms ease,
@@ -746,7 +679,6 @@
 .dashboard-element-42:hover,
 .dashboard-element-46:hover {
   transform: translateY(-2px);
-
   box-shadow: 0 6px 18px rgb(16 41 31 / 8%);
 }
 
@@ -754,4 +686,433 @@
 .dashboard-container4,
 .dashboard-element-42 {
   background-color: #eeaaff;
+}
+
+/* =========================================
+   COMPRADOR EN LOTE VENDIDO
+========================================= */
+
+.dashboard-lote-comprador {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 10px;
+  line-height: 1rem;
+  font-weight: 600;
+  color: #b91c1c;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* =========================================
+   ESTADO VACÍO
+========================================= */
+
+.dashboard-empty {
+  width: 100%;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  color: var(--muted-text);
+  font-size: 0.95rem;
+  background-color: #f8fafc;
+  border: 1px dashed var(--line);
+  border-radius: 0.75rem;
+}
+
+/* =========================================
+   MODAL DE DETALLE DEL LOTE
+========================================= */
+
+.dashboard-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.dashboard-detalle-estado {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.dashboard-detalle-titulo {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--ink, #0f291f);
+}
+
+.dashboard-detalle-badge {
+  display: inline-block;
+  padding: 0.2rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.dashboard-detalle-badge-disp {
+  background-color: #eafaf4;
+  border-color: #a7e8d2;
+  color: var(--brand, #0a7f5a);
+}
+
+.dashboard-detalle-badge-res {
+  background-color: #fff9e8;
+  border-color: #f0d889;
+  color: #8b6914;
+}
+
+.dashboard-detalle-badge-vend {
+  background-color: #fff0f3;
+  border-color: #f1b4c0;
+  color: #b91c1c;
+}
+
+.dashboard-detalle-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem 1.25rem;
+}
+
+.dashboard-detalle-full {
+  grid-column: 1 / -1;
+}
+
+.dashboard-detalle-k {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--muted-text);
+  margin-bottom: 0.15rem;
+}
+
+.dashboard-detalle-v {
+  display: block;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--ink, #0f291f);
+  word-break: break-word;
+}
+
+.dashboard-detalle-seccion {
+  border-top: 1px solid var(--line);
+  padding-top: 0.85rem;
+}
+
+.dashboard-detalle-planes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin-top: 0.6rem;
+}
+
+.dashboard-detalle-plan {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: var(--surface-2, rgba(0, 0, 0, 0.02));
+}
+
+.dashboard-detalle-nota {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
+.dashboard-detalle-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
+
+@media (max-width: 480px) {
+  .dashboard-loteo-selector {
+    max-width: 100%;
+  }
+
+  .dashboard-element-9 {
+    padding: 1rem;
+  }
+
+  .dashboard-manzanas-wrapper {
+    grid-template-columns: 30px minmax(0, 1fr) 30px;
+    gap: 0.35rem;
+  }
+
+  .dashboard-manzanas-arrow {
+    width: 30px;
+    height: 30px;
+  }
+
+  .dashboard-manzana-button {
+    flex-basis: 155px;
+  }
+
+  .dashboard-lotes-selected-header div {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.5rem;
+  }
+
+  .dashboard-detalle-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dashboard-detalle-full {
+    grid-column: auto;
+  }
+}
+
+/* =========================================
+   MODAL DE DETALLE MÁS COMPACTO
+========================================= */
+
+.dashboard-detalle {
+  gap: 0.65rem;
+}
+
+.dashboard-detalle-grid {
+  gap: 0.5rem 1rem;
+}
+
+.dashboard-detalle-seccion {
+  padding-top: 0.6rem;
+}
+
+.dashboard-detalle-titulo {
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+}
+
+.dashboard-detalle-k {
+  font-size: 0.7rem;
+  margin-bottom: 0.1rem;
+}
+
+.dashboard-detalle-v {
+  font-size: 0.85rem;
+  line-height: 1.3;
+}
+
+.dashboard-detalle-planes {
+  gap: 0.35rem;
+  margin-top: 0.4rem;
+}
+
+.dashboard-detalle-plan {
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 0.55rem;
+}
+
+.dashboard-detalle-acciones {
+  margin-top: 0.2rem;
+}
+
+/* Menos espacio en pantallas pequeñas */
+@media (max-width: 480px) {
+  .dashboard-detalle {
+    gap: 0.5rem;
+  }
+
+  .dashboard-detalle-grid {
+    gap: 0.65rem;
+  }
+
+  .dashboard-detalle-seccion {
+    padding-top: 0.5rem;
+  }
+}
+/* =========================================
+   MODAL DETALLE - DISEÑO MEJORADO
+========================================= */
+
+.dashboard-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  max-height: min(75vh, 680px);
+  overflow-y: auto;
+  padding: 0.15rem 0.3rem 0.3rem 0;
+  scrollbar-width: thin;
+  scrollbar-color: #b7d9cb transparent;
+}
+
+/* ESTADO */
+
+.dashboard-detalle-estado {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  padding-bottom: 0.65rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.dashboard-detalle-badge {
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+/* GRILLAS */
+
+.dashboard-detalle-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+
+/* TARJETAS DE INFORMACIÓN */
+
+.dashboard-detalle-grid > div {
+  min-width: 0;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 0.7rem;
+  background: #f8fbf9;
+  transition: border-color 150ms ease;
+}
+
+.dashboard-detalle-grid > div:hover {
+  border-color: #b7d9cb;
+}
+
+.dashboard-detalle-k {
+  display: block;
+  margin-bottom: 0.25rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.035em;
+  color: var(--brand);
+}
+
+.dashboard-detalle-v {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--ink, #0f291f);
+  overflow-wrap: anywhere;
+}
+
+.dashboard-detalle-full {
+  grid-column: 1 / -1;
+}
+
+/* SECCIONES */
+
+.dashboard-detalle-seccion {
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--line);
+}
+
+.dashboard-detalle-titulo {
+  margin: 0 0 0.7rem;
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: var(--brand, #0a7f5a);
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+/* PLANES DE PAGO */
+
+.dashboard-detalle-planes {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.45rem;
+  margin-top: 0;
+}
+
+.dashboard-detalle-plan {
+  padding: 0.65rem 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--brand);
+  border-radius: 0.65rem;
+  background: #f8fbf9;
+}
+
+.dashboard-detalle-plan .dashboard-detalle-k {
+  margin: 0;
+  color: var(--brand);
+}
+
+.dashboard-detalle-plan .dashboard-detalle-v {
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+/* MENSAJES */
+
+.dashboard-detalle-nota {
+  padding: 0.7rem;
+  margin: 0;
+  border-radius: 0.6rem;
+  background: #f8fafc;
+  color: var(--muted-text);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+/* BOTONES */
+
+.dashboard-detalle-acciones {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.7rem 0 0.2rem;
+  margin-top: 0.1rem;
+  background: #fff;
+  border-top: 1px solid var(--line);
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 480px) {
+  .dashboard-detalle {
+    max-height: 72vh;
+    gap: 0.7rem;
+  }
+
+  .dashboard-detalle-grid {
+    gap: 0.45rem;
+  }
+
+  .dashboard-detalle-grid > div {
+    padding: 0.6rem;
+  }
+
+  .dashboard-detalle-v {
+    font-size: 0.82rem;
+  }
+
+  .dashboard-detalle-titulo {
+    font-size: 0.9rem;
+  }
+
+  .dashboard-detalle-acciones {
+    justify-content: stretch;
+  }
+
+  .dashboard-detalle-acciones button {
+    flex: 1;
+  }
 }

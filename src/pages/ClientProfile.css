@@ -238,3 +238,218 @@
   width: 1rem;
   height: 1rem;
 }
+
+/* ===== Resumen deuda / pagado ===== */
+.clientprofile-resumen {
+  display: grid;
+  gap: 1rem;
+  margin-top: 1.75rem;
+}
+
+@media (min-width: 640px) {
+  .clientprofile-resumen {
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  }
+}
+
+.clientprofile-resumen-card {
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  padding: 1.1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.clientprofile-resumen-pago {
+  background-color: #ecfdf3;
+  border-color: #bbf7d0;
+}
+
+.clientprofile-resumen-deuda {
+  background-color: #fffbeb;
+  border-color: #fde68a;
+}
+
+.clientprofile-resumen-cuota {
+  background-color: #fff;
+  border-color: var(--line);
+}
+
+.clientprofile-resumen-vencido {
+  background-color: #fef2f2;
+  border-color: #fecaca;
+}
+
+.clientprofile-resumen-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted-text);
+}
+
+.clientprofile-resumen-valor {
+  font-family: var(--font-display);
+  font-size: 1.6rem;
+  line-height: 2rem;
+  color: var(--ink);
+}
+
+.clientprofile-resumen-pago .clientprofile-resumen-valor {
+  color: #15803d;
+}
+
+.clientprofile-resumen-deuda .clientprofile-resumen-valor {
+  color: #b45309;
+}
+
+.clientprofile-resumen-vencido .clientprofile-resumen-valor {
+  color: #b91c1c;
+}
+
+.clientprofile-resumen-detalle {
+  font-size: 0.78rem;
+  color: var(--muted-text);
+}
+
+/* ===== Historial de pagos ===== */
+.clientprofile-historial {
+  margin-top: 1.75rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--line);
+}
+
+.clientprofile-historial-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.clientprofile-historial-title {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.clientprofile-historial-tabla-wrap {
+  max-height: 20rem;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+}
+
+.clientprofile-historial-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.clientprofile-historial-tabla th,
+.clientprofile-historial-tabla td {
+  padding: 0.6rem 0.9rem;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+
+.clientprofile-historial-tabla th {
+  position: sticky;
+  top: 0;
+  background-color: var(--soft);
+  color: var(--brand);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.clientprofile-historial-tabla td.pag {
+  color: #15803d;
+  font-weight: 700;
+}
+
+.clientprofile-historial-tabla td.imp {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+/* ===== Badges de estado de cuota ===== */
+.clientprofile-estado-badge {
+  display: inline-block;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.clientprofile-estado-pagada {
+  color: #15803d;
+  background: #ecfdf3;
+}
+
+.clientprofile-estado-pendiente {
+  color: #b45309;
+  background: #fffbeb;
+}
+
+.clientprofile-estado-vencida {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+
+/* ===== Historial apilado en tablet y celular ===== */
+@media (max-width: 1199px) {
+  .clientprofile-historial-tabla-wrap {
+    overflow-x: visible;
+    border: 0;
+  }
+
+  .clientprofile-historial-tabla thead {
+    display: none;
+  }
+
+  .clientprofile-historial-tabla,
+  .clientprofile-historial-tabla tbody,
+  .clientprofile-historial-tabla tr,
+  .clientprofile-historial-tabla td {
+    display: block;
+    width: 100%;
+  }
+
+  .clientprofile-historial-tabla tr {
+    margin-bottom: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .clientprofile-historial-tabla td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .clientprofile-historial-tabla td:last-child {
+    border-bottom: 0;
+  }
+
+  .clientprofile-historial-tabla td::before {
+    content: attr(data-label);
+    color: var(--muted-text);
+    font-weight: 600;
+  }
+}
+
+/* Elementos que solo se ven al imprimir */
+.clientprofile-print-only {
+  display: none;
+}

@@ -20,6 +20,7 @@ function ClientSearch() {
     defaultValues: {
       query: "",
     },
+    mode: "onChange",
   });
 
   const query = watch("query") || "";

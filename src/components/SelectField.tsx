@@ -51,7 +51,7 @@ const SelectField = forwardRef(function SelectField(
             // -----------------------------------------
             // OPCIÓN SIMPLE
             // Ej:
-            // "Libre"
+            // "Disponible"
             // "Reservado"
             // -----------------------------------------
 
@@ -98,7 +98,14 @@ const SelectField = forwardRef(function SelectField(
         <ChevronDown className="select-field-icon" />
       </span>
 
-      {error && <span className="field-error">{error}</span>}
+      <span
+        className="field-error"
+        style={{ visibility: error ? "visible" : "hidden" }}
+        aria-live="polite"
+        aria-hidden={!error}
+      >
+        {error || " "}
+      </span>
     </label>
   );
 });

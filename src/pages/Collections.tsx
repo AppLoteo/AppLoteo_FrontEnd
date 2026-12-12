@@ -1,286 +1,532 @@
 // @ts-nocheck
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { CircleDollarSign, FileText, ShieldCheck } from "lucide-react";
+import {
+  CircleDollarSign,
+  FileText,
+  Search,
+  ShieldCheck,
+  X,
+} from "lucide-react";
 
 import Button from "../components/Button.tsx";
 import Field from "../components/Field.tsx";
 import SelectField from "../components/SelectField.tsx";
-import ClientSearch from "../components/ClientSearch.tsx";
+import * as api from "../lib/api.ts";
+import { formatDate, todayISO } from "../lib/date.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
+import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 
 import "./Collections.css";
+import "../components/ClientSearch.css";
 
 // =====================================================
 // CONSTANTES
 // =====================================================
 
-const PAYMENT_METHODS = [
-  "Transferencia bancaria",
-  "Efectivo",
-  "Mercado Pago",
-  "Débito automático",
-  "Otros",
+const PAYMENT_TYPES = [
+  "Pago de cuota",
+  "Pago a cuenta de deuda",
+  "Pago libre",
 ];
 
-const CURRENCIES = ["Pesos argentinos (ARS)", "Dólares estadounidenses (USD)"];
-
-const PAYMENT_TYPES = ["Pago de cuota", "Pago a cuenta de deuda", "Pago libre"];
+const CURRENCIES = [
+  "Pesos argentinos (ARS)",
+  "Dólares estadounidenses (USD)",
+];
 
 const DEFAULT_VALUES = {
   paymentType: "Pago de cuota",
-  installments: [],
   amount: "",
-  currency: "Pesos argentinos (ARS)",
-  paymentDate: "2026-09-24",
-  paymentMethods: [],
+  currency: "Dólares estadounidenses (USD)",
+  paymentDate: todayISO(),
   observations: "",
-  receipt: null,
 };
+
+// =====================================================
+// HELPERS
+// =====================================================
+
+const money = (n) => {
+  const v = Number(n || 0);
+  try {
+    return v.toLocaleString("es-AR", {
+      style: "currency",
+      currency: "USD",
+      maximumFractionDigits: 0,
+    });
+  } catch {
+    return `US$${v}`;
+  }
+};
+
+const toNumber = (value) => {
+  const clean = String(value ?? "")
+    .replace(/\./g, "")
+    .replace(",", ".")
+    .replace(/[^0-9.]/g, "");
+  const n = Number(clean);
+  return Number.isFinite(n) ? n : 0;
+};
+
+const soloNumeros = (s) => String(s ?? "").replace(/[^0-9]/g, "");
+
+const initials = (nombre, apellido) => {
+  const a = String(nombre || "").trim()[0] || "";
+  const b = String(apellido || "").trim()[0] || "";
+  return (a + b).toUpperCase() || "CL";
+};
+
+const PAGADA = (estado) => String(estado || "").toUpperCase() === "PAGADA";
+
+const fechaCorta = (iso) => formatDate(iso) || "-";
 
 // =====================================================
 // COLLECTIONS
 // =====================================================
 
 function Collections({ standalone = false }: { standalone?: boolean }) {
+  // ---------------------------------------------------
+  // DATOS
+  // ---------------------------------------------------
+  const [deudores, setDeudores] = useState([]);
+  const [medios, setMedios] = useState([]);
+  const [reservasPend, setReservasPend] = useState([]);
+  const [cuenta, setCuenta] = useState(null); // { comprador, ventas }
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+
+  // buscador (solo por DNI)
+  const [query, setQuery] = useState("");
+
+  // usuario logueado (el operador que esta cobrando en este momento)
+  const operador = api.getStoredUser();
+
+  // cobro
+  const [selectedCuotas, setSelectedCuotas] = useState([]); // ids
+  const [selectedMedios, setSelectedMedios] = useState([]); // ids
+  const [saving, setSaving] = useState(false);
+  const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState(false);
+  const [ultimoCobro, setUltimoCobro] = useState(null);
+
+  // historial
+  const [showHistorial, setShowHistorial] = useState(false);
+
+  // comprobante (nombre del archivo elegido)
+  const [comprobante, setComprobante] = useState("");
+  const fileRef = useRef(null);
 
   const {
     register,
-    handleSubmit,
     reset,
-    watch,
     setValue,
-    setError,
-    clearErrors,
-    formState: { errors, isSubmitting },
-  } = useForm({
-    defaultValues: DEFAULT_VALUES,
-    mode: "onBlur",
-  });
-
-  // ===================================================
-  // WATCH
-  // ===================================================
+    watch,
+    trigger,
+    formState: { errors },
+  } = useForm({ defaultValues: DEFAULT_VALUES, mode: "onChange" });
 
   const paymentType = watch("paymentType");
-
-  const selectedInstallments = watch("installments") || [];
-
   const currency = watch("currency");
+  const paymentDate = watch("paymentDate");
+  const amount = watch("amount");
 
-  const selectedPaymentMethods = watch("paymentMethods") || [];
-
-  const receipt = watch("receipt");
-
-  // ===================================================
-  // CUOTAS DISPONIBLES
-  // ===================================================
-
-  const installments = [
-    "Cuota 9 de 36 · $420.000",
-    "Cuota 10 de 36 · $420.000",
-    "Cuota 11 de 36 · $420.000",
-  ];
-
-  // ===================================================
-  // MULTI COBRO
-  // ===================================================
-
-  const toggleInstallment = (installment) => {
-    const current = Array.isArray(selectedInstallments)
-      ? selectedInstallments
-      : [];
-
-    if (current.includes(installment)) {
-      setValue(
-        "installments",
-        current.filter((item) => item !== installment),
-        {
-          shouldDirty: true,
-          shouldValidate: true,
-        },
-      );
-    } else {
-      setValue("installments", [...current, installment], {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-
-    clearErrors("installments");
-  };
-
-  // ===================================================
-  // MEDIOS DE PAGO
-  // ===================================================
-
-  const togglePaymentMethod = (method) => {
-    const current = Array.isArray(selectedPaymentMethods)
-      ? selectedPaymentMethods
-      : [];
-
-    if (current.includes(method)) {
-      setValue(
-        "paymentMethods",
-        current.filter((item) => item !== method),
-        {
-          shouldDirty: true,
-          shouldValidate: true,
-        },
-      );
-    } else {
-      setValue("paymentMethods", [...current, method], {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-
-    clearErrors("paymentMethods");
-  };
-
-  // ===================================================
-  // SUBMIT
-  // ===================================================
-
-  const onSubmit = (data) => {
-    // -----------------------------------------------
-    // TIPO DE PAGO
-    // -----------------------------------------------
-
-    const tipoPago = String(data.paymentType || "").trim();
-
-    if (!tipoPago) {
-      setError("paymentType", {
-        type: "manual",
-        message: "Seleccioná el tipo de pago.",
-      });
-
-      return;
-    }
-
-    // -----------------------------------------------
-    // CUOTAS
-    // -----------------------------------------------
-
-    if (
-      tipoPago === "Pago de cuota" &&
-      (!Array.isArray(data.installments) || data.installments.length === 0)
-    ) {
-      setError("installments", {
-        type: "manual",
-        message: "Seleccioná al menos una cuota.",
-      });
-
-      return;
-    }
-
-    // -----------------------------------------------
-    // IMPORTE
-    // -----------------------------------------------
-
-    const amount = String(data.amount || "").trim();
-
-    if (!amount) {
-      setError("amount", {
-        type: "manual",
-        message: "Ingresá el importe recibido.",
-      });
-
-      return;
-    }
-
-    if (!/^\d+([.,]\d{1,2})?$/.test(amount)) {
-      setError("amount", {
-        type: "manual",
-        message: "Ingresá un importe válido.",
-      });
-
-      return;
-    }
-
-    // -----------------------------------------------
-    // MONEDA
-    // -----------------------------------------------
-
-    if (!data.currency) {
-      setError("currency", {
-        type: "manual",
-        message: "Seleccioná la moneda.",
-      });
-
-      return;
-    }
-
-    // -----------------------------------------------
-    // MEDIOS DE PAGO
-    // -----------------------------------------------
-
-    if (
-      !Array.isArray(data.paymentMethods) ||
-      data.paymentMethods.length === 0
-    ) {
-      setError("paymentMethods", {
-        type: "manual",
-        message: "Seleccioná al menos un medio de pago.",
-      });
-
-      return;
-    }
-
-    // -----------------------------------------------
-    // FECHA
-    // -----------------------------------------------
-
-    if (!data.paymentDate) {
-      setError("paymentDate", {
-        type: "manual",
-        message: "Ingresá la fecha de cobro.",
-      });
-
-      return;
-    }
-
-    // -----------------------------------------------
-    // COMPROBANTE
-    // -----------------------------------------------
-
-    let receiptName = "";
-
-    if (data.receipt?.length > 0) {
-      receiptName = data.receipt[0]?.name || "";
-    }
-
-    // -----------------------------------------------
-    // OBJETO FINAL
-    // -----------------------------------------------
-
-    const cobro = {
-      tipoPago,
-
-      cuotas: tipoPago === "Pago de cuota" ? data.installments : [],
-
-      importe: amount,
-
-      moneda: data.currency,
-
-      mediosPago: data.paymentMethods,
-
-      fechaCobro: data.paymentDate,
-
-      comprobante: receiptName,
-
-      observaciones: String(data.observations || "").trim(),
+  // ---------------------------------------------------
+  // CARGA INICIAL (deudores + medios de pago)
+  // ---------------------------------------------------
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      setLoading(true);
+      try {
+        const [d, m] = await Promise.all([
+          api.getDeudores(),
+          api.getMediosPago(),
+        ]);
+        if (cancel) return;
+        setDeudores(Array.isArray(d) ? d : []);
+        setMedios(Array.isArray(m) ? m : []);
+        // Reservas activas (seña tomada, venta todavía no concretada).
+        try {
+          const rsv = await api.getReservas();
+          if (!cancel)
+            setReservasPend(
+              (rsv || [])
+                .map(api.mapReserva)
+                .filter(
+                  (r) => String(r.estado || "").toUpperCase() === "ACTIVA",
+                ),
+            );
+        } catch {
+          /* si falla, no mostramos el panel de reservas */
+        }
+      } catch (err) {
+        if (!cancel)
+          setLoadError(
+            err?.message ||
+              "No se pudieron cargar los datos. Verificá que el backend esté encendido.",
+          );
+      } finally {
+        if (!cancel) setLoading(false);
+      }
+    })();
+    return () => {
+      cancel = true;
     };
+  }, []);
 
-    console.log("Cobro generado:", cobro);
+  // ---------------------------------------------------
+  // CLIENTE SELECCIONADO (viene del listado de deudores)
+  // ---------------------------------------------------
+  const clienteSel = cuenta?.comprador ?? null;
 
-    // -----------------------------------------------
-    // MOSTRAR PANTALLA DE ÉXITO
-    // -----------------------------------------------
+  // Cuotas de todas las ventas activas del cliente
+  const cuotas = useMemo(() => {
+    if (!cuenta?.ventas) return [];
+    const out = [];
+    for (const item of cuenta.ventas) {
+      const venta = item.venta;
+      for (const c of item.cuotas ?? []) {
+        out.push({
+          ...c,
+          ventaId: venta.id,
+          loteNombre: venta.lote?.nombre ?? "",
+          manzanaNombre: venta.lote?.manzana?.nombre ?? "",
+          loteoNombre: venta.lote?.manzana?.loteo?.nombre ?? "",
+          pagoMedioId: venta.pagoMedioId ?? null,
+          pagoMedioNombre: venta.pagoMedio?.nombre ?? "",
+        });
+      }
+    }
+    return out.sort((a, b) => Number(a.numero) - Number(b.numero));
+  }, [cuenta]);
 
-    setDone(true);
+  // Una cuota solo puede cobrarse cuando todas las anteriores de la misma
+  // venta ya están saldadas. El backend valida lo mismo para "Pago de cuota".
+  const cuotaHabilitada = (cuota) =>
+    cuotas
+      .filter(
+        (c) =>
+          String(c.ventaId) === String(cuota.ventaId) &&
+          Number(c.numero) < Number(cuota.numero),
+      )
+      .every((c) => Number(c.saldo || 0) <= 0 || PAGADA(c.estado));
+
+  // Si una cuota seleccionada deja de ser válida (por ejemplo al recargar
+  // la cuenta), la quitamos de la selección.
+  useEffect(() => {
+    setSelectedCuotas((prev) => {
+      const next = prev.filter((id) => {
+        const cuota = cuotas.find((c) => c.id === id);
+        return cuota ? cuotaHabilitada(cuota) : false;
+      });
+      return next.length === prev.length ? prev : next;
+    });
+  }, [cuotas]);
+
+  const cuotasPendientes = useMemo(
+    () => cuotas.filter((c) => Number(c.saldo) > 0),
+    [cuotas],
+  );
+
+  const totalDeuda = useMemo(
+    () => cuotas.reduce((a, c) => a + Number(c.saldo || 0), 0),
+    [cuotas],
+  );
+
+  const cuotasPagas = useMemo(
+    () => cuotas.filter((c) => PAGADA(c.estado)).length,
+    [cuotas],
+  );
+
+  const ventaActiva = cuenta?.ventas?.[0]?.venta ?? null;
+
+  const loteTexto = useMemo(() => {
+    if (!ventaActiva) return "Sin lote asignado";
+    const lote = ventaActiva.lote?.nombre ?? "";
+    const mz = ventaActiva.lote?.manzana?.nombre ?? "";
+    const loteo = ventaActiva.lote?.manzana?.loteo?.nombre ?? "";
+    return [loteo, mz, lote].filter(Boolean).join(" · ");
+  }, [ventaActiva]);
+
+  // ---------------------------------------------------
+  // FILTRO DEL BUSCADOR (DNI o lote)
+  // ---------------------------------------------------
+  const resultados = useMemo(() => {
+    const q = query.trim();
+    if (!q) return deudores;
+    return deudores.filter((d) => String(d.dni || "").includes(q));
+  }, [deudores, query]);
+
+  // ---------------------------------------------------
+  // SELECCIONAR CLIENTE -> trae su cuenta corriente
+  // ---------------------------------------------------
+  const seleccionar = async (deudor) => {
+    setLoadError("");
+    setSelectedCuotas([]);
+    setSelectedMedios([]);
+    setDone(false);
+    setUltimoCobro(null);
+    clearErrorsSilently();
+    try {
+      const data = await api.getCuentaComprador(deudor.compradorId);
+      setCuenta(data);
+      reset({ ...DEFAULT_VALUES, paymentDate: todayISO() });
+    } catch (err) {
+      setCuenta(null);
+      setLoadError(
+        err?.message || "No se pudo traer la cuenta corriente del cliente.",
+      );
+    }
   };
+
+  const clearErrorsSilently = () => {
+    setSubmitError("");
+  };
+
+  // ---------------------------------------------------
+  // TOGGLES de cuotas y medios
+  // ---------------------------------------------------
+  const toggleCuota = (id) => {
+    setSubmitError("");
+    setSelectedCuotas((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleMedio = (id) => {
+    setSubmitError("");
+    const medio = medios.find((m) => m.id === id);
+    setSelectedMedios((prev) => {
+      const yaEsta = prev.some((x) => x.medioPagoId === id);
+      if (yaEsta) return prev.filter((x) => x.medioPagoId !== id);
+      return [
+        ...prev,
+        { medioPagoId: id, nombre: medio?.nombre ?? "", importe: "" },
+      ];
+    });
+  };
+
+  const setImporteMedio = (id, value) => {
+    setSelectedMedios((prev) =>
+      prev.map((x) => (x.medioPagoId === id ? { ...x, importe: value } : x)),
+    );
+  };
+
+  // Sugerir importe: saldo de las cuotas seleccionadas
+  const sugerido = useMemo(() => {
+    const total = cuotas
+      .filter((c) => selectedCuotas.includes(c.id))
+      .reduce((a, c) => a + Number(c.saldo || 0), 0);
+    return total;
+  }, [cuotas, selectedCuotas]);
+
+  // ---------------------------------------------------
+  // AUTOCOMPLETAR IMPORTE Y MEDIOS (comodidad)
+  // ---------------------------------------------------
+  useEffect(() => {
+    if (paymentType === "Pago de cuota" && sugerido > 0) {
+      setValue("amount", String(Math.round(sugerido)));
+    }
+  }, [sugerido, paymentType, setValue]);
+
+  // Si la venta tiene un medio acordado, lo dejamos marcado por defecto
+  useEffect(() => {
+    if (!ventaActiva) return;
+    const medioId = ventaActiva.pagoMedioId;
+    if (!medioId) return;
+    setSelectedMedios((prev) => {
+      if (prev.length > 0) return prev;
+      const medio = medios.find((m) => m.id === medioId);
+      if (!medio) return prev;
+      return [{ medioPagoId: medioId, nombre: medio.nombre, importe: "" }];
+    });
+  }, [ventaActiva, medios]);
+
+  // ---------------------------------------------------
+  // SUBMIT: registrar el cobro en la base
+  // ---------------------------------------------------
+  const registrar = async () => {
+    setSubmitError("");
+    if (saving) return;
+
+    const valid = await trigger();
+    if (!valid) {
+      setTimeout(() => scrollToFirstError(".collections-form"), 0);
+      return;
+    }
+
+    if (!clienteSel) {
+      setSubmitError("Primero seleccioná un cliente de la lista.");
+      return;
+    }
+    if (!ventaActiva) {
+      setSubmitError("Ese cliente no tiene una venta activa para cobrar.");
+      return;
+    }
+
+    const total = toNumber(amount);
+    if (total <= 0) {
+      setSubmitError("Ingresá un importe mayor a cero.");
+      return;
+    }
+
+    if (
+      paymentType === "Pago de cuota" &&
+      selectedCuotas.length === 0
+    ) {
+      setSubmitError("Seleccioná al menos una cuota para cobrar.");
+      return;
+    }
+
+    if (selectedMedios.length === 0) {
+      setSubmitError("Marcá al menos un medio de pago.");
+      return;
+    }
+
+    // Repartir el importe entre los medios marcados.
+    const conImporte = selectedMedios.map((m) => ({
+      ...m,
+      importeNum: toNumber(m.importe),
+    }));
+    const sumaCargada = conImporte.reduce((a, m) => a + m.importeNum, 0);
+
+    let mediosPayload;
+    if (selectedMedios.length === 1) {
+      // Un solo medio: toma el importe total.
+      mediosPayload = [
+        { medioPagoId: selectedMedios[0].medioPagoId, importe: total },
+      ];
+    } else if (Math.abs(sumaCargada - total) < 0.01) {
+      // Varios medios con montos que suman el total.
+      mediosPayload = conImporte.map((m) => ({
+        medioPagoId: m.medioPagoId,
+        importe: m.importeNum,
+      }));
+    } else {
+      setSubmitError(
+        "Cargá el importe de cada medio de pago para que la suma coincida con el total.",
+      );
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await api.createPago({
+        ventaId: ventaActiva.id,
+        fechaPago: paymentDate || todayISO(),
+        importeTotal: total,
+        moneda: currency?.toLowerCase().includes("dólar") ? "USD" : "ARS",
+        observaciones: String(watch("observations") || "").trim() || null,
+        comprobanteUrl: comprobante || null,
+        cuotaIds:
+          paymentType === "Pago de cuota" ? selectedCuotas : undefined,
+        tipoPago: paymentType,
+        mediosPago: mediosPayload,
+      });
+
+      setUltimoCobro({
+        cliente: `${clienteSel.nombre} ${clienteSel.apellido}`,
+        dni: clienteSel.dni,
+        total,
+        fecha: paymentDate,
+        moneda: currency,
+        medios: selectedMedios.map((m) => m.nombre),
+        cuotas: cuotas
+          .filter((c) => selectedCuotas.includes(c.id))
+          .map((c) => c.numero),
+      });
+
+      setDone(true);
+      setComprobante("");
+      setSelectedCuotas([]);
+      setSelectedMedios([]);
+
+      // Refrescar la cuenta del cliente y los deudores
+      try {
+        const data = await api.getCuentaComprador(clienteSel.id);
+        setCuenta(data);
+      } catch {
+        /* si falla, se ve igual el éxito */
+      }
+      api.getDeudores().then((d) => setDeudores(Array.isArray(d) ? d : []));
+    } catch (err) {
+      setSubmitError(
+        err?.message ||
+          "No se pudo registrar el cobro. Verificá el backend e intentá de nuevo.",
+      );
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  // ---------------------------------------------------
+  // COMPROBANTE
+  // ---------------------------------------------------
+  const imprimirComprobante = () => {
+    const c = ultimoCobro;
+    if (!c) return;
+    const win = window.open("", "_blank", "width=900,height=700");
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"/>
+      <title>Comprobante de cobro</title>
+      <style>
+        body{font-family:Arial,Helvetica,sans-serif;color:#1f2a24;padding:28px;}
+        h1{font-size:20px;margin:0 0 4px;}
+        .sub{color:#5b6b63;font-size:13px;margin:0 0 20px;}
+        table{width:100%;border-collapse:collapse;font-size:14px;}
+        td,th{border:1px solid #d8e0dc;padding:10px 12px;text-align:left;}
+        th{background:#eef3f0;width:38%;}
+        .firma{margin-top:40px;font-size:12px;color:#5b6b63;}
+      </style></head><body>
+      <h1>Comprobante de cobro</h1>
+      <p class="sub">Loteo Balcarce Norte · ${fechaCorta(c.fecha)}</p>
+      <table>
+        <tr><th>Cliente</th><td>${c.cliente}</td></tr>
+        <tr><th>DNI</th><td>${c.dni}</td></tr>
+        <tr><th>Importe</th><td>${money(c.total)} (${c.moneda})</td></tr>
+        <tr><th>Cuotas</th><td>${c.cuotas.length ? c.cuotas.map((n) => `N° ${n}`).join(", ") : "- (pago a cuenta)"}</td></tr>
+        <tr><th>Medios de pago</th><td>${c.medios.join(", ")}</td></tr>
+      </table>
+      <p class="firma">Recibí conforme el importe detallado.</p>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+
+  const enviarWhatsapp = () => {
+    const c = ultimoCobro;
+    if (!c) return;
+    const tel = soloNumeros(clienteSel?.telefono);
+    const texto = `Hola ${c.cliente}, registramos tu pago de ${money(
+      c.total,
+    )} el ${fechaCorta(c.fecha)}. ¡Gracias!`;
+    const base = tel ? `https://wa.me/54${tel}` : "https://wa.me/";
+    window.open(`${base}?text=${encodeURIComponent(texto)}`, "_blank");
+  };
+
+  const enviarMail = () => {
+    const c = ultimoCobro;
+    if (!c) return;
+    const asunto = "Comprobante de pago - Loteo Balcarce Norte";
+    const cuerpo = `Hola ${c.cliente}, adjuntamos el comprobante de tu pago de ${money(
+      c.total,
+    )} del ${fechaCorta(c.fecha)}. ¡Gracias!`;
+    const destino = clienteSel?.email ? String(clienteSel.email) : "";
+    window.open(
+      `mailto:${destino}?subject=${encodeURIComponent(
+        asunto,
+      )}&body=${encodeURIComponent(cuerpo)}`,
+      "_blank",
+    );
+  };
+
+  const fechaDeCuota = (c) => c.fechaVencimiento;
 
   // ===================================================
   // RENDER
@@ -288,21 +534,195 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
 
   return (
     <div className="collections-container">
-      <ClientSearch />
+              
+              
+      {/* ******************************
+      **********************************
+      PARA CUANDO SE VAYA A SUBIR EN UN HOSTING
+      BORRAR LOS COMENTARIOS ACÁ Y EN EL IMPORT PARA QUE SE MUESTRE EL MODAL EN CONSTRUCCION
+      Y COMENTAR TODO EL RESTO DEL CODIGO
+      
+       import SectionInConstruction from "../components/SectionInConstruction.js";
 
+      <SectionInConstruction />
+      
+      */}
+
+
+      {/* ============================ SALUDO DEL OPERADOR ============================ */}
+      <div className="collections-greeting">
+        <span className="collections-greeting-avatar">
+          {initials(operador?.nombre, operador?.apellido)}
+        </span>
+        <div className="collections-greeting-text">
+          <span className="collections-greeting-eyebrow">Sesión de cobranzas</span>
+          <strong className="collections-greeting-name">
+            {operador
+              ? `Hola, ${`${operador.nombre || ""} ${operador.apellido || ""}`.trim() || "usuario"}`
+              : "Hola"}
+          </strong>
+          <span className="collections-greeting-role">
+            {operador?.role
+              ? `Estás operando como ${operador.role}`
+              : "Usuario del sistema"}
+          </span>
+        </div>
+      </div>
+
+      {/* ============================ BUSCADOR ============================ */}
+      <section className="clientsearch-element-0">
+        <div className="clientsearch-element-1">
+          <div>
+            <p className="clientsearch-element-2">Buscar cliente</p>
+            <h2 className="clientsearch-element-3">Seleccioná a quién cobrar</h2>
+            <p className="clientsearch-element-4">
+              Buscá por DNI para cargar la cuota correcta.
+            </p>
+          </div>
+        </div>
+
+        <div className="clientsearch-element-6">
+          <div className="clientsearch-element-7">
+            <Search className="clientsearch-element-8" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(soloNumeros(e.target.value))}
+              inputMode="numeric"
+              maxLength={8}
+              placeholder="Ingresá el DNI del cliente (sin puntos)"
+              className="clientsearch-element-9"
+              autoComplete="off"
+            />
+          </div>
+        </div>
+
+        {loadError && <div className="collections-alert">{loadError}</div>}
+
+        {/* LISTA DE DEUDORES */}
+        <div className="clientsearch-element-11">
+          {loading ? (
+            <p className="clientsearch-element-16">Cargando clientes…</p>
+          ) : resultados.length ? (
+            resultados.slice(0, 40).map((d) => (
+              <button
+                key={d.ventaId}
+                type="button"
+                onClick={() => seleccionar(d)}
+                className="clientsearch-element-12"
+              >
+                <span className="clientsearch-result-info">
+                  <strong className="clientsearch-element-13">
+                    {d.comprador}
+                  </strong>
+                  <span className="clientsearch-element-14">
+                    DNI {d.dni} · Lote {d.lote} · Debe {money(d.totalAdeudado)}
+                  </span>
+                </span>
+                <span className="clientsearch-element-15">Seleccionar →</span>
+              </button>
+            ))
+          ) : (
+            <p className="clientsearch-element-16">
+              No hay clientes con ese dato (o todos están al día).
+            </p>
+          )}
+        </div>
+
+        {/* RESERVAS PENDIENTES (seña tomada, venta aún no concretada) */}
+        {reservasPend.length > 0 && (
+          <div
+            style={{
+              marginTop: "16px",
+              padding: "14px 16px",
+              borderRadius: "12px",
+              background: "#fffbeb",
+              border: "1px solid #fde68a",
+            }}
+          >
+            <strong style={{ color: "#92400e", fontSize: "14px" }}>
+              Reservas pendientes de concretar ({reservasPend.length})
+            </strong>
+            <p
+              style={{
+                margin: "4px 0 10px",
+                color: "#92400e",
+                fontSize: "13px",
+              }}
+            >
+              Estos clientes ya dejaron una seña. Todavía no generan cuotas:
+              aparecerán para cobrar cuando se registre la venta.
+            </p>
+            {reservasPend.map((r) => {
+              const partes = [r.loteoNombre, r.manzanaNombre, r.loteNombre]
+                .filter(Boolean)
+                .join(" · ");
+              return (
+                <div
+                  key={r.id}
+                  style={{
+                    display: "flex",
+                    justifyContent: "space-between",
+                    gap: "12px",
+                    padding: "6px 0",
+                    borderTop: "1px solid #fde68a",
+                    color: "#78350f",
+                    fontSize: "13px",
+                  }}
+                >
+                  <span>
+                    <strong>{r.clienteNombre || "Cliente"}</strong>
+                    {r.clienteDni ? ` · DNI ${r.clienteDni}` : ""}
+                    {partes ? ` · ${partes}` : ""}
+                  </span>
+                  <span style={{ whiteSpace: "nowrap" }}>
+                    Seña {money(r.monto)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+
+        {/* CLIENTE SELECCIONADO */}
+        {clienteSel && (
+          <div className="clientsearch-element-17">
+            <div>
+              <p className="clientsearch-element-18">Cliente seleccionado</p>
+              <strong className="clientsearch-element-19">
+                {clienteSel.nombre} {clienteSel.apellido}
+              </strong>
+              <span className="clientsearch-element-20">
+                DNI {clienteSel.dni} · {loteTexto}
+              </span>
+            </div>
+            <button
+              type="button"
+              className="collections-clear"
+              onClick={() => {
+                setCuenta(null);
+                setSelectedCuotas([]);
+                setSelectedMedios([]);
+                setDone(false);
+              }}
+            >
+              <X size={16} /> Quitar
+            </button>
+          </div>
+        )}
+      </section>
+
+      {/* ============================ ENCABEZADO ============================ */}
       <div className="collections-header">
         <div>
           <p className="collections-eyebrow">Cobranza individual</p>
-
           <h1 className="collections-title">Registrar cuota</h1>
-
           <p className="collections-description">
             Cobro asignado a un cliente y lote específico.
           </p>
         </div>
 
-        {!standalone && (
-          <Button variant="outline">
+        {!standalone && clienteSel && (
+          <Button variant="outline" onClick={() => setShowHistorial(true)}>
             <FileText className="collections-icon" />
             Historial de pagos
           </Button>
@@ -310,103 +730,92 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
       </div>
 
       <div className="collections-content">
-        {/* ==========================================
-            TARJETA CLIENTE
-            SE MANTIENE TAMBIÉN DESPUÉS DEL COBRO
-        ========================================== */}
+        {/* ====================== TARJETA CLIENTE ====================== */}
+        {clienteSel && (
+          <div className="collections-client-card">
+            <div className="collections-client-header">
+              <span className="collections-avatar">
+                {initials(clienteSel.nombre, clienteSel.apellido)}
+              </span>
+              <div>
+                <p className="collections-client-name">
+                  {clienteSel.nombre} {clienteSel.apellido}
+                </p>
+                <p className="collections-client-info">
+                  DNI {clienteSel.dni}
+                </p>
+              </div>
+            </div>
 
-        <div className="collections-client-card">
-          <div className="collections-client-header">
-            <span className="collections-avatar">MA</span>
+            <div className="collections-client-details">
+              <div className="collections-detail-row">
+                <span>Propiedad</span>
+                <strong>{loteTexto}</strong>
+              </div>
+              <div className="collections-detail-row">
+                <span>Plan</span>
+                <strong>
+                  {ventaActiva?.formatoPago ||
+                    (ventaActiva?.cantidadCuotas
+                      ? `${ventaActiva.cantidadCuotas} cuotas`
+                      : "-")}
+                </strong>
+              </div>
+              <div className="collections-detail-row">
+                <span>Próximo vencimiento</span>
+                <strong>
+                  {cuotasPendientes[0]
+                    ? fechaCorta(cuotasPendientes[0].fechaVencimiento)
+                    : "-"}
+                </strong>
+              </div>
+            </div>
 
-            <div>
-              <p className="collections-client-name">María Belén Acosta</p>
-
-              <p className="collections-client-info">
-                DNI 31.458.902 · Cliente activo
-              </p>
+            <div className="collections-stats">
+              <div className="collections-stat">
+                <strong>{cuotasPagas}</strong>
+                <span>Pagas</span>
+              </div>
+              <div className="collections-stat">
+                <strong>{cuotasPendientes.length}</strong>
+                <span>Pendientes</span>
+              </div>
+              <div className="collections-stat collections-stat-current">
+                <strong>{money(totalDeuda)}</strong>
+                <span>Deuda total</span>
+              </div>
             </div>
           </div>
+        )}
 
-          <div className="collections-client-details">
-            <div className="collections-detail-row">
-              <span>Propiedad</span>
-
-              <strong>Chacra 1 · Manzana A · Lote A-02</strong>
-            </div>
-
-            <div className="collections-detail-row">
-              <span>Plan</span>
-
-              <strong>Cuota 9 de 36</strong>
-            </div>
-
-            <div className="collections-detail-row">
-              <span>Vencimiento</span>
-
-              <strong>10/09/2026</strong>
-            </div>
-          </div>
-
-          <div className="collections-stats">
-            <div className="collections-stat">
-              <strong>8</strong>
-              <span>Pagas</span>
-            </div>
-
-            <div className="collections-stat">
-              <strong>28</strong>
-              <span>Pendientes</span>
-            </div>
-
-            <div className="collections-stat collections-stat-current">
-              <strong>$420K</strong>
-              <span>Cuota actual</span>
-            </div>
-          </div>
-        </div>
-
-        {/* ==========================================
-            PANTALLA DE ÉXITO
-        ========================================== */}
-
+        {/* ====================== ÉXITO ====================== */}
         {done ? (
           <div className="collections-form-card">
             <div className="collections-success">
               <span className="collections-success-icon">
                 <ShieldCheck />
               </span>
-
               <h2>Cobro registrado</h2>
-
-              <p>El cobro del cliente quedó registrado correctamente.</p>
+              <p>
+                El cobro de {ultimoCobro?.cliente} por {money(ultimoCobro?.total)}{" "}
+                quedó registrado y ya se descontó de las cuotas.
+              </p>
 
               <div className="collections-success-button-row">
                 <Button
-                  onClick={() => {
-                    // Acá después podés agregar la lógica
-                    // para imprimir o descargar el comprobante.
-                  }}
+                  onClick={imprimirComprobante}
                   className="collections-success-button-small"
                 >
                   Imprimir/Descargar comprobante
                 </Button>
-
                 <Button
-                  onClick={() => {
-                    // Acá después podés agregar la lógica
-                    // para enviar por WhatsApp.
-                  }}
+                  onClick={enviarWhatsapp}
                   className="collections-success-button-small"
                 >
                   Enviar por WhatsApp
                 </Button>
-
                 <Button
-                  onClick={() => {
-                    // Acá después podés agregar la lógica
-                    // para enviar por correo.
-                  }}
+                  onClick={enviarMail}
                   className="collections-success-button-small"
                 >
                   Enviar por correo
@@ -414,10 +823,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
               </div>
 
               <Button
-                onClick={() => {
-                  reset(DEFAULT_VALUES);
-                  setDone(false);
-                }}
+                onClick={() => setDone(false)}
                 className="collections-success-button"
               >
                 Registrar otro cobro
@@ -425,256 +831,326 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
             </div>
           </div>
         ) : (
-          /* ==========================================
-             FORMULARIO
-          ========================================== */
-
+          /* ====================== FORMULARIO ====================== */
           <div className="collections-form-card">
-            <form
-              className="collections-form"
-              onSubmit={handleSubmit(onSubmit)}
-              noValidate
-            >
-              <div>
-                <p className="collections-form-eyebrow">Datos del cobro</p>
-
-                <h2 className="collections-form-title">Confirmar pago</h2>
+            {!clienteSel ? (
+              <div className="collections-empty">
+                Para registrar un cobro, primero buscá y seleccioná un cliente
+                de la lista de arriba.
               </div>
-
-              <div className="collections-fields">
-                {/* ======================================
-                    TIPO DE PAGO
-                ====================================== */}
-
-                <SelectField
-                  label="Tipo de pago"
-                  options={PAYMENT_TYPES}
-                  value={paymentType || ""}
-                  error={errors.paymentType?.message}
-                  onChange={(event) => {
-                    const value = event.target.value;
-
-                    setValue("paymentType", value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-
-                    if (value !== "Pago de cuota") {
-                      setValue("installments", [], {
-                        shouldDirty: true,
-                        shouldValidate: false,
-                      });
-
-                      clearErrors("installments");
-                    }
-                  }}
-                />
-
-                {/* ======================================
-                    MULTI COBRO
-                ====================================== */}
-
-                {paymentType === "Pago de cuota" && (
-                  <div className="collections-payment-methods">
-                    <div className="collections-payment-header">
-                      <span>Cuotas a cobrar</span>
-
-                      <small>Podés seleccionar una o varias cuotas</small>
-                    </div>
-
-                    <div className="collections-payment-options">
-                      {installments.map((installment) => {
-                        const checked =
-                          selectedInstallments.includes(installment);
-
-                        return (
-                          <label
-                            key={installment}
-                            className="collections-payment-option"
-                          >
-                            <input
-                              type="checkbox"
-                              checked={checked}
-                              onChange={() => toggleInstallment(installment)}
-                            />
-
-                            <span>{installment}</span>
-                          </label>
-                        );
-                      })}
-                    </div>
-
-                    {errors.installments?.message && (
-                      <span className="field-error">
-                        {errors.installments.message}
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {/* ======================================
-                    IMPORTE
-                ====================================== */}
-
-                <Field
-                  label="Importe recibido *"
-                  placeholder="Ej. 420000"
-                  inputMode="decimal"
-                  error={errors.amount?.message}
-                  {...register("amount", {
-                    required: "Ingresá el importe recibido.",
-
-                    validate: (value) => {
-                      const amount = String(value || "").trim();
-
-                      if (!amount) {
-                        return "Ingresá el importe recibido.";
-                      }
-
-                      if (!/^\d+([.,]\d{1,2})?$/.test(amount)) {
-                        return "Ingresá un importe válido.";
-                      }
-
-                      return true;
-                    },
-                  })}
-                />
-
-                {/* ======================================
-                    MONEDA
-                ====================================== */}
-
-                <SelectField
-                  label="Moneda"
-                  options={CURRENCIES}
-                  value={currency || ""}
-                  error={errors.currency?.message}
-                  onChange={(event) => {
-                    setValue("currency", event.target.value, {
-                      shouldDirty: true,
-                      shouldValidate: true,
-                    });
-
-                    clearErrors("currency");
-                  }}
-                />
-
-                {/* ======================================
-                    FECHA
-                ====================================== */}
-
-                <Field
-                  label="Fecha de cobro *"
-                  type="date"
-                  error={errors.paymentDate?.message}
-                  {...register("paymentDate", {
-                    required: "Ingresá la fecha de cobro.",
-                  })}
-                />
-
-                {/* ======================================
-                    MEDIOS DE PAGO
-                ====================================== */}
-
-                <div className="collections-payment-methods">
-                  <div className="collections-payment-header">
-                    <span>Medios de pago *</span>
-
-                    <small>Podés seleccionar uno o varios</small>
-                  </div>
-
-                  <div className="collections-payment-options">
-                    {PAYMENT_METHODS.map((method) => {
-                      const checked = selectedPaymentMethods.includes(method);
-
-                      return (
-                        <label
-                          key={method}
-                          className="collections-payment-option"
-                        >
-                          <input
-                            type="checkbox"
-                            checked={checked}
-                            onChange={() => togglePaymentMethod(method)}
-                          />
-
-                          <span>{method}</span>
-                        </label>
-                      );
-                    })}
-                  </div>
-
-                  {errors.paymentMethods?.message && (
-                    <span className="field-error">
-                      {errors.paymentMethods.message}
-                    </span>
-                  )}
+            ) : (
+              <div className="collections-form">
+                <div>
+                  <p className="collections-form-eyebrow">Datos del cobro</p>
+                  <h2 className="collections-form-title">Confirmar pago</h2>
                 </div>
 
-                {/* ======================================
-                    COMPROBANTE
-                ====================================== */}
-
-                <div className="collections-observations">
-                  <span>Comprobante de pago</span>
-
-                  <input
-                    id="receipt"
-                    type="file"
-                    accept="image/*,.pdf"
-                    {...register("receipt")}
-                    style={{
-                      display: "none",
+                <div className="collections-fields">
+                  {/* TIPO DE PAGO */}
+                  <SelectField
+                    label="Tipo de pago"
+                    options={PAYMENT_TYPES}
+                    value={paymentType || ""}
+                    onChange={(e) => {
+                      setSubmitError("");
+                      setValue("paymentType", e.target.value, {
+                        shouldDirty: true,
+                      });
                     }}
                   />
 
-                  <Button
-                    type="button"
-                    onClick={() => {
-                      document.getElementById("receipt")?.click();
-                    }}
-                  >
-                    Seleccionar comprobante
-                  </Button>
+                  {/* CUOTAS A COBRAR */}
+                  {paymentType === "Pago de cuota" && (
+                    <div className="collections-payment-methods">
+                      <div className="collections-payment-header">
+                        <span>Cuotas a cobrar</span>
+                        <small>Podés seleccionar una o varias cuotas</small>
+                      </div>
 
-                  {receipt?.[0]?.name ? (
-                    <small>Archivo seleccionado: {receipt[0].name}</small>
-                  ) : (
-                    <small>
-                      Podés adjuntar una imagen o PDF del comprobante.
-                    </small>
+                      <div className="collections-payment-options">
+                        {cuotasPendientes.length === 0 && (
+                          <small>
+                            Este cliente no tiene cuotas pendientes.
+                          </small>
+                        )}
+                        {cuotasPendientes.map((c) => {
+                          const habilitada = cuotaHabilitada(c);
+                          return (
+                            <label
+                              key={c.id}
+                              className={`collections-payment-option ${
+                                habilitada
+                                  ? ""
+                                  : "collections-payment-option-disabled"
+                              }`}
+                              title={
+                                habilitada
+                                  ? undefined
+                                  : "Debés abonar las cuotas anteriores antes de esta cuota."
+                              }
+                            >
+                              <input
+                                type="checkbox"
+                                checked={selectedCuotas.includes(c.id)}
+                                disabled={!habilitada}
+                                onChange={() => toggleCuota(c.id)}
+                              />
+                              <span>
+                                Cuota {c.numero} de {cuotas.length} ·{" "}
+                                {money(c.saldo)} · vence{" "}
+                                {fechaCorta(fechaDeCuota(c))}
+                                {!habilitada
+                                  ? " · Aboná primero las cuotas anteriores"
+                                  : ""}
+                              </span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
+
+                  {/* IMPORTE */}
+                  <Field
+                    label="Importe recibido *"
+                    placeholder="Ej. 420000"
+                    inputMode="decimal"
+                    error={errors.amount?.message}
+                    {...register("amount", {
+                      required: "Ingresá el importe recibido.",
+                      validate: (v) =>
+                        toNumber(v) > 0 || "Ingresá un importe válido.",
+                    })}
+                  />
+
+                  {/* MONEDA */}
+                  <SelectField
+                    label="Moneda"
+                    options={CURRENCIES}
+                    value={currency || ""}
+                    onChange={(e) =>
+                      setValue("currency", e.target.value, {
+                        shouldDirty: true,
+                      })
+                    }
+                  />
+
+                  {/* FECHA */}
+                  <Field
+                    label="Fecha de cobro *"
+                    type="date"
+                    error={errors.paymentDate?.message}
+                    {...register("paymentDate", {
+                      required: "Ingresá la fecha de cobro.",
+                    })}
+                  />
+
+                  {/* MEDIOS DE PAGO */}
+                  <div className="collections-payment-methods">
+                    <div className="collections-payment-header">
+                      <span>Medios de pago *</span>
+                      <small>
+                        Marcá uno o varios. Con varios, cargá el importe de
+                        cada uno.
+                      </small>
+                    </div>
+
+                    <div className="collections-payment-options">
+                      {medios.length === 0 && (
+                        <small>
+                          No hay medios de pago cargados en el sistema.
+                        </small>
+                      )}
+                      {medios.map((m) => {
+                        const sel = selectedMedios.find(
+                          (x) => x.medioPagoId === m.id,
+                        );
+                        return (
+                          <div
+                            key={m.id}
+                            className="collections-payment-option collections-payment-option-row"
+                          >
+                            <label className="collections-payment-check">
+                              <input
+                                type="checkbox"
+                                checked={!!sel}
+                                onChange={() => toggleMedio(m.id)}
+                              />
+                              <span>{m.nombre}</span>
+                            </label>
+
+                            {sel && selectedMedios.length > 1 && (
+                              <input
+                                className="collections-medio-importe"
+                                placeholder="Importe"
+                                inputMode="decimal"
+                                value={sel.importe}
+                                onChange={(e) =>
+                                  setImporteMedio(m.id, e.target.value)
+                                }
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  {/* COMPROBANTE */}
+                  <div className="collections-observations">
+                    <span>Comprobante de pago</span>
+                    <input
+                      ref={fileRef}
+                      type="file"
+                      accept="image/*,.pdf"
+                      style={{ display: "none" }}
+                      onChange={(e) =>
+                        setComprobante(e.target.files?.[0]?.name || "")
+                      }
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => fileRef.current?.click()}
+                    >
+                      Seleccionar comprobante
+                    </Button>
+                    <small>
+                      {comprobante
+                        ? `Archivo seleccionado: ${comprobante}`
+                        : "Podés adjuntar una imagen o PDF del comprobante."}
+                    </small>
+                  </div>
+                </div>
+
+                {/* OBSERVACIONES */}
+                <label className="collections-observations">
+                  <span>Observaciones</span>
+                  <textarea
+                    placeholder="Detalle opcional del cobro"
+                    className="collections-textarea"
+                    {...register("observations")}
+                  />
+                </label>
+
+                {submitError && (
+                  <div className="collections-alert">{submitError}</div>
+                )}
+
+                <div className="collections-actions">
+                  <Button onClick={registrar} disabled={saving}>
+                    <CircleDollarSign className="collections-icon" />
+                    {saving ? "Registrando..." : "Registrar cobro"}
+                  </Button>
                 </div>
               </div>
-
-              {/* ========================================
-                  OBSERVACIONES
-              ======================================== */}
-
-              <label className="collections-observations">
-                <span>Observaciones</span>
-
-                <textarea
-                  placeholder="Detalle opcional del cobro"
-                  className="collections-textarea"
-                  {...register("observations")}
-                />
-              </label>
-
-              {/* ========================================
-                  BOTÓN
-              ======================================== */}
-
-              <div className="collections-actions">
-                <Button type="submit" disabled={isSubmitting}>
-                  <CircleDollarSign className="collections-icon" />
-
-                  {isSubmitting ? "Registrando..." : "Registrar cobro"}
-                </Button>
-              </div>
-            </form>
+            )}
           </div>
         )}
+      </div>
+
+      {/* ====================== MODAL HISTORIAL ====================== */}
+      {showHistorial && (
+        <HistorialModal
+          cuotas={cuotas}
+          pagos={cuenta?.ventas?.[0]?.pagos ?? []}
+          onClose={() => setShowHistorial(false)}
+        />
+      )}
+    </div>
+  );
+}
+
+// =====================================================
+// MODAL HISTORIAL DE PAGOS
+// =====================================================
+
+function HistorialModal({ cuotas, pagos, onClose }) {
+  useDialogBehavior(onClose);
+
+  return (
+    <div
+      className="collections-modal-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Historial de pagos"
+      onClick={onClose}
+    >
+      <div
+        className="collections-modal"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="collections-modal-head">
+          <h3 className="collections-modal-title">Historial de pagos</h3>
+          <button
+            type="button"
+            className="collections-clear"
+            onClick={onClose}
+          >
+            <X size={16} /> Cerrar
+          </button>
+        </div>
+
+        <h4 className="collections-hist-sub">Cuotas</h4>
+        <div className="collections-hist-wrap">
+          <table className="collections-hist-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Vencimiento</th>
+                <th>Importe</th>
+                <th>Saldo</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cuotas.length === 0 && (
+                <tr>
+                  <td colSpan={5}>Sin cuotas.</td>
+                </tr>
+              )}
+              {cuotas.map((c) => (
+                <tr key={c.id}>
+                  <td data-label="#">{c.numero}</td>
+                  <td data-label="Vencimiento">
+                    {fechaCorta(c.fechaVencimiento)}
+                  </td>
+                  <td data-label="Importe">{money(c.importe)}</td>
+                  <td data-label="Saldo">{money(c.saldo)}</td>
+                  <td data-label="Estado">{c.estado}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <h4 className="collections-hist-sub">Pagos registrados</h4>
+        <div className="collections-hist-wrap">
+          <table className="collections-hist-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Importe</th>
+                <th>Moneda</th>
+                <th>Observaciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              {(!pagos || pagos.length === 0) && (
+                <tr>
+                  <td colSpan={4}>Todavía no hay pagos registrados.</td>
+                </tr>
+              )}
+              {(pagos || []).map((p) => (
+                <tr key={p.id}>
+                  <td data-label="Fecha">{fechaCorta(p.fechaPago)}</td>
+                  <td data-label="Importe">{money(p.importeTotal)}</td>
+                  <td data-label="Moneda">{p.moneda}</td>
+                  <td data-label="Observaciones">{p.observaciones || "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   );

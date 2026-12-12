@@ -168,6 +168,31 @@
   box-shadow: 0 0 0 3px rgb(14 21 31 / 12%);
 }
 
+/* Campo de contraseña con botón de ojo (mostrar / ocultar) */
+.login-password-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted-text, #64756a);
+  cursor: pointer;
+  border-radius: 0.5rem;
+}
+
+.login-password-toggle:hover {
+  color: #0e151f;
+  background-color: rgb(14 21 31 / 6%);
+}
+
+.login-password-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+}
+
 .login-element-17 {
   margin-top: 0.5rem;
   height: 3rem;
@@ -176,4 +201,38 @@
 
 .login-element-17:hover {
   background-color: #0e151f;
+}
+
+/* Enlaces de recuperar contraseña */
+.login-forgot-link {
+  background: none;
+  border: none;
+  color: #0e151f;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 0;
+  margin-top: 0.25rem;
+  align-self: center;
+  text-decoration: underline;
+}
+
+.login-forgot-ok {
+  color: #15803d;
+  font-size: 0.9rem;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 8px;
+  padding: 0.6rem 0.75rem;
+  margin: 0;
+}
+
+.login-error-slot {
+  min-height: 1.1rem;
+  display: flex;
+  align-items: center;
+}
+
+.login-error-slot .field-error {
+  margin-top: 0;
 }
