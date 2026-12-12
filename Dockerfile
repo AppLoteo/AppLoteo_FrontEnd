@@ -8,8 +8,8 @@ RUN if [ -f package-lock.json ]; then npm ci; \
     elif [ -f yarn.lock ]; then corepack enable && yarn install --frozen-lockfile; \
     else npm install; fi
 COPY . .
-ARG VITE_API_URL
-ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_API_URL=https://api.sifran.io/api/v1
+ENV VITE_API_URL=${VITE_API_URL:-https://api.sifran.io/api/v1}
 RUN npm run build
 
 FROM nginx:1.27-alpine
