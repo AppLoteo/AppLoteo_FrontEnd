@@ -65,8 +65,11 @@ const toNumber = (value) => {
   const clean = String(value ?? "")
     .replace(/\./g, "")
     .replace(",", ".")
-    .replace(/[^0-9.]/g, "");
-  const n = Number(clean);
+    .replace(/[^0-9.\-]/g, "");
+  const normalized = clean.startsWith("-")
+    ? "-" + clean.slice(1).replace(/-/g, "")
+    : clean.replace(/-/g, "");
+  const n = Number(normalized);
   return Number.isFinite(n) ? n : 0;
 };
 
@@ -236,7 +239,32 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   );
 
   const cuotasPagas = useMemo(
-    () => cuotas.filter((c) => PAGADA(c.estado)).length,
+    () =>
+      cuotas.filter(
+        (c) =>
+          PAGADA(c.estado) ||
+          (Number(c.saldo || 0) <= 0 && Number(c.importe || 0) > 0),
+      ).length,
+    [cuotas],
+  );
+  const cuotasParciales = useMemo(
+    () =>
+      cuotas.filter(
+        (c) =>
+          !PAGADA(c.estado) &&
+          Number(c.saldo || 0) > 0 &&
+          Number(c.saldo || 0) < Number(c.importe || 0),
+      ).length,
+    [cuotas],
+  );
+  const cuotasPendientesCount = useMemo(
+    () =>
+      cuotas.filter(
+        (c) =>
+          !PAGADA(c.estado) &&
+          Number(c.importe || 0) > 0 &&
+          Number(c.saldo || 0) >= Number(c.importe || 0),
+      ).length,
     [cuotas],
   );
 
@@ -367,8 +395,9 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     }
 
     const total = toNumber(amount);
-    if (total <= 0) {
-      setSubmitError("Ingresá un importe mayor a cero.");
+    const amountRaw = String(amount ?? "").trim();
+    if (amountRaw.startsWith("-") || total <= 0) {
+      setSubmitError("Ingresá un importe mayor a cero (no se permiten valores negativos).");
       return;
     }
 
@@ -777,7 +806,11 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                 <span>Pagas</span>
               </div>
               <div className="collections-stat">
-                <strong>{cuotasPendientes.length}</strong>
+                <strong>{cuotasParciales}</strong>
+                <span>Parciales</span>
+              </div>
+              <div className="collections-stat">
+                <strong>{cuotasPendientesCount}</strong>
                 <span>Pendientes</span>
               </div>
               <div className="collections-stat collections-stat-current">
@@ -918,8 +951,11 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                     error={errors.amount?.message}
                     {...register("amount", {
                       required: "Ingresá el importe recibido.",
-                      validate: (v) =>
-                        toNumber(v) > 0 || "Ingresá un importe válido.",
+                      validate: (v) => {
+                        const raw = String(v ?? "").trim();
+                        if (raw.startsWith("-")) return "El importe no puede ser negativo.";
+                        return toNumber(v) > 0 || "Ingresá un importe válido mayor a cero.";
+                      },
                     })}
                   />
 

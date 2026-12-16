@@ -265,11 +265,14 @@ function VentaFormModal({
   const precioLote = selectedLote
     ? Number(selectedLote.precioListaNumber ?? selectedLote.precioNumber ?? 0)
     : 0;
+  const entregaNum = toNumber(entrega);
+  const entregaNegativa = String(entrega).trim().startsWith("-");
+  const entregaExcedePrecio = precioLote > 0 && entregaNum > precioLote;
   const calculo = calcularVenta(
     precioLote,
     planDetalle,
     reserva?.monto ?? 0,
-    toNumber(entrega),
+    entregaNum,
   );
   const hayReserva = Boolean(reserva);
   const avisoAnticipo = calculo.anticipoRequerido > 0;
@@ -296,12 +299,16 @@ function VentaFormModal({
       nextErrors.plan =
         "El plan seleccionado no tiene una cantidad de cuotas válida.";
     }
-    if (loteId && precioLote > 0 && planesPagoId) {
-      if (!calculo.cumpleAnticipo) {
+    if (entregaNegativa) {
+      nextErrors.entrega = "La entrega no puede ser negativa.";
+    } else if (entregaExcedePrecio) {
+      nextErrors.entrega = "La entrega no puede superar el precio del lote.";
+    } else if (loteId && precioLote > 0 && planesPagoId) {
+      if (!calculo.financiacionValida) {
+        nextErrors.entrega = "La suma de reserva y entrega no puede superar el precio final del lote.";
+      } else if (!calculo.cumpleAnticipo) {
         nextErrors.entrega =
           `La reserva más la entrega deben cubrir el anticipo del plan. Faltan ${money(calculo.faltaAnticipo)}.`;
-      } else if (!calculo.financiacionValida) {
-        nextErrors.entrega = "El importe a financiar no puede ser negativo.";
       }
     }
 
@@ -469,7 +476,14 @@ function VentaFormModal({
                 setEntrega(event.target.value);
                 clearFieldError("entrega");
               }}
-              error={errors.entrega}
+              error={
+                errors.entrega ||
+                (entregaNegativa
+                  ? "La entrega no puede ser negativa."
+                  : entregaExcedePrecio
+                    ? "La entrega no puede superar el precio del lote."
+                    : undefined)
+              }
             />
             <SelectField
               label="Tipo de plan"
@@ -672,7 +686,17 @@ function VentaFormModal({
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="button" onClick={guardar} disabled={saving}>
+          <Button
+            type="button"
+            onClick={guardar}
+            disabled={
+              saving ||
+              entregaNegativa ||
+              entregaExcedePrecio ||
+              !calculo.financiacionValida ||
+              (loteId && precioLote > 0 && planesPagoId ? !calculo.cumpleAnticipo : false)
+            }
+          >
             {saving ? "Generando..." : "Generar venta"}
           </Button>
         </div>

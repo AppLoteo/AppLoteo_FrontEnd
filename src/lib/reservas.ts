@@ -114,7 +114,13 @@ export const moneyAdaptive = (value: unknown): string => {
 };
 
 export const toNumber = (value: unknown): number => {
-  const n = Number(String(value ?? "").replace(/[^0-9.]/g, ""));
+  const raw = String(value ?? "").trim().replace(",", ".");
+  // Preserva signo negativo para poder validar y mostrar error (no convertir silenciosamente a positivo).
+  const cleaned = raw.replace(/[^0-9.\-]/g, "");
+  const normalized = cleaned.startsWith("-")
+    ? "-" + cleaned.slice(1).replace(/-/g, "")
+    : cleaned.replace(/-/g, "");
+  const n = Number(normalized);
   return Number.isFinite(n) ? n : 0;
 };
 

@@ -200,19 +200,25 @@ function ReservaFormModal({
   const guardar = async () => {
     setError("");
     const nextErrors: Record<string, string> = {};
+    const montoRaw = String(monto).trim();
     if (!clienteId)
       nextErrors.cliente = "Seleccioná un cliente para la reserva.";
     if (!loteId) nextErrors.lote = "Seleccioná un lote para la reserva.";
-    if (montoNum <= 0) {
-      nextErrors.monto = "Ingresá un importe mayor a cero.";
+    if (montoRaw.startsWith("-") || montoNum <= 0) {
+      nextErrors.monto = "Ingresá un importe mayor a cero (no se permiten valores negativos).";
     } else if (precioLote > 0 && montoNum > precioLote) {
       nextErrors.monto =
         "El importe de la reserva no puede superar el precio del lote.";
     }
     if (!fechaReserva)
       nextErrors.fechaReserva = "La fecha de la reserva es obligatoria.";
-    if (!vencimiento)
+    if (!vencimiento) {
       nextErrors.vencimiento = "La fecha de vencimiento es obligatoria.";
+    } else if (fechaReserva && vencimiento < fechaReserva) {
+      nextErrors.vencimiento = "El vencimiento no puede ser anterior a la fecha de reserva.";
+    } else if (!esEdicion && vencimiento < todayISO()) {
+      nextErrors.vencimiento = "El vencimiento no puede estar en el pasado.";
+    }
     if (!planesPagoId)
       nextErrors.plan = "Seleccioná un tipo de plan de pago.";
 
@@ -444,7 +450,11 @@ function ReservaFormModal({
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="button" onClick={guardar} disabled={saving}>
+          <Button
+            type="button"
+            onClick={guardar}
+            disabled={saving || String(monto).trim().startsWith("-") || toNumber(monto) <= 0 || (!!vencimiento && !!fechaReserva && vencimiento < fechaReserva) || (!esEdicion && !!vencimiento && vencimiento < todayISO())}
+          >
             {saving
               ? "Guardando..."
               : esEdicion
