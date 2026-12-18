@@ -93,6 +93,8 @@ export interface CalculoVenta {
   faltaAnticipo: number;
   cumpleAnticipo: boolean;
   financiacionValida: boolean;
+  esPlanSinCuotas: boolean;
+  cubreTotalSinCuotas: boolean;
 }
 
 export const calcularVenta = (
@@ -123,6 +125,10 @@ export const calcularVenta = (
   const faltaAnticipo = redondear(
     Math.max(0, anticipoRequerido - totalAnticipo),
   );
+  const esPlanSinCuotas = Boolean(plan) && cantidadCuotas <= 0;
+  // Precio de lista - Bonificación + Interés = Entrega + Seña de reserva
+  const cubreTotalSinCuotas =
+    esPlanSinCuotas && Math.abs(importeTotalAPagar - totalAnticipo) < 0.01;
   return {
     precioLista: redondear(precio),
     cantidadCuotas,
@@ -145,7 +151,10 @@ export const calcularVenta = (
     faltaAnticipo,
     cumpleAnticipo:
       anticipoRequerido <= 0 || totalAnticipo + 0.001 >= anticipoRequerido,
-    financiacionValida: importeAFinanciarRaw >= 0 && cantidadCuotas > 0,
+    financiacionValida:
+      importeAFinanciarRaw >= 0 && (cantidadCuotas > 0 || cubreTotalSinCuotas),
+    esPlanSinCuotas,
+    cubreTotalSinCuotas,
   };
 };
 

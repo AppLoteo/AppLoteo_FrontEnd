@@ -17,6 +17,8 @@ import * as api from "../lib/api.ts";
 import { formatDate, todayISO } from "../lib/date.ts";
 import { scrollToFirstError } from "../lib/formErrors.ts";
 import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
+import { moneyPrecise } from "../lib/reservas.ts";
+import { isAdmin } from "../lib/roles.ts";
 
 import "./Collections.css";
 import "../components/ClientSearch.css";
@@ -48,18 +50,7 @@ const DEFAULT_VALUES = {
 // HELPERS
 // =====================================================
 
-const money = (n) => {
-  const v = Number(n || 0);
-  try {
-    return v.toLocaleString("es-AR", {
-      style: "currency",
-      currency: "USD",
-      maximumFractionDigits: 0,
-    });
-  } catch {
-    return `US$${v}`;
-  }
-};
+const money = (n) => moneyPrecise(n);
 
 const toNumber = (value) => {
   const clean = String(value ?? "")
@@ -105,6 +96,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
 
   // usuario logueado (el operador que esta cobrando en este momento)
   const operador = api.getStoredUser();
+  const puedeVerDeudaTotal = isAdmin(operador?.role);
 
   // cobro
   const [selectedCuotas, setSelectedCuotas] = useState([]); // ids
@@ -205,26 +197,65 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     return out.sort((a, b) => Number(a.numero) - Number(b.numero));
   }, [cuenta]);
 
-  // Una cuota solo puede cobrarse cuando todas las anteriores de la misma
-  // venta ya están saldadas. El backend valida lo mismo para "Pago de cuota".
-  const cuotaHabilitada = (cuota) =>
-    cuotas
+  // Selección consecutiva por venta: se puede seleccionar una cuota si la
+  // inmediatamente anterior está seleccionada o ya está saldada.
+  const cuotaHabilitada = (cuota, seleccion = selectedCuotas) => {
+    const anteriores = cuotas
       .filter(
         (c) =>
           String(c.ventaId) === String(cuota.ventaId) &&
           Number(c.numero) < Number(cuota.numero),
       )
-      .every((c) => Number(c.saldo || 0) <= 0 || PAGADA(c.estado));
+      .sort((a, b) => Number(a.numero) - Number(b.numero));
+    if (anteriores.length === 0) return true;
+    const anterior = anteriores[anteriores.length - 1];
+    if (Number(anterior.saldo || 0) <= 0 || PAGADA(anterior.estado)) return true;
+    return seleccion.includes(anterior.id);
+  };
+
+  const normalizarSeleccionCuotas = (ids, listaCuotas = cuotas) => {
+    const valid = new Set<number>();
+    const porVenta = new Map<string, any[]>();
+    for (const c of listaCuotas) {
+      const key = String(c.ventaId);
+      if (!porVenta.has(key)) porVenta.set(key, []);
+      porVenta.get(key)!.push(c);
+    }
+    for (const [, arr] of porVenta) {
+      arr.sort((a, b) => Number(a.numero) - Number(b.numero));
+      let prevSelected = false;
+      for (let i = 0; i < arr.length; i++) {
+        const c = arr[i];
+        const pagada = Number(c.saldo || 0) <= 0 || PAGADA(c.estado);
+        if (!ids.includes(c.id)) {
+          prevSelected = false;
+          continue;
+        }
+        const anterior = i > 0 ? arr[i - 1] : null;
+        const anteriorOk =
+          !anterior ||
+          Number(anterior.saldo || 0) <= 0 ||
+          PAGADA(anterior.estado) ||
+          prevSelected;
+        if (anteriorOk && !pagada) {
+          valid.add(c.id);
+          prevSelected = true;
+        } else {
+          prevSelected = false;
+        }
+      }
+    }
+    return ids.filter((id) => valid.has(id));
+  };
 
   // Si una cuota seleccionada deja de ser válida (por ejemplo al recargar
-  // la cuenta), la quitamos de la selección.
+  // la cuenta), la quitamos manteniendo continuidad.
   useEffect(() => {
     setSelectedCuotas((prev) => {
-      const next = prev.filter((id) => {
-        const cuota = cuotas.find((c) => c.id === id);
-        return cuota ? cuotaHabilitada(cuota) : false;
-      });
-      return next.length === prev.length ? prev : next;
+      const next = normalizarSeleccionCuotas(prev, cuotas);
+      return next.length === prev.length && next.every((id, i) => id === prev[i])
+        ? prev
+        : next;
     });
   }, [cuotas]);
 
@@ -318,9 +349,25 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   // ---------------------------------------------------
   const toggleCuota = (id) => {
     setSubmitError("");
-    setSelectedCuotas((prev) =>
-      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
-    );
+    setSelectedCuotas((prev) => {
+      const cuota = cuotas.find((c) => c.id === id);
+      if (!cuota) return prev;
+      if (prev.includes(id)) {
+        // Al deseleccionar una cuota, quitar también las posteriores seleccionadas de la misma venta.
+        const posteriores = new Set(
+          cuotas
+            .filter(
+              (c) =>
+                String(c.ventaId) === String(cuota.ventaId) &&
+                Number(c.numero) >= Number(cuota.numero),
+            )
+            .map((c) => c.id),
+        );
+        return prev.filter((x) => !posteriores.has(x));
+      }
+      if (!cuotaHabilitada(cuota, prev)) return prev;
+      return [...prev, id];
+    });
   };
 
   const toggleMedio = (id) => {
@@ -639,14 +686,17 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                 onClick={() => seleccionar(d)}
                 className="clientsearch-element-12"
               >
-                <span className="clientsearch-result-info">
-                  <strong className="clientsearch-element-13">
-                    {d.comprador}
-                  </strong>
-                  <span className="clientsearch-element-14">
-                    DNI {d.dni} · Lote {d.lote} · Debe {money(d.totalAdeudado)}
+                  <span className="clientsearch-result-info">
+                    <strong className="clientsearch-element-13">
+                      {d.comprador}
+                    </strong>
+                    <span className="clientsearch-element-14">
+                      DNI {d.dni} · Lote {d.lote}
+                      {puedeVerDeudaTotal && d.totalAdeudado != null
+                        ? ` · Debe ${money(d.totalAdeudado)}`
+                        : ""}
+                    </span>
                   </span>
-                </span>
                 <span className="clientsearch-element-15">Seleccionar →</span>
               </button>
             ))
@@ -813,10 +863,12 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                 <strong>{cuotasPendientesCount}</strong>
                 <span>Pendientes</span>
               </div>
-              <div className="collections-stat collections-stat-current">
-                <strong>{money(totalDeuda)}</strong>
-                <span>Deuda total</span>
-              </div>
+              {puedeVerDeudaTotal ? (
+                <div className="collections-stat collections-stat-current">
+                  <strong>{money(totalDeuda)}</strong>
+                  <span>Deuda total</span>
+                </div>
+              ) : null}
             </div>
           </div>
         )}

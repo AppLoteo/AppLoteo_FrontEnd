@@ -58,6 +58,7 @@ function VentaFormModal({
   onSaved,
   onReloadLots,
 }: VentaFormModalProps) {
+  const ventaDesdeReserva = Boolean(reserva);
   const loteInicial =
     lotes.find(
       (l) => l._id === (reserva?.loteId ?? initialLoteId ?? null),
@@ -74,9 +75,7 @@ function VentaFormModal({
   const [filtroManzana, setFiltroManzana] = useState(
     loteInicial ? getBlockName(loteInicial.block) : "",
   );
-  const [filtroLote, setFiltroLote] = useState(
-    loteInicial ? String(loteInicial._id) : "",
-  );
+  const [filtroLote, setFiltroLote] = useState("");
   const [fechaVenta, setFechaVenta] = useState(todayISO());
   const [planesPagoId, setPlanesPagoId] = useState<number | null>(
     reserva?.planesPagoId ?? null,
@@ -217,50 +216,32 @@ function VentaFormModal({
     [lotes, loteId, reserva],
   );
 
-  const opcionesLoteo = useMemo(
-    () => uniqueSorted(lotesDisponibles.map((l) => l.loteo)),
-    [lotesDisponibles],
-  );
-
-  const opcionesManzana = useMemo(() => {
-    const loteo = normalizeText(filtroLoteo);
-    return uniqueSorted(
-      lotesDisponibles
-        .filter((l) => !loteo || normalizeText(l.loteo) === loteo)
-        .map((l) => getBlockName(l.block)),
-    );
-  }, [lotesDisponibles, filtroLoteo]);
-
   const lotesFiltrados = useMemo(() => {
     const loteo = normalizeText(filtroLoteo);
     const manzana = normalizeText(filtroManzana);
-    return lotesDisponibles.filter((l) => {
-      if (loteo && normalizeText(l.loteo) !== loteo) return false;
-      if (manzana && normalizeText(getBlockName(l.block)) !== manzana)
+    const numero = normalizeText(filtroLote);
+    const list = lotesDisponibles.filter((l) => {
+      if (loteo && !normalizeText(l.loteo).includes(loteo)) return false;
+      if (manzana && !normalizeText(getBlockName(l.block)).includes(manzana))
         return false;
-      if (filtroLote && String(l._id) !== String(filtroLote)) return false;
+      if (numero && !normalizeText(String(l.id)).includes(numero)) return false;
       return true;
     });
-  }, [lotesDisponibles, filtroLoteo, filtroManzana, filtroLote]);
+    if (selectedLote && !list.some((l) => l._id === selectedLote._id))
+      return [selectedLote, ...list];
+    return list;
+  }, [lotesDisponibles, filtroLoteo, filtroManzana, filtroLote, selectedLote]);
 
-  const cambiarLoteo = (value: string) => {
-    setFiltroLoteo(value);
-    setFiltroManzana("");
-    setFiltroLote("");
-    setLoteId(null);
-  };
-
-  const cambiarManzana = (value: string) => {
-    setFiltroManzana(value);
-    setFiltroLote("");
-    setLoteId(null);
-  };
-
-  const cambiarLote = (value: string) => {
-    setFiltroLote(value);
-    setLoteId(value ? Number(value) : null);
-    clearFieldError("lote");
-  };
+  const pickerLotes = useMemo(
+    () =>
+      lotesFiltrados.map((l) => ({
+        id: l._id,
+        title: `Lote ${l.id}`,
+        subtitle: `Mz ${getBlockName(l.block)} · ${l.loteo}`,
+        meta: `Precio ${money(l.precioListaNumber ?? l.precioNumber ?? 0)}`,
+      })),
+    [lotesFiltrados],
+  );
 
   const precioLote = selectedLote
     ? Number(selectedLote.precioListaNumber ?? selectedLote.precioNumber ?? 0)
@@ -275,7 +256,14 @@ function VentaFormModal({
     entregaNum,
   );
   const hayReserva = Boolean(reserva);
-  const avisoAnticipo = calculo.anticipoRequerido > 0;
+  const avisoAnticipo =
+    !calculo.esPlanSinCuotas && calculo.anticipoRequerido > 0;
+  const avisoPlanSinCuotas =
+    Boolean(planDetalle) &&
+    loteId &&
+    precioLote > 0 &&
+    calculo.esPlanSinCuotas &&
+    !calculo.cubreTotalSinCuotas;
   const opcionesPlanes = planes.map((p) => ({
     value: String(p.id),
     label: p.nombre,
@@ -295,7 +283,7 @@ function VentaFormModal({
       nextErrors.fechaVenta = "La fecha de la venta es obligatoria.";
     if (!planesPagoId) {
       nextErrors.plan = "Seleccioná un plan de pago.";
-    } else if (calculo.cantidadCuotas <= 0) {
+    } else if (!calculo.esPlanSinCuotas && calculo.cantidadCuotas <= 0) {
       nextErrors.plan =
         "El plan seleccionado no tiene una cantidad de cuotas válida.";
     }
@@ -304,7 +292,12 @@ function VentaFormModal({
     } else if (entregaExcedePrecio) {
       nextErrors.entrega = "La entrega no puede superar el precio del lote.";
     } else if (loteId && precioLote > 0 && planesPagoId) {
-      if (!calculo.financiacionValida) {
+      if (calculo.esPlanSinCuotas) {
+        if (!calculo.cubreTotalSinCuotas) {
+          nextErrors.entrega =
+            "Falta completar el monto total del precio del inmueble. La suma de la entrega y la seña de reserva debe cubrir el importe total a pagar.";
+        }
+      } else if (!calculo.financiacionValida) {
         nextErrors.entrega = "La suma de reserva y entrega no puede superar el precio final del lote.";
       } else if (!calculo.cumpleAnticipo) {
         nextErrors.entrega =
@@ -326,7 +319,7 @@ function VentaFormModal({
         telefono: g.telefono.trim(),
         direccion: g.direccion.trim(),
       }))
-      .filter((g) => Object.values(g).some((v) => v.length > 0));
+      .filter((g) => Object.values(g).some((v) => String(v).trim().length > 0));
 
     const payload = {
       compradorId: clienteId,
@@ -363,69 +356,51 @@ function VentaFormModal({
 
         <section className="reserva-form-section">
           <h3>1. Cliente</h3>
-          <PaginatedPicker
-            title="Seleccionar cliente"
-            items={clientesFiltrados.map((c) => ({
-              id: c.id,
-              title: `${c.nombre} ${c.apellido}`.trim(),
-              subtitle: `DNI ${c.dni}`,
-              meta: c.email || c.telefono || "",
-            }))}
-            selectedId={clienteId}
-            onSelect={(id) => {
-              setClienteId(id === null ? null : Number(id));
-              clearFieldError("cliente");
-            }}
-            error={errors.cliente}
-            searchInputs={[
-              {
-                value: nombreCliente,
-                onChange: setNombreCliente,
-                placeholder: "Buscar por nombre y apellido",
-              },
-              {
-                value: dniCliente,
-                onChange: (value) => setDniCliente(value.replace(/\D/g, "")),
-                placeholder: "Buscar por DNI",
-                inputMode: "numeric",
-                maxLength: 8,
-              },
-            ]}
-            emptyLabel="No se encontraron clientes con esos filtros."
-          />
+          {ventaDesdeReserva && selectedCliente ? (
+            <div className="reserva-lote-seleccionado">
+              <strong>{`${selectedCliente.nombre} ${selectedCliente.apellido}`.trim()}</strong>
+              <span>DNI {selectedCliente.dni}</span>
+              {selectedCliente.email || selectedCliente.telefono ? (
+                <span>{selectedCliente.email || selectedCliente.telefono}</span>
+              ) : null}
+            </div>
+          ) : (
+            <PaginatedPicker
+              title="Seleccionar cliente"
+              items={clientesFiltrados.map((c) => ({
+                id: c.id,
+                title: `${c.nombre} ${c.apellido}`.trim(),
+                subtitle: `DNI ${c.dni}`,
+                meta: c.email || c.telefono || "",
+              }))}
+              selectedId={clienteId}
+              onSelect={(id) => {
+                setClienteId(id === null ? null : Number(id));
+                clearFieldError("cliente");
+              }}
+              error={errors.cliente}
+              searchInputs={[
+                {
+                  value: nombreCliente,
+                  onChange: setNombreCliente,
+                  placeholder: "Buscar por nombre y apellido",
+                },
+                {
+                  value: dniCliente,
+                  onChange: (value) => setDniCliente(value.replace(/\D/g, "")),
+                  placeholder: "Buscar por DNI",
+                  inputMode: "numeric",
+                  maxLength: 8,
+                },
+              ]}
+              emptyLabel="No se encontraron clientes con esos filtros."
+            />
+          )}
         </section>
 
         <section className="reserva-form-section">
           <h3>2. Lote</h3>
-          <div className="reserva-lote-filters">
-            <SelectField
-              label="Loteo"
-              placeholder="Todos los loteos"
-              options={opcionesLoteo}
-              value={filtroLoteo}
-              onChange={(event) => cambiarLoteo(event.target.value)}
-            />
-            <SelectField
-              label="Manzana"
-              placeholder="Todas las manzanas"
-              options={opcionesManzana}
-              value={filtroManzana}
-              disabled={!filtroLoteo}
-              onChange={(event) => cambiarManzana(event.target.value)}
-            />
-            <SelectField
-              label="Lote"
-              placeholder="Todos los lotes"
-              options={lotesFiltrados.map((l) => ({
-                value: String(l._id),
-                label: `Lote ${l.id} · Mz ${getBlockName(l.block)} · ${l.loteo}`,
-              }))}
-              value={filtroLote}
-              error={errors.lote}
-              onChange={(event) => cambiarLote(event.target.value)}
-            />
-          </div>
-          {selectedLote ? (
+          {ventaDesdeReserva && selectedLote ? (
             <div className="reserva-lote-seleccionado">
               <strong>Lote {selectedLote.id}</strong>
               <span>
@@ -440,9 +415,37 @@ function VentaFormModal({
               </span>
             </div>
           ) : (
-            <p className="reserva-lote-vacio">
-              Elegí el lote para continuar.
-            </p>
+            <PaginatedPicker
+              title="Lotes disponibles"
+              items={pickerLotes}
+              selectedId={loteId}
+              onSelect={(id) => {
+                if (ventaDesdeReserva) return;
+                setLoteId(id != null ? Number(id) : null);
+                clearFieldError("lote");
+              }}
+              pageSize={5}
+              error={errors.lote}
+              searchInputs={[
+                {
+                  value: filtroLoteo,
+                  onChange: setFiltroLoteo,
+                  placeholder: "Buscar por loteo",
+                },
+                {
+                  value: filtroManzana,
+                  onChange: setFiltroManzana,
+                  placeholder: "Buscar por manzana",
+                },
+                {
+                  value: filtroLote,
+                  onChange: (value) => setFiltroLote(value.replace(/\D/g, "")),
+                  placeholder: "Buscar por número de lote",
+                  inputMode: "numeric",
+                },
+              ]}
+              emptyLabel="No se encontraron lotes con esos filtros."
+            />
           )}
         </section>
 
@@ -508,6 +511,14 @@ function VentaFormModal({
               <strong>{money(calculo.totalAnticipo)}</strong>; faltan{" "}
               <strong>{money(calculo.faltaAnticipo)}</strong> para poder generar
               la venta.
+            </div>
+          ) : null}
+
+          {avisoPlanSinCuotas ? (
+            <div className="venta-aviso venta-aviso-amarillo">
+              Falta completar el monto total del precio del inmueble. La suma de
+              la entrega y la seña de reserva debe cubrir el importe total a
+              pagar.
             </div>
           ) : null}
 
@@ -689,13 +700,6 @@ function VentaFormModal({
           <Button
             type="button"
             onClick={guardar}
-            disabled={
-              saving ||
-              entregaNegativa ||
-              entregaExcedePrecio ||
-              !calculo.financiacionValida ||
-              (loteId && precioLote > 0 && planesPagoId ? !calculo.cumpleAnticipo : false)
-            }
           >
             {saving ? "Generando..." : "Generar venta"}
           </Button>
