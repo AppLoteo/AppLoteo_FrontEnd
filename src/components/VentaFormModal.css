@@ -52,6 +52,12 @@
   margin-bottom: 0.5rem;
 }
 
+.venta-garante-empty {
+  margin: 0 0 0.75rem;
+  color: var(--muted-text);
+  font-size: 0.9rem;
+}
+
 .venta-boleto {
   display: flex;
   flex-wrap: wrap;

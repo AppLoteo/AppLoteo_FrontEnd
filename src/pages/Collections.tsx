@@ -80,6 +80,8 @@ const fechaCorta = (iso) => formatDate(iso) || "-";
 // COLLECTIONS
 // =====================================================
 
+const CUOTAS_POR_PAGINA = 10;
+
 function Collections({ standalone = false }: { standalone?: boolean }) {
   // ---------------------------------------------------
   // DATOS
@@ -105,6 +107,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   const [submitError, setSubmitError] = useState("");
   const [done, setDone] = useState(false);
   const [ultimoCobro, setUltimoCobro] = useState(null);
+  const [cuotasPage, setCuotasPage] = useState(1);
 
   // historial
   const [showHistorial, setShowHistorial] = useState(false);
@@ -263,6 +266,24 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     () => cuotas.filter((c) => Number(c.saldo) > 0),
     [cuotas],
   );
+
+  const cuotasTotalPages = Math.max(
+    1,
+    Math.ceil(cuotasPendientes.length / CUOTAS_POR_PAGINA),
+  );
+  const cuotasPageSafe = Math.min(cuotasPage, cuotasTotalPages);
+  const cuotasPendientesPagina = useMemo(() => {
+    const start = (cuotasPageSafe - 1) * CUOTAS_POR_PAGINA;
+    return cuotasPendientes.slice(start, start + CUOTAS_POR_PAGINA);
+  }, [cuotasPendientes, cuotasPageSafe]);
+
+  useEffect(() => {
+    setCuotasPage(1);
+  }, [clienteSel?.id, cuenta?.ventas?.[0]?.venta?.id]);
+
+  useEffect(() => {
+    if (cuotasPage > cuotasTotalPages) setCuotasPage(cuotasTotalPages);
+  }, [cuotasPage, cuotasTotalPages]);
 
   const totalDeuda = useMemo(
     () => cuotas.reduce((a, c) => a + Number(c.saldo || 0), 0),
@@ -958,7 +979,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                             Este cliente no tiene cuotas pendientes.
                           </small>
                         )}
-                        {cuotasPendientes.map((c) => {
+                        {cuotasPendientesPagina.map((c) => {
                           const habilitada = cuotaHabilitada(c);
                           return (
                             <label
@@ -992,6 +1013,46 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                           );
                         })}
                       </div>
+                      {cuotasPendientes.length > CUOTAS_POR_PAGINA && (
+                        <div className="collections-cuotas-pagination">
+                          <small>
+                            Mostrando {(cuotasPageSafe - 1) * CUOTAS_POR_PAGINA + 1}
+                            -
+                            {Math.min(
+                              cuotasPageSafe * CUOTAS_POR_PAGINA,
+                              cuotasPendientes.length,
+                            )}{" "}
+                            de {cuotasPendientes.length} cuotas
+                          </small>
+                          <div className="collections-cuotas-pagination-actions">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={cuotasPageSafe <= 1}
+                              onClick={() =>
+                                setCuotasPage((p) => Math.max(1, p - 1))
+                              }
+                            >
+                              Anterior
+                            </Button>
+                            <span className="collections-cuotas-page">
+                              {cuotasPageSafe} / {cuotasTotalPages}
+                            </span>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              disabled={cuotasPageSafe >= cuotasTotalPages}
+                              onClick={() =>
+                                setCuotasPage((p) =>
+                                  Math.min(cuotasTotalPages, p + 1),
+                                )
+                              }
+                            >
+                              Siguiente
+                            </Button>
+                          </div>
+                        </div>
+                      )}
                     </div>
                   )}
 

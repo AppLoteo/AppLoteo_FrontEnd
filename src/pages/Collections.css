@@ -344,6 +344,32 @@
   padding-top: 1.25rem;
 }
 
+/* PAGINACION CUOTAS */
+
+.collections-cuotas-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.collections-cuotas-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collections-cuotas-page {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
 
 /* PANTALLA DE ÉXITO */
 

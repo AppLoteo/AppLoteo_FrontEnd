@@ -95,7 +95,7 @@ function VentaFormModal({
       telefono: string;
       direccion: string;
     }[]
-  >([{ nombre: "", apellido: "", dni: "", telefono: "", direccion: "" }]);
+  >([]);
   const [boleto, setBoleto] = useState<{
     url: string;
     filename: string;
@@ -581,19 +581,22 @@ function VentaFormModal({
 
         <section className="reserva-form-section">
           <h3>4. Garante(s)</h3>
+          {garantes.length === 0 ? (
+            <p className="venta-garante-empty">
+              Podés agregar hasta 2 garantes (opcional).
+            </p>
+          ) : null}
           {garantes.map((garante, index) => (
             <div key={index} className="venta-garante">
               <div className="venta-garante-head">
                 <strong>Garante {index + 1}</strong>
-                {garantes.length > 1 ? (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => quitarGarante(index)}
-                  >
-                    Quitar
-                  </Button>
-                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => quitarGarante(index)}
+                >
+                  Quitar
+                </Button>
               </div>
               <div className="reserva-form-grid">
                 <Field
@@ -644,14 +647,11 @@ function VentaFormModal({
               </div>
             </div>
           ))}
-          <Button
-            type="button"
-            variant="outline"
-            onClick={agregarGarante}
-            disabled={garantes.length >= 2}
-          >
-            Agregar garante
-          </Button>
+          {garantes.length < 2 ? (
+            <Button type="button" variant="outline" onClick={agregarGarante}>
+              Agregar garante
+            </Button>
+          ) : null}
         </section>
 
         <section className="reserva-form-section">
