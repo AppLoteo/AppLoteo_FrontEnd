@@ -453,7 +453,6 @@ function ReservaFormModal({
           <Button
             type="button"
             onClick={guardar}
-            disabled={saving || String(monto).trim().startsWith("-") || toNumber(monto) <= 0 || (!!vencimiento && !!fechaReserva && vencimiento < fechaReserva) || (!esEdicion && !!vencimiento && vencimiento < todayISO())}
           >
             {saving
               ? "Guardando..."
