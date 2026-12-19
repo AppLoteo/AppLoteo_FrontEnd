@@ -62,7 +62,6 @@ export const ESTADO_OPTIONS: { value: VentaEstado | ""; label: string }[] = [
   { value: "", label: "Todos los estados" },
   { value: "ACTIVA", label: "Activa" },
   { value: "FINALIZADA", label: "Finalizada" },
-  { value: "CANCELADA", label: "Cancelada" },
 ];
 
 const redondear = (valor: number): number =>

@@ -27,11 +27,7 @@ import "../components/ClientSearch.css";
 // CONSTANTES
 // =====================================================
 
-const PAYMENT_TYPES = [
-  "Pago de cuota",
-  "Pago a cuenta de deuda",
-  "Pago libre",
-];
+const PAYMENT_TYPES = ["Pago cuota/s", "Pago libre"];
 
 const CURRENCIES = [
   "Pesos argentinos (ARS)",
@@ -39,7 +35,7 @@ const CURRENCIES = [
 ];
 
 const DEFAULT_VALUES = {
-  paymentType: "Pago de cuota",
+  paymentType: "Pago cuota/s",
   amount: "",
   currency: "Dólares estadounidenses (USD)",
   paymentDate: todayISO(),
@@ -53,15 +49,30 @@ const DEFAULT_VALUES = {
 const money = (n) => moneyPrecise(n);
 
 const toNumber = (value) => {
-  const clean = String(value ?? "")
-    .replace(/\./g, "")
-    .replace(",", ".")
-    .replace(/[^0-9.\-]/g, "");
-  const normalized = clean.startsWith("-")
-    ? "-" + clean.slice(1).replace(/-/g, "")
-    : clean.replace(/-/g, "");
-  const n = Number(normalized);
+  const raw = String(value ?? "").trim().replace(/\s/g, "");
+  if (!raw) return 0;
+  let s = raw.replace(/[^0-9,.\-]/g, "");
+  const hasComma = s.includes(",");
+  const hasDot = s.includes(".");
+  if (hasComma && hasDot) {
+    s = s.replace(/\./g, "").replace(",", ".");
+  } else if (hasComma) {
+    s = s.replace(",", ".");
+  } else if (hasDot && (s.match(/\./g) || []).length > 1) {
+    s = s.replace(/\./g, "");
+  }
+  const neg = s.startsWith("-");
+  s = s.replace(/-/g, "");
+  const n = Number((neg ? "-" : "") + s);
   return Number.isFinite(n) ? n : 0;
+};
+
+const toCents = (value: any) => Math.round((toNumber(value) + Number.EPSILON) * 100);
+const moneyDiffLabel = (a: number, b: number) => {
+  const diff = toCents(a) - toCents(b);
+  if (diff === 0) return "Los importes coinciden.";
+  const abs = money(Math.abs(diff) / 100);
+  return diff < 0 ? `Falta ${abs} para alcanzar el importe a pagar.` : `Sobran ${abs} respecto del importe a pagar.`;
 };
 
 const soloNumeros = (s) => String(s ?? "").replace(/[^0-9]/g, "");
@@ -391,6 +402,24 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     });
   };
 
+  // Sugerir importe: saldo de las cuotas seleccionadas
+  const sugerido = useMemo(() => {
+    const total = cuotas
+      .filter((c) => selectedCuotas.includes(c.id))
+      .reduce((a, c) => a + Number(c.saldo || 0), 0);
+    return Math.round((total + Number.EPSILON) * 100) / 100;
+  }, [cuotas, selectedCuotas]);
+
+  const importeAPagar = useMemo(() => {
+    if (paymentType === "Pago cuota/s") return sugerido;
+    return toNumber(amount);
+  }, [paymentType, sugerido, amount]);
+
+  const totalMedios = useMemo(
+    () => Math.round(selectedMedios.reduce((a, m) => a + toNumber(m.importe), 0) * 100) / 100,
+    [selectedMedios],
+  );
+
   const toggleMedio = (id) => {
     setSubmitError("");
     const medio = medios.find((m) => m.id === id);
@@ -405,27 +434,36 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   };
 
   const setImporteMedio = (id, value) => {
+    const clean = String(value ?? "").replace(/[^0-9.,]/g, "").replace(",", ".");
     setSelectedMedios((prev) =>
-      prev.map((x) => (x.medioPagoId === id ? { ...x, importe: value } : x)),
+      prev.map((x) => (x.medioPagoId === id ? { ...x, importe: clean } : x)),
     );
   };
 
-  // Sugerir importe: saldo de las cuotas seleccionadas
-  const sugerido = useMemo(() => {
-    const total = cuotas
-      .filter((c) => selectedCuotas.includes(c.id))
-      .reduce((a, c) => a + Number(c.saldo || 0), 0);
-    return total;
-  }, [cuotas, selectedCuotas]);
+  const importesCoinciden = toCents(importeAPagar) > 0 && toCents(importeAPagar) === toCents(totalMedios);
+  const mediosValidos = selectedMedios.length > 0 && selectedMedios.every((m) => toNumber(m.importe) > 0);
+  const puedeConfirmar =
+    !!clienteSel &&
+    !!ventaActiva &&
+    !saving &&
+    toCents(importeAPagar) > 0 &&
+    mediosValidos &&
+    importesCoinciden &&
+    (paymentType !== "Pago cuota/s" || selectedCuotas.length > 0);
 
-  // ---------------------------------------------------
-  // AUTOCOMPLETAR IMPORTE Y MEDIOS (comodidad)
-  // ---------------------------------------------------
+  // Sin autocompletado forzado: el importe de cada medio lo ingresa el usuario.
+
   useEffect(() => {
-    if (paymentType === "Pago de cuota" && sugerido > 0) {
-      setValue("amount", String(Math.round(sugerido)));
+    if (paymentType === "Pago cuota/s") {
+      setValue("amount", sugerido > 0 ? sugerido.toFixed(2) : "", { shouldValidate: true });
     }
   }, [sugerido, paymentType, setValue]);
+
+  useEffect(() => {
+    if (paymentType === "Pago libre") {
+      setSelectedCuotas([]);
+    }
+  }, [paymentType]);
 
   // Si la venta tiene un medio acordado, lo dejamos marcado por defecto
   useEffect(() => {
@@ -462,17 +500,14 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
       return;
     }
 
-    const total = toNumber(amount);
-    const amountRaw = String(amount ?? "").trim();
-    if (amountRaw.startsWith("-") || total <= 0) {
+    const total = importeAPagar;
+    const amountRaw = String(paymentType === "Pago cuota/s" ? total : amount ?? "").trim();
+    if (amountRaw.startsWith("-") || toCents(total) <= 0) {
       setSubmitError("Ingresá un importe mayor a cero (no se permiten valores negativos).");
       return;
     }
 
-    if (
-      paymentType === "Pago de cuota" &&
-      selectedCuotas.length === 0
-    ) {
+    if (paymentType === "Pago cuota/s" && selectedCuotas.length === 0) {
       setSubmitError("Seleccioná al menos una cuota para cobrar.");
       return;
     }
@@ -482,31 +517,24 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
       return;
     }
 
-    // Repartir el importe entre los medios marcados.
     const conImporte = selectedMedios.map((m) => ({
       ...m,
       importeNum: toNumber(m.importe),
     }));
-    const sumaCargada = conImporte.reduce((a, m) => a + m.importeNum, 0);
-
-    let mediosPayload;
-    if (selectedMedios.length === 1) {
-      // Un solo medio: toma el importe total.
-      mediosPayload = [
-        { medioPagoId: selectedMedios[0].medioPagoId, importe: total },
-      ];
-    } else if (Math.abs(sumaCargada - total) < 0.01) {
-      // Varios medios con montos que suman el total.
-      mediosPayload = conImporte.map((m) => ({
-        medioPagoId: m.medioPagoId,
-        importe: m.importeNum,
-      }));
-    } else {
-      setSubmitError(
-        "Cargá el importe de cada medio de pago para que la suma coincida con el total.",
-      );
+    if (conImporte.some((m) => toCents(m.importeNum) <= 0)) {
+      setSubmitError("Cada medio de pago activado debe tener un importe mayor que cero.");
       return;
     }
+    const sumaCargada = Math.round(conImporte.reduce((a, m) => a + m.importeNum, 0) * 100) / 100;
+    if (toCents(sumaCargada) !== toCents(total)) {
+      setSubmitError("El total de medios de pago debe coincidir exactamente con el importe a pagar.");
+      return;
+    }
+
+    const mediosPayload = conImporte.map((m) => ({
+      medioPagoId: m.medioPagoId,
+      importe: m.importeNum,
+    }));
 
     setSaving(true);
     try {
@@ -517,9 +545,8 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
         moneda: currency?.toLowerCase().includes("dólar") ? "USD" : "ARS",
         observaciones: String(watch("observations") || "").trim() || null,
         comprobanteUrl: comprobante || null,
-        cuotaIds:
-          paymentType === "Pago de cuota" ? selectedCuotas : undefined,
-        tipoPago: paymentType,
+        cuotaIds: paymentType === "Pago cuota/s" ? selectedCuotas : undefined,
+        tipoPago: paymentType === "Pago cuota/s" ? "Pago cuota/s" : "Pago libre",
         mediosPago: mediosPayload,
       });
 
@@ -966,34 +993,24 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                   />
 
                   {/* CUOTAS A COBRAR */}
-                  {paymentType === "Pago de cuota" && (
+                  {paymentType === "Pago cuota/s" && (
                     <div className="collections-payment-methods">
                       <div className="collections-payment-header">
                         <span>Cuotas a cobrar</span>
-                        <small>Podés seleccionar una o varias cuotas</small>
+                        <small>Seleccioná cuotas pendientes en orden secuencial</small>
                       </div>
 
                       <div className="collections-payment-options">
                         {cuotasPendientes.length === 0 && (
-                          <small>
-                            Este cliente no tiene cuotas pendientes.
-                          </small>
+                          <small>Este cliente no tiene cuotas pendientes.</small>
                         )}
                         {cuotasPendientesPagina.map((c) => {
                           const habilitada = cuotaHabilitada(c);
                           return (
                             <label
                               key={c.id}
-                              className={`collections-payment-option ${
-                                habilitada
-                                  ? ""
-                                  : "collections-payment-option-disabled"
-                              }`}
-                              title={
-                                habilitada
-                                  ? undefined
-                                  : "Debés abonar las cuotas anteriores antes de esta cuota."
-                              }
+                              className={`collections-payment-option ${habilitada ? "" : "collections-payment-option-disabled"}`}
+                              title={habilitada ? undefined : "Debés abonar las cuotas anteriores antes de esta cuota."}
                             >
                               <input
                                 type="checkbox"
@@ -1002,12 +1019,8 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                                 onChange={() => toggleCuota(c.id)}
                               />
                               <span>
-                                Cuota {c.numero} de {cuotas.length} ·{" "}
-                                {money(c.saldo)} · vence{" "}
-                                {fechaCorta(fechaDeCuota(c))}
-                                {!habilitada
-                                  ? " · Aboná primero las cuotas anteriores"
-                                  : ""}
+                                Cuota {c.numero} de {cuotas.length} · {money(c.saldo)} · vence {fechaCorta(fechaDeCuota(c))}
+                                {!habilitada ? " · Aboná primero las cuotas anteriores" : ""}
                               </span>
                             </label>
                           );
@@ -1016,40 +1029,12 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                       {cuotasPendientes.length > CUOTAS_POR_PAGINA && (
                         <div className="collections-cuotas-pagination">
                           <small>
-                            Mostrando {(cuotasPageSafe - 1) * CUOTAS_POR_PAGINA + 1}
-                            -
-                            {Math.min(
-                              cuotasPageSafe * CUOTAS_POR_PAGINA,
-                              cuotasPendientes.length,
-                            )}{" "}
-                            de {cuotasPendientes.length} cuotas
+                            Mostrando {(cuotasPageSafe - 1) * CUOTAS_POR_PAGINA + 1}-{Math.min(cuotasPageSafe * CUOTAS_POR_PAGINA, cuotasPendientes.length)} de {cuotasPendientes.length} cuotas
                           </small>
                           <div className="collections-cuotas-pagination-actions">
-                            <Button
-                              type="button"
-                              variant="outline"
-                              disabled={cuotasPageSafe <= 1}
-                              onClick={() =>
-                                setCuotasPage((p) => Math.max(1, p - 1))
-                              }
-                            >
-                              Anterior
-                            </Button>
-                            <span className="collections-cuotas-page">
-                              {cuotasPageSafe} / {cuotasTotalPages}
-                            </span>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              disabled={cuotasPageSafe >= cuotasTotalPages}
-                              onClick={() =>
-                                setCuotasPage((p) =>
-                                  Math.min(cuotasTotalPages, p + 1),
-                                )
-                              }
-                            >
-                              Siguiente
-                            </Button>
+                            <Button type="button" variant="outline" disabled={cuotasPageSafe <= 1} onClick={() => setCuotasPage((p) => Math.max(1, p - 1))}>Anterior</Button>
+                            <span className="collections-cuotas-page">{cuotasPageSafe} / {cuotasTotalPages}</span>
+                            <Button type="button" variant="outline" disabled={cuotasPageSafe >= cuotasTotalPages} onClick={() => setCuotasPage((p) => Math.min(cuotasTotalPages, p + 1))}>Siguiente</Button>
                           </div>
                         </div>
                       )}
@@ -1057,86 +1042,55 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                   )}
 
                   {/* IMPORTE */}
-                  <Field
-                    label="Importe recibido *"
-                    placeholder="Ej. 420000"
-                    inputMode="decimal"
-                    error={errors.amount?.message}
-                    {...register("amount", {
-                      required: "Ingresá el importe recibido.",
-                      validate: (v) => {
-                        const raw = String(v ?? "").trim();
-                        if (raw.startsWith("-")) return "El importe no puede ser negativo.";
-                        return toNumber(v) > 0 || "Ingresá un importe válido mayor a cero.";
-                      },
-                    })}
-                  />
-
-                  {/* MONEDA */}
-                  <SelectField
-                    label="Moneda"
-                    options={CURRENCIES}
-                    value={currency || ""}
-                    onChange={(e) =>
-                      setValue("currency", e.target.value, {
-                        shouldDirty: true,
-                      })
-                    }
-                  />
-
-                  {/* FECHA */}
-                  <Field
-                    label="Fecha de cobro *"
-                    type="date"
-                    error={errors.paymentDate?.message}
-                    {...register("paymentDate", {
-                      required: "Ingresá la fecha de cobro.",
-                    })}
-                  />
+                  {paymentType === "Pago libre" ? (
+                    <Field
+                      label="Importe a cobrar (pago libre) *"
+                      placeholder="Ej. 420000"
+                      inputMode="decimal"
+                      error={errors.amount?.message}
+                      {...register("amount", {
+                        required: "Ingresá el importe a cobrar.",
+                        validate: (v) => {
+                          const raw = String(v ?? "").trim();
+                          if (raw.startsWith("-")) return "El importe no puede ser negativo.";
+                          return toNumber(v) > 0 || "Ingresá un importe válido mayor a cero.";
+                        },
+                      })}
+                    />
+                  ) : (
+                    <Field
+                      label="Importe a pagar (suma de cuotas seleccionadas)"
+                      placeholder="Seleccioná cuotas"
+                      inputMode="decimal"
+                      readOnly
+                      value={amount || ""}
+                    />
+                  )}
 
                   {/* MEDIOS DE PAGO */}
                   <div className="collections-payment-methods">
                     <div className="collections-payment-header">
                       <span>Medios de pago *</span>
-                      <small>
-                        Marcá uno o varios. Con varios, cargá el importe de
-                        cada uno.
-                      </small>
+                      <small>Marcá uno o varios y cargá el importe de cada uno.</small>
                     </div>
 
                     <div className="collections-payment-options">
-                      {medios.length === 0 && (
-                        <small>
-                          No hay medios de pago cargados en el sistema.
-                        </small>
-                      )}
+                      {medios.length === 0 && <small>No hay medios de pago cargados en el sistema.</small>}
                       {medios.map((m) => {
-                        const sel = selectedMedios.find(
-                          (x) => x.medioPagoId === m.id,
-                        );
+                        const sel = selectedMedios.find((x) => x.medioPagoId === m.id);
                         return (
-                          <div
-                            key={m.id}
-                            className="collections-payment-option collections-payment-option-row"
-                          >
+                          <div key={m.id} className="collections-payment-option collections-payment-option-row">
                             <label className="collections-payment-check">
-                              <input
-                                type="checkbox"
-                                checked={!!sel}
-                                onChange={() => toggleMedio(m.id)}
-                              />
+                              <input type="checkbox" checked={!!sel} onChange={() => toggleMedio(m.id)} />
                               <span>{m.nombre}</span>
                             </label>
-
-                            {sel && selectedMedios.length > 1 && (
+                            {sel && (
                               <input
                                 className="collections-medio-importe"
                                 placeholder="Importe"
                                 inputMode="decimal"
                                 value={sel.importe}
-                                onChange={(e) =>
-                                  setImporteMedio(m.id, e.target.value)
-                                }
+                                onChange={(e) => setImporteMedio(m.id, e.target.value)}
                               />
                             )}
                           </div>
@@ -1144,6 +1098,46 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                       })}
                     </div>
                   </div>
+
+                  <div className="collections-payment-methods">
+                    <div className="collections-payment-header">
+                      <span>Resumen del cobro</span>
+                      <small>La confirmación se habilita cuando los importes coinciden.</small>
+                    </div>
+                    <div className="collections-payment-options">
+                      <div className="collections-payment-option">
+                        <span><strong>Importe a pagar:</strong> {money(importeAPagar)}</span>
+                        <small style={{ display: "block", color: "#64748b" }}>
+                          {paymentType === "Pago cuota/s" ? "Suma de cuotas seleccionadas" : "Importe ingresado en pago libre"}
+                        </small>
+                      </div>
+                      <div className="collections-payment-option">
+                        <span><strong>Total de medios de pago:</strong> {money(totalMedios)}</span>
+                        <small style={{ display: "block", color: "#64748b" }}>Suma de importes ingresados por medio</small>
+                      </div>
+                      <div className="collections-payment-option">
+                        <span style={{ color: toCents(importeAPagar) === toCents(totalMedios) ? "#166534" : "#9a3412" }}>
+                          <strong>Diferencia:</strong> {moneyDiffLabel(totalMedios, importeAPagar)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* MONEDA */}
+                  <SelectField
+                    label="Moneda"
+                    options={CURRENCIES}
+                    value={currency || ""}
+                    onChange={(e) => setValue("currency", e.target.value, { shouldDirty: true })}
+                  />
+
+                  {/* FECHA */}
+                  <Field
+                    label="Fecha de cobro *"
+                    type="date"
+                    error={errors.paymentDate?.message}
+                    {...register("paymentDate", { required: "Ingresá la fecha de cobro." })}
+                  />
 
                   {/* COMPROBANTE */}
                   <div className="collections-observations">
@@ -1186,7 +1180,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                 )}
 
                 <div className="collections-actions">
-                  <Button onClick={registrar} disabled={saving}>
+                  <Button onClick={registrar} >
                     <CircleDollarSign className="collections-icon" />
                     {saving ? "Registrando..." : "Registrar cobro"}
                   </Button>

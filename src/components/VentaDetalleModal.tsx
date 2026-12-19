@@ -205,8 +205,8 @@ function VentaDetalleModal({ venta, onClose }: VentaDetalleModalProps) {
                       <td data-label="Vencimiento">
                         {formatDate(cuota.fechaVencimiento) || "-"}
                       </td>
-                      <td data-label="Importe">{money(cuota.importe)}</td>
-                      <td data-label="Saldo">{moneyUp(cuota.saldo)}</td>
+                      <td data-label="Importe">{moneyPrecise(cuota.importe)}</td>
+                      <td data-label="Saldo">{moneyPrecise(cuota.saldo)}</td>
                       <td data-label="Estado">{cuota.estado}</td>
                     </tr>
                   ))}

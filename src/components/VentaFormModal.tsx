@@ -35,6 +35,28 @@ const uniqueSorted = (values: string[]): string[] =>
     a.localeCompare(b, "es", { numeric: true, sensitivity: "base" }),
   );
 
+type GaranteForm = {
+  nombre: string;
+  apellido: string;
+  dni: string;
+  telefono: string;
+  direccion: string;
+};
+type GaranteErrors = Partial<Record<keyof GaranteForm, string>>;
+
+const NOMBRE_REGEX = /^[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]+$/;
+const soloLetras = (value: string) =>
+  value.replace(/[^A-Za-zÁÉÍÓÚÜÑáéíóúüñ' -]/g, "").slice(0, 50);
+const soloDigitos = (value: string, max: number) =>
+  value.replace(/\D/g, "").slice(0, max);
+const toCents = (value: number) => Math.round((Number(value) + Number.EPSILON) * 100);
+const diffMoneyLabel = (actual: number, esperado: number) => {
+  const diff = toCents(actual) - toCents(esperado);
+  if (diff === 0) return "";
+  const abs = Math.abs(diff) / 100;
+  return diff < 0 ? `Falta ${moneyPrecise(abs)}.` : `Excede ${moneyPrecise(abs)}.`;
+};
+
 interface VentaFormModalProps {
   clientes: ClienteItem[];
   lotes: LoteItem[];
@@ -87,15 +109,8 @@ function VentaFormModal({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [garantes, setGarantes] = useState<
-    {
-      nombre: string;
-      apellido: string;
-      dni: string;
-      telefono: string;
-      direccion: string;
-    }[]
-  >([]);
+  const [garanteErrors, setGaranteErrors] = useState<Record<string, GaranteErrors>>({});
+  const [garantes, setGarantes] = useState<GaranteForm[]>([]);
   const [boleto, setBoleto] = useState<{
     url: string;
     filename: string;
@@ -104,10 +119,48 @@ function VentaFormModal({
   const errorRef = useRef<HTMLDivElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const actualizarGarante = (index: number, field: string, value: string) => {
+  const validarGarante = (g: GaranteForm): GaranteErrors => {
+    const e: GaranteErrors = {};
+    const nombre = g.nombre.trim();
+    const apellido = g.apellido.trim();
+    const dni = g.dni.trim();
+    const telefono = g.telefono.trim();
+    const direccion = g.direccion.trim();
+    if (!nombre) e.nombre = "El nombre es obligatorio.";
+    else if (nombre.length > 50) e.nombre = "El nombre debe tener hasta 50 caracteres.";
+    else if (!NOMBRE_REGEX.test(nombre)) e.nombre = "El nombre solo puede contener letras.";
+
+    if (!apellido) e.apellido = "El apellido es obligatorio.";
+    else if (apellido.length > 50) e.apellido = "El apellido debe tener hasta 50 caracteres.";
+    else if (!NOMBRE_REGEX.test(apellido)) e.apellido = "El apellido solo puede contener letras.";
+
+    if (!dni) e.dni = "El DNI es obligatorio.";
+    else if (!/^\d{7,8}$/.test(dni)) e.dni = "El DNI debe tener entre 7 y 8 dígitos.";
+
+    if (!telefono) e.telefono = "El teléfono es obligatorio.";
+    else if (!/^\d{8,15}$/.test(telefono)) e.telefono = "El teléfono debe tener entre 8 y 15 dígitos.";
+
+    if (!direccion) e.direccion = "La dirección es obligatoria.";
+    else if (direccion.length > 50) e.direccion = "La dirección debe tener hasta 50 caracteres.";
+    return e;
+  };
+
+  const actualizarGarante = (index: number, field: keyof GaranteForm, value: string) => {
+    let nextValue = value;
+    if (field === "nombre" || field === "apellido") nextValue = soloLetras(value);
+    if (field === "dni") nextValue = soloDigitos(value, 8);
+    if (field === "telefono") nextValue = soloDigitos(value, 15);
+    if (field === "direccion") nextValue = value.slice(0, 50);
     setGarantes((prev) =>
-      prev.map((g, i) => (i === index ? { ...g, [field]: value } : g)),
+      prev.map((g, i) => (i === index ? { ...g, [field]: nextValue } : g)),
     );
+    setGaranteErrors((prev) => {
+      const row = prev[index];
+      if (!row?.[field]) return prev;
+      const nextRow = { ...row };
+      delete nextRow[field];
+      return { ...prev, [index]: nextRow };
+    });
   };
 
   const agregarGarante = () => {
@@ -120,6 +173,15 @@ function VentaFormModal({
 
   const quitarGarante = (index: number) => {
     setGarantes((prev) => prev.filter((_, i) => i !== index));
+    setGaranteErrors((prev) => {
+      const next: Record<string, GaranteErrors> = {};
+      Object.entries(prev).forEach(([k, v]) => {
+        const n = Number(k);
+        if (n < index) next[String(n)] = v;
+        if (n > index) next[String(n - 1)] = v;
+      });
+      return next;
+    });
   };
 
   const seleccionarBoleto = async (event: any) => {
@@ -264,6 +326,13 @@ function VentaFormModal({
     precioLote > 0 &&
     calculo.esPlanSinCuotas &&
     !calculo.cubreTotalSinCuotas;
+  const importeEsperadoValidacion =
+    calculo.esPlanSinCuotas ? calculo.importeTotalAPagar : calculo.anticipoRequerido;
+  const importeIngresadoValidacion = calculo.totalAnticipo;
+  const diferenciaValidacionLabel =
+    Boolean(planDetalle) && loteId && precioLote > 0 && importeEsperadoValidacion > 0
+      ? diffMoneyLabel(importeIngresadoValidacion, importeEsperadoValidacion)
+      : "";
   const opcionesPlanes = planes.map((p) => ({
     value: String(p.id),
     label: p.nombre,
@@ -301,25 +370,30 @@ function VentaFormModal({
         nextErrors.entrega = "La suma de reserva y entrega no puede superar el precio final del lote.";
       } else if (!calculo.cumpleAnticipo) {
         nextErrors.entrega =
-          `La reserva más la entrega deben cubrir el anticipo del plan. Faltan ${money(calculo.faltaAnticipo)}.`;
+          `La reserva más la entrega deben cubrir el anticipo del plan. ${diffMoneyLabel(calculo.totalAnticipo, calculo.anticipoRequerido) || `Faltan ${moneyPrecise(calculo.faltaAnticipo)}.`}`;
       }
     }
 
+    const nextGaranteErrors: Record<string, GaranteErrors> = {};
+    garantes.forEach((g, index) => {
+      const errs = validarGarante(g);
+      if (Object.keys(errs).length > 0) nextGaranteErrors[String(index)] = errs;
+    });
+
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length > 0) {
+    setGaranteErrors(nextGaranteErrors);
+    if (Object.keys(nextErrors).length > 0 || Object.keys(nextGaranteErrors).length > 0) {
       setTimeout(() => scrollToFirstError(".reserva-form"), 0);
       return;
     }
 
-    const garantesCargados = garantes
-      .map((g) => ({
-        nombre: g.nombre.trim(),
-        apellido: g.apellido.trim(),
-        dni: g.dni.trim(),
-        telefono: g.telefono.trim(),
-        direccion: g.direccion.trim(),
-      }))
-      .filter((g) => Object.values(g).some((v) => String(v).trim().length > 0));
+    const garantesCargados = garantes.map((g) => ({
+      nombre: g.nombre.trim(),
+      apellido: g.apellido.trim(),
+      dni: g.dni.trim(),
+      telefono: g.telefono.trim(),
+      direccion: g.direccion.trim(),
+    }));
 
     const payload = {
       compradorId: clienteId,
@@ -506,11 +580,10 @@ function VentaFormModal({
           {avisoAnticipo && !calculo.cumpleAnticipo ? (
             <div className="venta-aviso venta-aviso-amarillo">
               El plan requiere un anticipo de{" "}
-              <strong>{money(calculo.anticipoRequerido)}</strong>. La reserva
+              <strong>{moneyPrecise(calculo.anticipoRequerido)}</strong>. La reserva
               más la entrega suman{" "}
-              <strong>{money(calculo.totalAnticipo)}</strong>; faltan{" "}
-              <strong>{money(calculo.faltaAnticipo)}</strong> para poder generar
-              la venta.
+              <strong>{moneyPrecise(calculo.totalAnticipo)}</strong>.{" "}
+              <strong>{diferenciaValidacionLabel || `Falta ${moneyPrecise(calculo.faltaAnticipo)}.`}</strong>
             </div>
           ) : null}
 
@@ -518,7 +591,14 @@ function VentaFormModal({
             <div className="venta-aviso venta-aviso-amarillo">
               Falta completar el monto total del precio del inmueble. La suma de
               la entrega y la seña de reserva debe cubrir el importe total a
-              pagar.
+              pagar ({moneyPrecise(calculo.importeTotalAPagar)}).{" "}
+              <strong>{diferenciaValidacionLabel}</strong>
+            </div>
+          ) : null}
+
+          {Boolean(planDetalle) && loteId && precioLote > 0 && diferenciaValidacionLabel && calculo.cumpleAnticipo && !avisoPlanSinCuotas ? (
+            <div className={`venta-aviso ${diferenciaValidacionLabel.startsWith("Excede") ? "venta-aviso-amarillo" : "venta-aviso-verde"}`}>
+              La reserva más la entrega suman <strong>{moneyPrecise(calculo.totalAnticipo)}</strong>. {diferenciaValidacionLabel}
             </div>
           ) : null}
 
@@ -602,47 +682,49 @@ function VentaFormModal({
                 <Field
                   label="Nombre"
                   value={garante.nombre}
+                  maxLength={50}
                   onChange={(event) =>
                     actualizarGarante(index, "nombre", event.target.value)
                   }
+                  error={garanteErrors[String(index)]?.nombre}
                 />
                 <Field
                   label="Apellido"
                   value={garante.apellido}
+                  maxLength={50}
                   onChange={(event) =>
                     actualizarGarante(index, "apellido", event.target.value)
                   }
+                  error={garanteErrors[String(index)]?.apellido}
                 />
                 <Field
                   label="DNI"
                   inputMode="numeric"
                   value={garante.dni}
+                  maxLength={8}
                   onChange={(event) =>
-                    actualizarGarante(
-                      index,
-                      "dni",
-                      event.target.value.replace(/\D/g, ""),
-                    )
+                    actualizarGarante(index, "dni", event.target.value)
                   }
+                  error={garanteErrors[String(index)]?.dni}
                 />
                 <Field
                   label="Teléfono"
                   inputMode="numeric"
                   value={garante.telefono}
+                  maxLength={15}
                   onChange={(event) =>
-                    actualizarGarante(
-                      index,
-                      "telefono",
-                      event.target.value.replace(/\D/g, ""),
-                    )
+                    actualizarGarante(index, "telefono", event.target.value)
                   }
+                  error={garanteErrors[String(index)]?.telefono}
                 />
                 <Field
                   label="Dirección"
                   value={garante.direccion}
+                  maxLength={50}
                   onChange={(event) =>
                     actualizarGarante(index, "direccion", event.target.value)
                   }
+                  error={garanteErrors[String(index)]?.direccion}
                 />
               </div>
             </div>
