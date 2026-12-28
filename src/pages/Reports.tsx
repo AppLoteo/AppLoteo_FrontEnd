@@ -31,6 +31,12 @@ function Reports() {
   const [ventas, setVentas] = useState(null); // {totales, porManzana}
   const [deudores, setDeudores] = useState([]);
   const [showDeudores, setShowDeudores] = useState(false);
+  const [showCobranzas, setShowCobranzas] = useState(false);
+  const [desde, setDesde] = useState("");
+  const [hasta, setHasta] = useState("");
+  const [cobranzas, setCobranzas] = useState(null);
+  const [loadingCobranzas, setLoadingCobranzas] = useState(false);
+  const [errorCobranzas, setErrorCobranzas] = useState("");
 
   useEffect(() => {
     let cancel = false;
@@ -66,7 +72,32 @@ function Reports() {
     total: 0,
   };
 
+  useEffect(() => {
+    if (!showCobranzas) return;
+    let cancel = false;
+    setLoadingCobranzas(true);
+    setErrorCobranzas("");
+    api
+      .getReporteCobranzas(desde, hasta)
+      .then((data) => {
+        if (!cancel) setCobranzas(data || null);
+      })
+      .catch((err) => {
+        if (!cancel)
+          setErrorCobranzas(
+            err?.message || "No se pudo cargar el reporte de cobranzas.",
+          );
+      })
+      .finally(() => {
+        if (!cancel) setLoadingCobranzas(false);
+      });
+    return () => {
+      cancel = true;
+    };
+  }, [showCobranzas, desde, hasta]);
+
   const porManzana = useMemo(() => ventas?.porManzana || [], [ventas]);
+  const mediosCobranzas = cobranzas?.medios || [];
 
   const totalAdeudado = useMemo(
     () => deudores.reduce((a, d) => a + Number(d.totalAdeudado || 0), 0),
@@ -109,6 +140,49 @@ function Reports() {
       </div>
       <table><thead><tr><th>Manzana</th><th>Disponibles</th><th>Reservados</th><th>Vendidos</th></tr></thead>
       <tbody>${filas}</tbody></table>
+      </body></html>`);
+    win.document.close();
+    win.focus();
+    win.print();
+  };
+
+  const imprimirCobranzas = () => {
+    if (!cobranzas) return;
+    const head = mediosCobranzas
+      .map((m) => `<th>${m.nombre}</th>`)
+      .join("");
+    const filas = (cobranzas.porFecha || [])
+      .map(
+        (f) =>
+          `<tr><td>${fechaCorta(f.fecha)}</td>${mediosCobranzas
+            .map((m) => `<td>${money(f.medios?.[m.columna])}</td>`)
+            .join("")}<td><strong>${money(f.total)}</strong></td></tr>`,
+      )
+      .join("");
+    const totales = mediosCobranzas
+      .map((m) => `<td>${money(cobranzas.totales?.medios?.[m.columna])}</td>`)
+      .join("");
+    const win = window.open("", "_blank", "width=1100,height=700");
+    if (!win) {
+      window.print();
+      return;
+    }
+    win.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"/>
+      <title>Cobranzas por fecha y medio de pago</title>
+      <style>
+        body{font-family:Arial,Helvetica,sans-serif;color:#1f2a24;padding:24px;}
+        h1{font-size:20px;margin:0 0 6px;}
+        .sub{color:#5b6b63;font-size:13px;margin:0 0 20px;}
+        table{width:100%;border-collapse:collapse;font-size:12px;}
+        th,td{border:1px solid #d8e0dc;padding:6px 8px;text-align:right;}
+        th:first-child,td:first-child{text-align:left;}
+        th{background:#eef3f0;}
+        tr.total td{font-weight:bold;background:#f8faf9;}
+      </style></head><body>
+      <h1>Cobranzas por fecha y medio de pago</h1>
+      <p class="sub">Loteo Balcarce Norte · Desde ${cobranzas.desde ? fechaCorta(cobranzas.desde) : "inicio"} · Hasta ${cobranzas.hasta ? fechaCorta(cobranzas.hasta) : "hoy"}</p>
+      <table><thead><tr><th>Fecha</th>${head}<th>Total</th></tr></thead>
+      <tbody>${filas}<tr class="total"><td>Total</td>${totales}<td>${money(cobranzas.totales?.total)}</td></tr></tbody></table>
       </body></html>`);
     win.document.close();
     win.focus();
@@ -165,6 +239,23 @@ function Reports() {
           </p>
           <span className="reports-element-13">
             {showDeudores ? "Ocultar deudores" : "Ver clientes deudores"} →
+          </span>
+        </button>
+
+        {/* COBRANZAS POR FECHA Y MEDIO DE PAGO */}
+        <button
+          onClick={() => setShowCobranzas((v) => !v)}
+          className="reports-element-8"
+        >
+          <span className="reports-element-9">
+            <Printer className="reports-element-10" />
+          </span>
+          <h2 className="reports-element-11">Cobranzas por fecha</h2>
+          <p className="reports-element-12">
+            Importe registrado en cada medio de pago por día.
+          </p>
+          <span className="reports-element-13">
+            {showCobranzas ? "Ocultar reporte" : "Ver reporte"} →
           </span>
         </button>
       </div>
@@ -260,6 +351,100 @@ function Reports() {
                 <Status value={d.estado} />
               </div>
             ))}
+          </div>
+        </div>
+      )}
+
+      {/* COBRANZAS POR FECHA Y MEDIO DE PAGO */}
+      {showCobranzas && (
+        <div className="reports-element-14">
+          <div className="reports-deudores-head">
+            <h2 className="reports-element-15">
+              Cobranzas por fecha y medio de pago
+            </h2>
+            <Button onClick={imprimirCobranzas} disabled={!cobranzas}>
+              <Printer className="reports-element-10" />
+              Imprimir reporte
+            </Button>
+          </div>
+
+          <div className="reports-cobranzas-filtros">
+            <label>
+              Desde
+              <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+            </label>
+            <label>
+              Hasta
+              <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+            </label>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setDesde("");
+                setHasta("");
+              }}
+            >
+              Limpiar fechas
+            </Button>
+          </div>
+
+          {errorCobranzas && <div className="reports-alert">{errorCobranzas}</div>}
+
+          <div className="reports-table-wrap">
+            <table className="reports-table">
+              <thead>
+                <tr>
+                  <th>Fecha</th>
+                  {mediosCobranzas.map((m) => (
+                    <th key={m.columna}>{m.nombre}</th>
+                  ))}
+                  <th>Total</th>
+                </tr>
+              </thead>
+              <tbody>
+                {loadingCobranzas && (
+                  <tr>
+                    <td colSpan={mediosCobranzas.length + 2}>Cargando…</td>
+                  </tr>
+                )}
+                {!loadingCobranzas &&
+                  (cobranzas?.porFecha || []).length === 0 && (
+                    <tr>
+                      <td colSpan={mediosCobranzas.length + 2}>
+                        No hay cobranzas en el período seleccionado.
+                      </td>
+                    </tr>
+                  )}
+                {(cobranzas?.porFecha || []).map((f) => (
+                  <tr key={f.fecha}>
+                    <td data-label="Fecha">{fechaCorta(f.fecha)}</td>
+                    {mediosCobranzas.map((m) => (
+                      <td key={m.columna} data-label={m.nombre}>
+                        {money(f.medios?.[m.columna])}
+                      </td>
+                    ))}
+                    <td data-label="Total">
+                      <strong>{money(f.total)}</strong>
+                    </td>
+                  </tr>
+                ))}
+                {!loadingCobranzas && (cobranzas?.porFecha || []).length > 0 && (
+                  <tr>
+                    <td data-label="Total">
+                      <strong>Total</strong>
+                    </td>
+                    {mediosCobranzas.map((m) => (
+                      <td key={m.columna} data-label={m.nombre}>
+                        <strong>{money(cobranzas?.totales?.medios?.[m.columna])}</strong>
+                      </td>
+                    ))}
+                    <td data-label="Total general">
+                      <strong>{money(cobranzas?.totales?.total)}</strong>
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

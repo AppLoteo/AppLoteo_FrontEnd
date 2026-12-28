@@ -29,15 +29,9 @@ import "../components/ClientSearch.css";
 
 const PAYMENT_TYPES = ["Pago cuota/s", "Pago libre"];
 
-const CURRENCIES = [
-  "Pesos argentinos (ARS)",
-  "Dólares estadounidenses (USD)",
-];
-
 const DEFAULT_VALUES = {
   paymentType: "Pago cuota/s",
   amount: "",
-  currency: "Dólares estadounidenses (USD)",
   paymentDate: todayISO(),
   observations: "",
 };
@@ -101,6 +95,8 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   const [medios, setMedios] = useState([]);
   const [reservasPend, setReservasPend] = useState([]);
   const [cuenta, setCuenta] = useState(null); // { comprador, ventas }
+  const [selectedVentaId, setSelectedVentaId] = useState(null);
+  const seleccionReqRef = useRef(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
 
@@ -137,7 +133,6 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   } = useForm({ defaultValues: DEFAULT_VALUES, mode: "onChange" });
 
   const paymentType = watch("paymentType");
-  const currency = watch("currency");
   const paymentDate = watch("paymentDate");
   const amount = watch("amount");
 
@@ -190,26 +185,37 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   // ---------------------------------------------------
   const clienteSel = cuenta?.comprador ?? null;
 
-  // Cuotas de todas las ventas activas del cliente
+  const ventaActiva = useMemo(() => {
+    if (!cuenta?.ventas?.length) return null;
+    const encontrada =
+      selectedVentaId != null
+        ? cuenta.ventas.find(
+            (item) => String(item.venta?.id) === String(selectedVentaId),
+          )
+        : null;
+    return (encontrada ?? cuenta.ventas[0])?.venta ?? null;
+  }, [cuenta, selectedVentaId]);
+
+  // Cuotas de la venta/lote seleccionado
   const cuotas = useMemo(() => {
-    if (!cuenta?.ventas) return [];
-    const out = [];
-    for (const item of cuenta.ventas) {
-      const venta = item.venta;
-      for (const c of item.cuotas ?? []) {
-        out.push({
-          ...c,
-          ventaId: venta.id,
-          loteNombre: venta.lote?.nombre ?? "",
-          manzanaNombre: venta.lote?.manzana?.nombre ?? "",
-          loteoNombre: venta.lote?.manzana?.loteo?.nombre ?? "",
-          pagoMedioId: venta.pagoMedioId ?? null,
-          pagoMedioNombre: venta.pagoMedio?.nombre ?? "",
-        });
-      }
-    }
-    return out.sort((a, b) => Number(a.numero) - Number(b.numero));
-  }, [cuenta]);
+    if (!cuenta?.ventas || !ventaActiva) return [];
+    const item = cuenta.ventas.find(
+      (i) => String(i.venta?.id) === String(ventaActiva.id),
+    );
+    if (!item) return [];
+    const venta = item.venta;
+    return (item.cuotas ?? [])
+      .map((c) => ({
+        ...c,
+        ventaId: venta.id,
+        loteNombre: venta.lote?.nombre ?? "",
+        manzanaNombre: venta.lote?.manzana?.nombre ?? "",
+        loteoNombre: venta.lote?.manzana?.loteo?.nombre ?? "",
+        pagoMedioId: venta.pagoMedioId ?? null,
+        pagoMedioNombre: venta.pagoMedio?.nombre ?? "",
+      }))
+      .sort((a, b) => Number(a.numero) - Number(b.numero));
+  }, [cuenta, ventaActiva]);
 
   // Selección consecutiva por venta: se puede seleccionar una cuota si la
   // inmediatamente anterior está seleccionada o ya está saldada.
@@ -290,7 +296,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
 
   useEffect(() => {
     setCuotasPage(1);
-  }, [clienteSel?.id, cuenta?.ventas?.[0]?.venta?.id]);
+  }, [clienteSel?.id, ventaActiva?.id]);
 
   useEffect(() => {
     if (cuotasPage > cuotasTotalPages) setCuotasPage(cuotasTotalPages);
@@ -331,8 +337,6 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
     [cuotas],
   );
 
-  const ventaActiva = cuenta?.ventas?.[0]?.venta ?? null;
-
   const loteTexto = useMemo(() => {
     if (!ventaActiva) return "Sin lote asignado";
     const lote = ventaActiva.lote?.nombre ?? "";
@@ -354,18 +358,31 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
   // SELECCIONAR CLIENTE -> trae su cuenta corriente
   // ---------------------------------------------------
   const seleccionar = async (deudor) => {
-    setLoadError("");
+    const reqId = ++seleccionReqRef.current;
     setSelectedCuotas([]);
     setSelectedMedios([]);
     setDone(false);
     setUltimoCobro(null);
     clearErrorsSilently();
+
+    if (selectedVentaId === deudor.ventaId) {
+      setSelectedVentaId(null);
+      setCuenta(null);
+      setLoadError("");
+      return;
+    }
+
+    setLoadError("");
     try {
       const data = await api.getCuentaComprador(deudor.compradorId);
+      if (reqId !== seleccionReqRef.current) return;
       setCuenta(data);
+      setSelectedVentaId(deudor.ventaId);
       reset({ ...DEFAULT_VALUES, paymentDate: todayISO() });
     } catch (err) {
+      if (reqId !== seleccionReqRef.current) return;
       setCuenta(null);
+      setSelectedVentaId(null);
       setLoadError(
         err?.message || "No se pudo traer la cuenta corriente del cliente.",
       );
@@ -538,11 +555,11 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
 
     setSaving(true);
     try {
-      await api.createPago({
+      const pagoCreado = await api.createPago({
         ventaId: ventaActiva.id,
         fechaPago: paymentDate || todayISO(),
         importeTotal: total,
-        moneda: currency?.toLowerCase().includes("dólar") ? "USD" : "ARS",
+        moneda: "USD",
         observaciones: String(watch("observations") || "").trim() || null,
         comprobanteUrl: comprobante || null,
         cuotaIds: paymentType === "Pago cuota/s" ? selectedCuotas : undefined,
@@ -555,8 +572,9 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
         dni: clienteSel.dni,
         total,
         fecha: paymentDate,
-        moneda: currency,
-        medios: selectedMedios.map((m) => m.nombre),
+        moneda: "USD",
+        cotizacionDolar: pagoCreado?.cotizacionDolar ?? null,
+        medios: conImporte.map((m) => `${m.nombre} (${money(m.importeNum)})`),
         cuotas: cuotas
           .filter((c) => selectedCuotas.includes(c.id))
           .map((c) => c.numero),
@@ -613,6 +631,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
         <tr><th>Cliente</th><td>${c.cliente}</td></tr>
         <tr><th>DNI</th><td>${c.dni}</td></tr>
         <tr><th>Importe</th><td>${money(c.total)} (${c.moneda})</td></tr>
+        ${c.cotizacionDolar != null ? `<tr><th>Cotización dólar</th><td>${money(c.cotizacionDolar)}</td></tr>` : ""}
         <tr><th>Cuotas</th><td>${c.cuotas.length ? c.cuotas.map((n) => `N° ${n}`).join(", ") : "- (pago a cuenta)"}</td></tr>
         <tr><th>Medios de pago</th><td>${c.medios.join(", ")}</td></tr>
       </table>
@@ -727,13 +746,19 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
           {loading ? (
             <p className="clientsearch-element-16">Cargando clientes…</p>
           ) : resultados.length ? (
-            resultados.slice(0, 40).map((d) => (
-              <button
-                key={d.ventaId}
-                type="button"
-                onClick={() => seleccionar(d)}
-                className="clientsearch-element-12"
-              >
+            resultados.slice(0, 40).map((d) => {
+              const checked = selectedVentaId === d.ventaId;
+              return (
+                <label
+                  key={d.ventaId}
+                  className={`clientsearch-element-12 ${checked ? "clientsearch-element-12-checked" : ""}`}
+                >
+                  <input
+                    type="checkbox"
+                    className="clientsearch-checkbox"
+                    checked={checked}
+                    onChange={() => seleccionar(d)}
+                  />
                   <span className="clientsearch-result-info">
                     <strong className="clientsearch-element-13">
                       {d.comprador}
@@ -745,9 +770,9 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                         : ""}
                     </span>
                   </span>
-                <span className="clientsearch-element-15">Seleccionar →</span>
-              </button>
-            ))
+                </label>
+              );
+            })
           ) : (
             <p className="clientsearch-element-16">
               No hay clientes con ese dato (o todos están al día).
@@ -810,32 +835,6 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
           </div>
         )}
 
-        {/* CLIENTE SELECCIONADO */}
-        {clienteSel && (
-          <div className="clientsearch-element-17">
-            <div>
-              <p className="clientsearch-element-18">Cliente seleccionado</p>
-              <strong className="clientsearch-element-19">
-                {clienteSel.nombre} {clienteSel.apellido}
-              </strong>
-              <span className="clientsearch-element-20">
-                DNI {clienteSel.dni} · {loteTexto}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="collections-clear"
-              onClick={() => {
-                setCuenta(null);
-                setSelectedCuotas([]);
-                setSelectedMedios([]);
-                setDone(false);
-              }}
-            >
-              <X size={16} /> Quitar
-            </button>
-          </div>
-        )}
       </section>
 
       {/* ============================ ENCABEZADO ============================ */}
@@ -1123,14 +1122,6 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
                     </div>
                   </div>
 
-                  {/* MONEDA */}
-                  <SelectField
-                    label="Moneda"
-                    options={CURRENCIES}
-                    value={currency || ""}
-                    onChange={(e) => setValue("currency", e.target.value, { shouldDirty: true })}
-                  />
-
                   {/* FECHA */}
                   <Field
                     label="Fecha de cobro *"
@@ -1195,7 +1186,7 @@ function Collections({ standalone = false }: { standalone?: boolean }) {
       {showHistorial && (
         <HistorialModal
           cuotas={cuotas}
-          pagos={cuenta?.ventas?.[0]?.pagos ?? []}
+          pagos={ventaActiva?.pagos ?? []}
           onClose={() => setShowHistorial(false)}
         />
       )}
@@ -1274,23 +1265,41 @@ function HistorialModal({ cuotas, pagos, onClose }) {
                 <th>Fecha</th>
                 <th>Importe</th>
                 <th>Moneda</th>
+                <th>Cotiz. dólar</th>
+                <th>Medios de pago</th>
                 <th>Observaciones</th>
               </tr>
             </thead>
             <tbody>
               {(!pagos || pagos.length === 0) && (
                 <tr>
-                  <td colSpan={4}>Todavía no hay pagos registrados.</td>
+                  <td colSpan={6}>Todavía no hay pagos registrados.</td>
                 </tr>
               )}
-              {(pagos || []).map((p) => (
-                <tr key={p.id}>
-                  <td data-label="Fecha">{fechaCorta(p.fechaPago)}</td>
-                  <td data-label="Importe">{money(p.importeTotal)}</td>
-                  <td data-label="Moneda">{p.moneda}</td>
-                  <td data-label="Observaciones">{p.observaciones || "-"}</td>
-                </tr>
-              ))}
+              {(pagos || []).map((p) => {
+                const mediosPago = p.mediosPago || p.medios || [];
+                return (
+                  <tr key={p.id}>
+                    <td data-label="Fecha">{fechaCorta(p.fechaPago)}</td>
+                    <td data-label="Importe">{money(p.importeTotal)}</td>
+                    <td data-label="Moneda">{p.moneda}</td>
+                    <td data-label="Cotiz. dólar">
+                      {p.cotizacionDolar != null ? money(p.cotizacionDolar) : "-"}
+                    </td>
+                    <td data-label="Medios de pago">
+                      {mediosPago.length
+                        ? mediosPago
+                            .map(
+                              (m) =>
+                                `${m.medioPago?.nombre ?? "Medio"} (${money(m.importe)})`,
+                            )
+                            .join(", ")
+                        : "-"}
+                    </td>
+                    <td data-label="Observaciones">{p.observaciones || "-"}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

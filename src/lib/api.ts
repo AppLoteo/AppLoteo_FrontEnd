@@ -730,6 +730,14 @@ export async function getReporteDeudores() {
   return Array.isArray(data) ? data : [];
 }
 
+export async function getReporteCobranzas(desde = "", hasta = "") {
+  const params = new URLSearchParams();
+  if (desde) params.set("desde", desde);
+  if (hasta) params.set("hasta", hasta);
+  const qs = params.toString();
+  return request(`/reportes/cobranzas${qs ? `?${qs}` : ""}`);
+}
+
 /* =====================================================
    MAPEADORES  back  <->  shapes que usa la UI del front
 ===================================================== */
