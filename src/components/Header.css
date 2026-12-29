@@ -1,4 +1,8 @@
 /* CSS equivalent to the original Tailwind utilities for Header */
+:root {
+  --header-height: 76px;
+}
+
 .header-container {
   position:sticky;
   top:0;
@@ -14,6 +18,7 @@
   padding-left:1.25rem;
   padding-right:1.25rem;
   backdrop-filter:blur(8px);
+  flex-shrink:0;
 }
 
 @media (min-width: 640px) {
@@ -38,7 +43,16 @@
   display: none;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1023px) {
+  .header-container {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100%;
+    z-index: 30;
+  }
+
   .header-element-2 {
     display: flex;
   }

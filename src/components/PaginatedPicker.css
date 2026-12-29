@@ -119,6 +119,10 @@
   text-align: center;
 }
 
+.picker-error {
+  margin: 0.35rem 0 0;
+}
+
 .picker-footer {
   display: flex;
   align-items: center;
@@ -137,12 +141,16 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 28px;
+  gap: 0.2rem;
+  min-width: 28px;
   height: 28px;
+  padding: 0 0.55rem;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: #fff;
   color: var(--ink);
+  font-size: 0.78rem;
+  font-weight: 600;
   cursor: pointer;
 }
 

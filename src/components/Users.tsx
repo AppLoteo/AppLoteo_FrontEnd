@@ -1,8 +1,9 @@
 // @ts-nocheck
 import { useEffect, useMemo, useState } from "react";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Eye, EyeOff, Pencil, Plus, Trash2, X } from "lucide-react";
 import Button from "../components/Button.tsx";
 import * as api from "../lib/api.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
 import { canonicalRole } from "../lib/roles.ts";
 import { useDialogBehavior } from "../lib/useDialogBehavior.ts";
 import "./Users.css";
@@ -43,8 +44,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
   const [ok, setOk] = useState("");
   const [filtroNombre, setFiltroNombre] = useState("");
   const [filtroDni, setFiltroDni] = useState("");
-  const [filtroTelefono, setFiltroTelefono] = useState("");
-  const [filtroEmail, setFiltroEmail] = useState("");
   const [filtroRol, setFiltroRol] = useState("");
 
   // modal crear / editar  (null = cerrado)
@@ -109,8 +108,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
   const visibles = useMemo(() => {
     const nombre = normalizarBusqueda(filtroNombre);
     const dni = soloNumeros(filtroDni);
-    const telefono = soloNumeros(filtroTelefono);
-    const email = normalizarBusqueda(filtroEmail);
     return usuarios.filter((u) => {
       if (
         nombre &&
@@ -118,28 +115,14 @@ function Users({ setView }: { setView: (view: string) => void }) {
       )
         return false;
       if (dni && !soloNumeros(u.dni).includes(dni)) return false;
-      if (
-        telefono &&
-        !soloNumeros(`${u.telefono ?? ""} ${u.telefono2 ?? ""}`).includes(
-          telefono,
-        )
-      )
-        return false;
-      if (
-        email &&
-        !normalizarBusqueda(`${u.email ?? ""} ${u.email2 ?? ""}`).includes(email)
-      )
-        return false;
       if (filtroRol && canonicalRole(u.role) !== filtroRol) return false;
       return true;
     });
-  }, [usuarios, filtroNombre, filtroDni, filtroTelefono, filtroEmail, filtroRol]);
+  }, [usuarios, filtroNombre, filtroDni, filtroRol]);
 
   const limpiarFiltros = () => {
     setFiltroNombre("");
     setFiltroDni("");
-    setFiltroTelefono("");
-    setFiltroEmail("");
     setFiltroRol("");
   };
 
@@ -210,24 +193,6 @@ function Users({ setView }: { setView: (view: string) => void }) {
             onChange={(e) => setFiltroDni(soloNumeros(e.target.value).slice(0, 8))}
             placeholder="Sin puntos"
             inputMode="numeric"
-          />
-        </label>
-        <label className="users-filter-field">
-          <span>Teléfono</span>
-          <input
-            value={filtroTelefono}
-            onChange={(e) => setFiltroTelefono(soloNumeros(e.target.value))}
-            placeholder="Teléfono"
-            inputMode="numeric"
-          />
-        </label>
-        <label className="users-filter-field">
-          <span>Mail</span>
-          <input
-            type="email"
-            value={filtroEmail}
-            onChange={(e) => setFiltroEmail(e.target.value)}
-            placeholder="Correo electrónico"
           />
         </label>
         <label className="users-filter-field">
@@ -407,6 +372,7 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [errors, setErrors] = useState({});
+  const [showPassword, setShowPassword] = useState(false);
 
   const set = (k) => (e) => {
     const val = e.target.value;
@@ -486,8 +452,6 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
     return next;
   };
 
-  const formValido = Object.keys(validar()).length === 0 && !saving;
-
   // Asocia mensajes del backend con el campo que corresponde.
   const mapBackendError = (raw) => {
     const message = String(raw ?? "");
@@ -520,7 +484,10 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
     const nextErrors = validar();
     setErrors(nextErrors);
     setError("");
-    if (Object.keys(nextErrors).length > 0) return;
+    if (Object.keys(nextErrors).length > 0) {
+      setTimeout(() => scrollToFirstError(".users-modal"), 0);
+      return;
+    }
 
     setSaving(true);
     try {
@@ -561,10 +528,15 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
   const inputClass = (field) =>
     `users-input${errors[field] ? " users-input-error" : ""}`;
 
-  const fieldError = (field) =>
-    errors[field] ? (
-      <span className="users-field-error">{errors[field]}</span>
-    ) : null;
+  const fieldError = (field) => (
+    <span
+      className="users-field-error"
+      style={{ visibility: errors[field] ? "visible" : "hidden" }}
+      aria-live="polite"
+    >
+      {errors[field] || " "}
+    </span>
+  );
 
   return (
     <div
@@ -670,13 +642,28 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
                 ? "Contraseña (dejar vacío para no cambiarla)"
                 : "Contraseña * (mínimo 6 caracteres)"}
             </span>
-            <input
-              className={inputClass("password")}
-              value={form.password}
-              onChange={set("password")}
-              type="text"
-              aria-invalid={!!errors.password}
-            />
+            <div className="users-input-wrap">
+              <input
+                className={inputClass("password")}
+                value={form.password}
+                onChange={set("password")}
+                type={showPassword ? "text" : "password"}
+                aria-invalid={!!errors.password}
+              />
+              <button
+                type="button"
+                className="users-input-toggle"
+                onClick={() => setShowPassword((v) => !v)}
+                aria-label={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+                title={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
             {fieldError("password")}
           </label>
         </div>
@@ -687,7 +674,7 @@ function UserModal({ title, roles, usuario, usuarios = [], onClose, onSaved }) {
           <Button variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button onClick={guardar} disabled={!formValido}>
+          <Button onClick={guardar} disabled={saving}>
             {saving
               ? "Guardando…"
               : editando

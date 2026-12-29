@@ -308,6 +308,14 @@
   overflow-x: auto;
 }
 
+/* Propietario del lote vendido (tabla y tarjeta) */
+.lots-owner-dni {
+  display: block;
+  margin-top: 0.15rem;
+  color: var(--muted-text);
+  font-size: 0.75rem;
+}
+
 .lots-element-28 {
   width: 100%;
   min-width: 900px;
@@ -554,7 +562,17 @@
    RESPONSIVE
    ========================================================= */
 
-@media (min-width: 640px) {
+@media (max-width: 1199px) {
+  .lots-mobile-list {
+    display: grid;
+  }
+
+  .lots-element-27 {
+    display: none;
+  }
+}
+
+@media (min-width: 1200px) {
   .lots-mobile-list {
     display: none;
   }

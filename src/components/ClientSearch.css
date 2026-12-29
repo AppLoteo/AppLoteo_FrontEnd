@@ -150,7 +150,7 @@
 .clientsearch-element-12 {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-start;
   box-sizing: border-box;
   width: 100%;
   min-width: 0;
@@ -167,6 +167,20 @@
 .clientsearch-element-12:hover {
   border-color: color-mix(in srgb, var(--brand) 50%, transparent);
   background-color: var(--soft);
+}
+
+.clientsearch-element-12-checked {
+  border-color: var(--brand);
+  background-color: var(--soft);
+}
+
+.clientsearch-checkbox {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--brand);
+  cursor: pointer;
 }
 
 .clientsearch-result-info {
@@ -342,25 +356,6 @@
     gap: 0.75rem;
   }
 
-  .clientsearch-element-15 {
-    white-space: nowrap;
-  }
-
-  /*
-   * Cliente seleccionado en columna.
-   */
-  .clientsearch-element-17 {
-    align-items: flex-start;
-  }
-
-  .clientsearch-element-17 > div {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .clientsearch-element-17 > .status {
-    align-self: flex-start;
-  }
 }
 
 /* =========================================
@@ -373,15 +368,6 @@
   }
 
   .clientsearch-element-12 {
-    flex-direction: column;
     align-items: flex-start;
-  }
-
-  .clientsearch-element-15 {
-    align-self: flex-end;
-  }
-
-  .clientsearch-element-17 {
-    padding: 0.875rem;
   }
 }

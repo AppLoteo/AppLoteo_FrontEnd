@@ -22,6 +22,7 @@ const Field = forwardRef(function Field(
     max,
     step,
     className,
+    trailing,
     ...props
   },
   ref,
@@ -30,27 +31,43 @@ const Field = forwardRef(function Field(
     <label className="field-label">
       <span>{label}</span>
 
-      <input
-        ref={ref}
-        id={id || name}
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        className={cn("field-input", error && "field-input-error", className)}
-        inputMode={inputMode}
-        pattern={pattern}
-        disabled={disabled}
-        readOnly={readOnly}
-        min={min}
-        max={max}
-        step={step}
-        value={value}
-        onChange={onChange}
-        onBlur={onBlur}
-        {...props}
-      />
+      <span className="field-input-wrap">
+        <input
+          ref={ref}
+          id={id || name}
+          name={name}
+          type={type}
+          placeholder={placeholder}
+          className={cn(
+            "field-input",
+            trailing && "field-input-with-trailing",
+            error && "field-input-error",
+            className,
+          )}
+          inputMode={inputMode}
+          pattern={pattern}
+          disabled={disabled}
+          readOnly={readOnly}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={onChange}
+          onBlur={onBlur}
+          {...props}
+        />
 
-      {error && <span className="field-error">{error}</span>}
+        {trailing ? <span className="field-trailing">{trailing}</span> : null}
+      </span>
+
+      <span
+        className="field-error"
+        style={{ visibility: error ? "visible" : "hidden" }}
+        aria-live="polite"
+        aria-hidden={!error}
+      >
+        {error || " "}
+      </span>
     </label>
   );
 });

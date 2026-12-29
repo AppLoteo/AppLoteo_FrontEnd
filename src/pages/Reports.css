@@ -349,6 +349,51 @@
   margin-bottom: 1.25rem;
 }
 
+@media (max-width: 1199px) {
+  .reports-table-wrap {
+    overflow-x: visible;
+    border: 0;
+  }
+
+  .reports-table thead {
+    display: none;
+  }
+
+  .reports-table,
+  .reports-table tbody,
+  .reports-table tr,
+  .reports-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .reports-table tr {
+    margin-bottom: 0.75rem;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .reports-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.4rem 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .reports-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .reports-table td::before {
+    content: attr(data-label);
+    color: var(--muted-text);
+    font-weight: 600;
+  }
+}
+
 .reports-table {
   width: 100%;
   border-collapse: collapse;
@@ -383,4 +428,29 @@
 .reports-empty {
   color: #64748b;
   font-size: 0.9rem;
+}
+
+.reports-cobranzas-filtros {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.reports-cobranzas-filtros label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+}
+
+.reports-cobranzas-filtros input {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
 }

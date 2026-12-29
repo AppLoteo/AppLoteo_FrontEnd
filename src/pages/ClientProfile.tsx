@@ -5,19 +5,21 @@ import { LogOut, Printer } from "lucide-react";
 import Button from "../components/Button.tsx";
 import Logo from "../components/Logo.tsx";
 import * as api from "../lib/api.ts";
+import { formatDate } from "../lib/date.ts";
 import "./ClientProfile.css";
 
-// Formatea un numero como moneda USD (dólares)
+// Formatea un numero como moneda USD (dólares) con 2 decimales
 const money = (n) => {
   const v = Number(n || 0);
   try {
     return v.toLocaleString("es-AR", {
       style: "currency",
       currency: "USD",
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
   } catch {
-    return `US$${v}`;
+    return `US$${v.toFixed(2)}`;
   }
 };
 
@@ -80,17 +82,32 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
     return estado === "PAGADA" || Number(c?.saldo || 0) <= 0;
   };
 
+  const startOfDay = (value) => {
+    const d = new Date(value);
+    if (Number.isNaN(d.getTime())) return null;
+    d.setHours(0, 0, 0, 0);
+    return d;
+  };
+
+  const esVencida = (c) => {
+    if (esPagada(c)) return false;
+    const vencimiento = startOfDay(c?.fechaVencimiento);
+    if (!vencimiento) return false;
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    return vencimiento < hoy;
+  };
+
   const historial = useMemo(() => {
     return cuotasReales
       .slice()
       .sort((a, b) => Number(a.numero || 0) - Number(b.numero || 0))
       .map((c) => ({
         nro: c.numero,
-        vencimiento: c.fechaVencimiento
-          ? String(c.fechaVencimiento).split("T")[0].split("-").reverse().join("/")
-          : "-",
+        vencimiento: formatDate(c.fechaVencimiento) || "-",
         monto: Number(c.importe || 0),
         pagada: esPagada(c),
+        vencida: esVencida(c),
       }));
   }, [cuotasReales]);
 
@@ -118,6 +135,11 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
     (acc, c) => acc + Math.max(Number(c.saldo || 0), 0),
     0,
   );
+  const cuotasVencidas = cuotasReales.filter((c) => esVencida(c)).length;
+  const totalVencido = cuotasReales.reduce(
+    (acc, c) => acc + (esVencida(c) ? Math.max(Number(c.saldo || 0), 0) : 0),
+    0,
+  );
 
   const printRef = useRef(null);
 
@@ -142,6 +164,7 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
         th{background:#eef3f0;}
         .pag{color:#15803d;font-weight:700;}
         .imp{color:#b91c1c;font-weight:700;}
+        .pend{color:#b45309;font-weight:700;}
       </style></head><body>${contenido}</body></html>`);
     win.document.close();
     win.focus();
@@ -152,7 +175,7 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
     <main className="clientprofile-element-0">
       <div className="clientprofile-element-1">
         <div className="clientprofile-element-2">
-          <Logo />
+          <Logo showLoteoName={false} />
           <span className="clientprofile-element-3">CLIENTE</span>
         </div>
 
@@ -291,6 +314,17 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
               </strong>
               <span className="clientprofile-resumen-detalle">por mes</span>
             </div>
+            {cuotasVencidas > 0 && (
+              <div className="clientprofile-resumen-card clientprofile-resumen-vencido">
+                <span className="clientprofile-resumen-label">Saldo vencido</span>
+                <strong className="clientprofile-resumen-valor">
+                  {money(totalVencido)}
+                </strong>
+                <span className="clientprofile-resumen-detalle">
+                  {cuotasVencidas} cuota(s) vencida(s)
+                </span>
+              </div>
+            )}
           </div>
 
           {/* ----- Historial de pagos (antes de cerrar sesion) ----- */}
@@ -320,6 +354,11 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
                 <div>
                   Valor cuota <strong>{money(valorCuota)}</strong>
                 </div>
+                {cuotasVencidas > 0 && (
+                  <div>
+                    Saldo vencido <strong>{money(totalVencido)}</strong>
+                  </div>
+                )}
               </div>
               <table className="clientprofile-historial-tabla">
                 <thead>
@@ -333,11 +372,25 @@ function ClientProfile({ onLogout }: { onLogout: () => void }) {
                 <tbody>
                   {historial.map((c) => (
                     <tr key={c.nro}>
-                      <td>#{c.nro}</td>
-                      <td>{c.vencimiento}</td>
-                      <td>{money(c.monto)}</td>
-                      <td className={c.pagada ? "pag" : "imp"}>
-                        {c.pagada ? "Pagada" : "Pendiente"}
+                      <td data-label="Cuota">#{c.nro}</td>
+                      <td data-label="Vencimiento">{c.vencimiento}</td>
+                      <td data-label="Monto">{money(c.monto)}</td>
+                      <td data-label="Estado">
+                        <span
+                          className={`clientprofile-estado-badge ${
+                            c.pagada
+                              ? "clientprofile-estado-pagada pag"
+                              : c.vencida
+                                ? "clientprofile-estado-vencida imp"
+                                : "clientprofile-estado-pendiente pend"
+                          }`}
+                        >
+                          {c.pagada
+                            ? "Pagada"
+                            : c.vencida
+                              ? "Vencida"
+                              : "Pendiente"}
+                        </span>
                       </td>
                     </tr>
                   ))}

@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import * as api from "../lib/api.ts";
 import {
   calcularPlan,
   money,
+  moneyAdaptive,
   moneyPrecise,
   normalizeText,
   toNumber,
@@ -15,6 +16,7 @@ import type {
   PlanPagoItem,
   ReservaItem,
 } from "../lib/reservas.ts";
+import { scrollToFirstError } from "../lib/formErrors.ts";
 import Button from "./Button.tsx";
 import Field from "./Field.tsx";
 import Modal from "./Modal.tsx";
@@ -27,11 +29,6 @@ const getBlockName = (value: unknown): string =>
     .trim()
     .replace(/^manzana\s+/i, "")
     .trim();
-
-const uniqueSorted = (values: string[]): string[] =>
-  [...new Set(values.filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b, "es", { numeric: true, sensitivity: "base" }),
-  );
 
 interface ReservaFormModalProps {
   clientes: ClienteItem[];
@@ -65,7 +62,7 @@ function ReservaFormModal({
     loteInicial ? getBlockName(loteInicial.block) : "",
   );
   const [filtroLote, setFiltroLote] = useState(
-    loteInicial ? String(loteInicial._id) : "",
+    loteInicial ? String(loteInicial.id) : "",
   );
   const [monto, setMonto] = useState(
     reserva ? String(reserva.monto) : "",
@@ -85,6 +82,22 @@ function ReservaFormModal({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const errorRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (error) {
+      errorRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+  }, [error]);
+
+  const clearFieldError = (key: string) =>
+    setErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
 
   useEffect(() => {
     let cancelled = false;
@@ -132,54 +145,45 @@ function ReservaFormModal({
   const lotesDisponibles = useMemo(
     () =>
       lotes.filter(
-        (l) => normalizeText(l.estado) === "libre" || l._id === loteId,
+        (l) => normalizeText(l.estado) === "disponible" || l._id === loteId,
       ),
     [lotes, loteId],
   );
 
-  const opcionesLoteo = useMemo(
-    () => uniqueSorted(lotesDisponibles.map((l) => l.loteo)),
-    [lotesDisponibles],
-  );
-
-  const opcionesManzana = useMemo(() => {
-    const loteo = normalizeText(filtroLoteo);
-    return uniqueSorted(
-      lotesDisponibles
-        .filter((l) => !loteo || normalizeText(l.loteo) === loteo)
-        .map((l) => getBlockName(l.block)),
-    );
-  }, [lotesDisponibles, filtroLoteo]);
-
   const lotesFiltrados = useMemo(() => {
     const loteo = normalizeText(filtroLoteo);
     const manzana = normalizeText(filtroManzana);
-    return lotesDisponibles.filter((l) => {
-      if (loteo && normalizeText(l.loteo) !== loteo) return false;
-      if (manzana && normalizeText(getBlockName(l.block)) !== manzana)
+    const numero = normalizeText(filtroLote);
+    const list = lotesDisponibles.filter((l) => {
+      if (loteo && !normalizeText(l.loteo).includes(loteo)) return false;
+      if (manzana && !normalizeText(getBlockName(l.block)).includes(manzana))
         return false;
-      if (filtroLote && String(l._id) !== String(filtroLote)) return false;
+      if (numero && !normalizeText(String(l.id)).includes(numero)) return false;
       return true;
     });
-  }, [lotesDisponibles, filtroLoteo, filtroManzana, filtroLote]);
+    if (selectedLote && !list.some((l) => l._id === selectedLote._id))
+      return [selectedLote, ...list];
+    return list;
+  }, [
+    lotesDisponibles,
+    filtroLoteo,
+    filtroManzana,
+    filtroLote,
+    selectedLote,
+  ]);
 
-  const cambiarLoteo = (value: string) => {
-    setFiltroLoteo(value);
-    setFiltroManzana("");
-    setFiltroLote("");
-    setLoteId(null);
-  };
-
-  const cambiarManzana = (value: string) => {
-    setFiltroManzana(value);
-    setFiltroLote("");
-    setLoteId(null);
-  };
-
-  const cambiarLote = (value: string) => {
-    setFiltroLote(value);
-    setLoteId(value ? Number(value) : null);
-  };
+  const pickerLotes = useMemo(
+    () =>
+      lotesFiltrados.map((l) => ({
+        id: l._id,
+        title: `Lote ${l.id}`,
+        subtitle: `Mz ${getBlockName(l.block)} · ${l.loteo}`,
+        meta: `Precio ${money(
+          l.precioListaNumber ?? l.precioNumber ?? 0,
+        )}`,
+      })),
+    [lotesFiltrados],
+  );
 
   const montoNum = toNumber(monto);
   const precioLote = selectedLote
@@ -187,16 +191,7 @@ function ReservaFormModal({
     : 0;
   const valorRestante = Math.max(0, precioLote - montoNum);
   const planHabilitado = montoNum > 0 && !!fechaReserva && !!vencimiento;
-  const calculo = calcularPlan(precioLote, montoNum, planDetalle);
-  const formValido =
-    !saving &&
-    !!clienteId &&
-    !!loteId &&
-    montoNum > 0 &&
-    (precioLote <= 0 || montoNum <= precioLote) &&
-    !!fechaReserva &&
-    !!vencimiento &&
-    !!planesPagoId;
+  const calculo = calcularPlan(precioLote, 0, planDetalle);
   const opcionesPlanes = planes.map((p) => ({
     value: String(p.id),
     label: p.nombre,
@@ -204,32 +199,32 @@ function ReservaFormModal({
 
   const guardar = async () => {
     setError("");
-    if (!clienteId) {
-      setError("Seleccioná un cliente para la reserva.");
-      return;
+    const nextErrors: Record<string, string> = {};
+    const montoRaw = String(monto).trim();
+    if (!clienteId)
+      nextErrors.cliente = "Seleccioná un cliente para la reserva.";
+    if (!loteId) nextErrors.lote = "Seleccioná un lote para la reserva.";
+    if (montoRaw.startsWith("-") || montoNum <= 0) {
+      nextErrors.monto = "Ingresá un importe mayor a cero (no se permiten valores negativos).";
+    } else if (precioLote > 0 && montoNum > precioLote) {
+      nextErrors.monto =
+        "El importe de la reserva no puede superar el precio del lote.";
     }
-    if (!loteId) {
-      setError("Seleccioná un lote para la reserva.");
-      return;
-    }
-    if (montoNum <= 0) {
-      setError("Ingresá el importe de la reserva.");
-      return;
-    }
-    if (precioLote > 0 && montoNum > precioLote) {
-      setError("El importe de la reserva no puede superar el precio del lote.");
-      return;
-    }
-    if (!fechaReserva) {
-      setError("Establecé la fecha de la reserva.");
-      return;
-    }
+    if (!fechaReserva)
+      nextErrors.fechaReserva = "La fecha de la reserva es obligatoria.";
     if (!vencimiento) {
-      setError("Establecé la fecha de vencimiento de la reserva.");
-      return;
+      nextErrors.vencimiento = "La fecha de vencimiento es obligatoria.";
+    } else if (fechaReserva && vencimiento < fechaReserva) {
+      nextErrors.vencimiento = "El vencimiento no puede ser anterior a la fecha de reserva.";
+    } else if (!esEdicion && vencimiento < todayISO()) {
+      nextErrors.vencimiento = "El vencimiento no puede estar en el pasado.";
     }
-    if (!planesPagoId) {
-      setError("Seleccioná un tipo de plan de pago.");
+    if (!planesPagoId)
+      nextErrors.plan = "Seleccioná un tipo de plan de pago.";
+
+    setErrors(nextErrors);
+    if (Object.keys(nextErrors).length > 0) {
+      setTimeout(() => scrollToFirstError(".reserva-form"), 0);
       return;
     }
 
@@ -263,7 +258,7 @@ function ReservaFormModal({
     >
       <div className="reserva-form">
         {error ? (
-          <div className="reserva-form-error" role="alert">
+          <div className="reserva-form-error" role="alert" ref={errorRef}>
             {error}
           </div>
         ) : null}
@@ -279,7 +274,11 @@ function ReservaFormModal({
               meta: c.email || c.telefono || "",
             }))}
             selectedId={clienteId}
-            onSelect={(id) => setClienteId(id === null ? null : Number(id))}
+            onSelect={(id) => {
+              setClienteId(id === null ? null : Number(id));
+              clearFieldError("cliente");
+            }}
+            error={errors.cliente}
             searchInputs={[
               {
                 value: nombreCliente,
@@ -300,34 +299,36 @@ function ReservaFormModal({
 
         <section className="reserva-form-section">
           <h3>2. Lote</h3>
-          <div className="reserva-lote-filters">
-            <SelectField
-              label="Loteo"
-              placeholder="Todos los loteos"
-              options={opcionesLoteo}
-              value={filtroLoteo}
-              onChange={(event) => cambiarLoteo(event.target.value)}
-            />
-            <SelectField
-              label="Manzana"
-              placeholder="Todas las manzanas"
-              options={opcionesManzana}
-              value={filtroManzana}
-              disabled={!filtroLoteo}
-              onChange={(event) => cambiarManzana(event.target.value)}
-            />
-            <SelectField
-              label="Lote"
-              placeholder="Todos los lotes"
-              options={lotesFiltrados.map((l) => ({
-                value: String(l._id),
-                label: `Lote ${l.id} · Mz ${getBlockName(l.block)} · ${l.loteo}`,
-              }))}
-              value={filtroLote}
-              disabled={!filtroManzana}
-              onChange={(event) => cambiarLote(event.target.value)}
-            />
-          </div>
+          <PaginatedPicker
+            title="Lotes disponibles"
+            items={pickerLotes}
+            selectedId={loteId}
+            onSelect={(id) => {
+              setLoteId(id != null ? Number(id) : null);
+              clearFieldError("lote");
+            }}
+            pageSize={5}
+            error={errors.lote}
+            searchInputs={[
+              {
+                value: filtroLoteo,
+                onChange: setFiltroLoteo,
+                placeholder: "Buscar por loteo",
+              },
+              {
+                value: filtroManzana,
+                onChange: setFiltroManzana,
+                placeholder: "Buscar por manzana",
+              },
+              {
+                value: filtroLote,
+                onChange: (value) => setFiltroLote(value.replace(/\D/g, "")),
+                placeholder: "Buscar por lote",
+                inputMode: "numeric",
+              },
+            ]}
+            emptyLabel="No hay lotes disponibles con esos filtros."
+          />
           {selectedLote ? (
             <div className="reserva-lote-seleccionado">
               <strong>Lote {selectedLote.id}</strong>
@@ -335,7 +336,8 @@ function ReservaFormModal({
                 Mz {getBlockName(selectedLote.block)} · {selectedLote.loteo}
               </span>
               <span>
-                Precio {money(selectedLote.precioListaNumber ?? selectedLote.precioNumber)}
+                Precio{" "}
+                {money(selectedLote.precioListaNumber ?? selectedLote.precioNumber)}
               </span>
             </div>
           ) : (
@@ -353,22 +355,31 @@ function ReservaFormModal({
               placeholder="Ej: 2000"
               inputMode="numeric"
               value={monto}
-              onChange={(event) => setMonto(event.target.value)}
-              error={!montoNum ? "Ingresá un importe mayor a cero." : undefined}
+              onChange={(event) => {
+                setMonto(event.target.value);
+                clearFieldError("monto");
+              }}
+              error={errors.monto}
             />
             <Field
               label="Fecha de la reserva"
               type="date"
               value={fechaReserva}
-              onChange={(event) => setFechaReserva(event.target.value)}
-              error={!fechaReserva ? "La fecha de la reserva es obligatoria." : undefined}
+              onChange={(event) => {
+                setFechaReserva(event.target.value);
+                clearFieldError("fechaReserva");
+              }}
+              error={errors.fechaReserva}
             />
             <Field
               label="Vencimiento de reserva"
               type="date"
               value={vencimiento}
-              onChange={(event) => setVencimiento(event.target.value)}
-              error={!vencimiento ? "La fecha de vencimiento es obligatoria." : undefined}
+              onChange={(event) => {
+                setVencimiento(event.target.value);
+                clearFieldError("vencimiento");
+              }}
+              error={errors.vencimiento}
             />
             <Field
               label="Observaciones"
@@ -378,13 +389,17 @@ function ReservaFormModal({
             />
             <SelectField
               label="Tipo de plan"
-              placeholder="Completá importe y vencimiento"
+              placeholder="Elegí plan de pago"
               options={opcionesPlanes}
               value={planesPagoId ? String(planesPagoId) : ""}
               disabled={!planHabilitado}
-              onChange={(event) =>
-                setPlanesPagoId(event.target.value ? Number(event.target.value) : null)
-              }
+              error={errors.plan}
+              onChange={(event) => {
+                setPlanesPagoId(
+                  event.target.value ? Number(event.target.value) : null,
+                );
+                clearFieldError("plan");
+              }}
             />
           </div>
 
@@ -400,7 +415,7 @@ function ReservaFormModal({
               </div>
               <div>
                 <span>Importe de intereses</span>
-                <strong>{money(calculo.importeInteres)}</strong>
+                <strong>{moneyAdaptive(calculo.importeInteres)}</strong>
               </div>
               <div>
                 <span>Bonificación</span>
@@ -426,14 +441,19 @@ function ReservaFormModal({
             </div>
           ) : null}
 
-         
+          <p className="reserva-nota">
+            Nota: El importe de la reserva será considerado al realizar la venta.
+          </p>
         </section>
 
         <div className="reserva-form-actions">
           <Button type="button" variant="outline" onClick={onClose}>
             Cancelar
           </Button>
-          <Button type="button" onClick={guardar} disabled={!formValido}>
+          <Button
+            type="button"
+            onClick={guardar}
+          >
             {saving
               ? "Guardando..."
               : esEdicion

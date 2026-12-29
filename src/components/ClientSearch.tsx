@@ -16,7 +16,7 @@ function ClientSearch() {
     null,
   );
 
-  const { register, handleSubmit, watch, setValue, reset, formState } = useForm({
+  const { register, handleSubmit, watch, setValue, reset } = useForm({
     defaultValues: {
       query: "",
     },
@@ -24,7 +24,6 @@ function ClientSearch() {
   });
 
   const query = watch("query") || "";
-  const formValido = query.trim().length > 0 && formState.isValid;
 
   const matches = clients.filter((client) =>
     (mode === "DNI" ? client.dni : client.lot)
@@ -160,7 +159,7 @@ function ClientSearch() {
           />
         </div>
 
-        <Button type="submit" disabled={!formValido}>
+        <Button type="submit">
           <Search className="clientsearch-element-10" />
           Buscar cliente
         </Button>

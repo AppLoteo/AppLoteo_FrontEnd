@@ -26,6 +26,8 @@ import Reports from "./pages/Reports.tsx";
 import Profile from "./pages/Profile.tsx";
 import ClientProfile from "./pages/ClientProfile.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx";
+import Register from "./pages/Register.tsx";
+import ConfirmAccount from "./pages/ConfirmAccount.tsx";
 import PlanesPago from "./pages/PlanesPago.tsx";
 
 import Users from "./components/Users.tsx";
@@ -128,7 +130,7 @@ function AppShell({
   const venderReserva = (reserva) => {
     setSelectedLoteo(reserva.loteoNombre || "");
     navigate(
-      `/ventas?clienteId=${encodeURIComponent(reserva.clienteId)}&loteId=${encodeURIComponent(reserva.loteId)}`,
+      `/ventas?reservaId=${encodeURIComponent(reserva.id)}&clienteId=${encodeURIComponent(reserva.clienteId)}&loteId=${encodeURIComponent(reserva.loteId)}`,
     );
   };
 
@@ -155,27 +157,6 @@ function AppShell({
     await onCreateLoteo(nombre, extra);
     handleSelectLoteoAndGo(nombre);
   };
-
-  // Datos filtrados por el loteo seleccionado (render según loteo)
-  const manzanasDelLoteo = useMemo(() => {
-    if (!selectedLoteo) return manzanas;
-    return manzanas.filter(
-      (m) =>
-        String(m.loteo || "")
-          .trim()
-          .toLowerCase() === String(selectedLoteo).trim().toLowerCase(),
-    );
-  }, [manzanas, selectedLoteo]);
-
-  const lotsDelLoteo = useMemo(() => {
-    if (!selectedLoteo) return lots;
-    return lots.filter(
-      (l) =>
-        String(l.loteo || "")
-          .trim()
-          .toLowerCase() === String(selectedLoteo).trim().toLowerCase(),
-    );
-  }, [lots, selectedLoteo]);
 
   return (
     <div className="app-container">
@@ -301,14 +282,7 @@ function AppShell({
                 path="/ventas"
                 element={guardarRuta(
                   "ventas",
-                  <Sales
-                    loteos={loteosNames}
-                    manzanas={manzanasDelLoteo}
-                    lots={lotsDelLoteo}
-                    onReloadLots={onReloadLots}
-                    onSuccess={() => setView("ventas")}
-                    onCancel={() => setView("clientes")}
-                  />,
+                  <Sales onReloadLots={onReloadLots} role={role} />,
                 )}
               />
 
@@ -428,9 +402,12 @@ function AuthenticatedApp({ user, logout }) {
       try {
         setLoadError("");
         await Promise.all([reloadLoteos(), reloadManzanas(), reloadLots()]);
-        // Los servicios solo los puede listar el admin; si falla
-        // (otro rol) simplemente quedan vacios y no rompe nada.
-        reloadServicios();
+        // Los servicios solo los puede listar el admin; evitar 403 en consola/red para otros roles.
+        if (role === "ADMIN") {
+          reloadServicios();
+        } else {
+          setServicios([]);
+        }
       } catch (err) {
         if (!cancelled)
           setLoadError(
@@ -702,6 +679,8 @@ function Root() {
     return (
       <Routes>
         <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/confirm-account" element={<ConfirmAccount />} />
 
         <Route path="*" element={<Login key="login" onLogin={handleLogin} />} />
       </Routes>

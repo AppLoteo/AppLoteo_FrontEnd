@@ -344,6 +344,32 @@
   padding-top: 1.25rem;
 }
 
+/* PAGINACION CUOTAS */
+
+.collections-cuotas-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.collections-cuotas-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collections-cuotas-page {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
 
 /* PANTALLA DE ÉXITO */
 
@@ -781,6 +807,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .collections-payment-check {
@@ -788,14 +815,19 @@
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
+  flex: 1 1 180px;
 }
 
 .collections-medio-importe {
-  width: 130px;
-  padding: 0.35rem 0.6rem;
+  width: 180px;
+  min-width: 160px;
+  max-width: 100%;
+  padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.4rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+  background: #fff;
+  box-sizing: border-box;
 }
 
 .collections-modal-overlay {
@@ -824,6 +856,12 @@
   align-items: center;
   justify-content: space-between;
   margin-bottom: 1rem;
+
+  position: sticky;
+  top: 0;
+  z-index: 2;
+
+  background: #fff;
 }
 
 .collections-modal-title {
@@ -857,4 +895,60 @@
 
 .collections-hist-table th {
   background: #f1f5f9;
+}
+
+@media (max-width: 1199px) {
+  .collections-hist-wrap {
+    overflow-x: visible;
+    border: 0;
+  }
+
+  .collections-hist-table thead {
+    display: none;
+  }
+
+  .collections-hist-table,
+  .collections-hist-table tbody,
+  .collections-hist-table tr,
+  .collections-hist-table td {
+    display: block;
+    width: 100%;
+  }
+
+  .collections-hist-table tr {
+    margin-bottom: 0.65rem;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .collections-hist-table td {
+    display: flex;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.35rem 0;
+    border-bottom: 1px dashed var(--line);
+  }
+
+  .collections-hist-table td:last-child {
+    border-bottom: 0;
+  }
+
+  .collections-hist-table td::before {
+    content: attr(data-label);
+    color: var(--muted-text);
+    font-weight: 600;
+  }
+}
+
+.collections-payment-option-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  background-color: #f8fafc;
+}
+
+.collections-payment-option-disabled:hover {
+  border-color: var(--line);
+  background-color: #f8fafc;
 }

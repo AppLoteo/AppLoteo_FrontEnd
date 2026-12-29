@@ -7,7 +7,7 @@ function Status({ value }) {
     <span
       className={cn(
         "status-badge",
-        value === "Libre" || value === "Al día"
+        value === "Disponible" || value === "Al día"
           ? "status-element-1"
           : value === "Vendido" || value === "Moroso"
             ? "status-element-2"

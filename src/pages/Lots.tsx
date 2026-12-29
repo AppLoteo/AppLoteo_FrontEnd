@@ -17,7 +17,7 @@ import "./Lots.css";
 
 const SERVICES = ["Red eléctrica", "Gas Natural", "Cloacas", "Agua Corriente"];
 
-const STATUSES = ["Libre", "Reservado"];
+const STATUSES = ["Disponible", "Reservado"];
 
 /*
  * ---------------------------------------------------------
@@ -38,6 +38,11 @@ const getBlockName = (name) =>
 
 const belongsToLoteo = (manzana, loteo) =>
   normalize(manzana?.loteo) === normalize(loteo);
+
+const esVendido = (lot) => normalize(lot?.status) === "vendido";
+
+const propietarioDe = (lot) =>
+  String(lot?.comprador ?? "").trim() || "Sin datos";
 
 /*
  * ---------------------------------------------------------
@@ -74,7 +79,7 @@ const getDefaultValues = (loteos = [], manzanas = []) => {
 
     parcela: "",
 
-    status: "Libre",
+    status: "Disponible",
 
     services: [],
   };
@@ -256,6 +261,37 @@ function Lots({
   const statusSeleccionado = watch("status");
 
   const esquinaSeleccionada = watch("esquina");
+
+  const precioValor = watch("price") ?? "";
+
+  const handlePriceChange = (event) => {
+    const soloDigitos = String(event?.target?.value ?? "")
+      .replace(/\D/g, "")
+      .slice(0, 12);
+
+    setValue("price", soloDigitos, {
+      shouldValidate: true,
+      shouldDirty: true,
+    });
+
+    if (Number(soloDigitos) > 0) {
+      clearErrors("price");
+    }
+  };
+
+  const handlePriceBlur = () => {
+    const actual = String(watch("price") ?? "").replace(/\D/g, "");
+
+    if (!actual || Number(actual) <= 0) {
+      setError("price", {
+        type: "manual",
+        message: "Ingresá un valor numérico mayor a 0.",
+      });
+      return;
+    }
+
+    setValue("price", actual, { shouldValidate: true });
+  };
 
   /*
    * ---------------------------------------------------------
@@ -514,8 +550,8 @@ function Lots({
    * ---------------------------------------------------------
    */
 
-  const libresCount = filtered.filter(
-    (lot) => normalize(lot.status) === "libre",
+  const disponiblesCount = filtered.filter(
+    (lot) => normalize(lot.status) === "disponible",
   ).length;
 
   const reservadosCount = filtered.filter(
@@ -631,13 +667,16 @@ function Lots({
       largo: lot.largo || "",
       ancho: lot.ancho || "",
       id: lot.id || "",
-      price: lot.price || "",
+      price:
+        lot.precioNumber != null && String(lot.precioNumber).trim() !== ""
+          ? String(lot.precioNumber)
+          : String(api.parsePrice(lot.price) || ""),
       direccion: lot.direccion || "",
       entre_calle_1: lot.entre_calle_1 || "",
       entre_calle_2: lot.entre_calle_2 || "",
       esquina: !String(lot.entre_calle_2 || "").trim(),
       parcela: lot.parcela || "",
-      status: lot.status || "Libre",
+      status: lot.status || "Disponible",
       services: Array.isArray(lot.serviciosIds)
         ? lot.serviciosIds.map((id) => String(id))
         : [],
@@ -747,7 +786,7 @@ function Lots({
     if (!Number.isFinite(largoNumber) || largoNumber <= 0) {
       setError("largo", {
         type: "manual",
-        message: "El frente debe ser mayor a 0.",
+        message: "El frente debe ser mayor a 0 (no se permiten valores negativos ni cero).",
       });
 
       return;
@@ -756,7 +795,7 @@ function Lots({
     if (!Number.isFinite(anchoNumber) || anchoNumber <= 0) {
       setError("ancho", {
         type: "manual",
-        message: "El fondo debe ser mayor a 0.",
+        message: "El fondo debe ser mayor a 0 (no se permiten valores negativos ni cero).",
       });
 
       return;
@@ -764,12 +803,12 @@ function Lots({
 
     const area = largoNumber * anchoNumber;
 
-    const price = String(data.price || "").trim();
+    const price = String(data.price || "").replace(/\D/g, "");
 
-    if (!price) {
+    if (!price || Number(price) <= 0) {
       setError("price", {
         type: "manual",
-        message: "Ingresá el valor del lote.",
+        message: "Ingresá un valor numérico mayor a 0.",
       });
 
       return;
@@ -812,9 +851,11 @@ function Lots({
       return;
     }
 
-    // El estado siempre arranca en "Libre" para lotes nuevos.
+    // El estado siempre arranca en "Disponible" para lotes nuevos.
     // Al editar se conserva el estado actual del lote.
-    const status = edit ? String(edit.status || "Libre").trim() : "Libre";
+    const status = edit
+      ? String(edit.status || "Disponible").trim()
+      : "Disponible";
 
     const serviciosIds = (Array.isArray(data.services) ? data.services : [])
       .map((v) => Number(v))
@@ -943,7 +984,7 @@ function Lots({
               onChange={(e) => setFilterStatus(e.target.value)}
             >
               <option value="">Todos los estados</option>
-              <option value="Libre">Libres</option>
+              <option value="Disponible">Disponibles</option>
               <option value="Reservado">Reservados</option>
               <option value="Vendido">Vendidos</option>
             </select>
@@ -990,8 +1031,10 @@ function Lots({
           </div>
 
           <div className="lots-element-7">
-            {libresCount > 0 && (
-              <span className="lots-element-8">{libresCount} Libres</span>
+            {disponiblesCount > 0 && (
+              <span className="lots-element-8">
+                {disponiblesCount} Disponibles
+              </span>
             )}
 
             {reservadosCount > 0 && (
@@ -1049,6 +1092,19 @@ function Lots({
 
                   <span className="lots-element-22">Servicios</span>
                 </span>
+
+                {esVendido(lot) && (
+                  <span>
+                    <strong className="lots-element-17">
+                      {propietarioDe(lot)}
+                    </strong>
+
+                    <span className="lots-element-18">
+                      Propietario
+                      {lot.compradorDni ? ` · DNI ${lot.compradorDni}` : ""}
+                    </span>
+                  </span>
+                )}
 
                 <span>
                   <strong className="lots-element-15">{lot.direccion}</strong>
@@ -1119,6 +1175,7 @@ function Lots({
                   "Superficie",
                   "Valor",
                   "Estado",
+                  "Propietario",
                   "Servicios",
                   "Acciones",
                 ].map((h) => (
@@ -1148,6 +1205,21 @@ function Lots({
 
                   <td className="lots-element-36">
                     <Status value={lot.status} />
+                  </td>
+
+                  <td className="lots-element-33">
+                    {esVendido(lot) ? (
+                      <>
+                        <span>{propietarioDe(lot)}</span>
+                        {lot.compradorDni ? (
+                          <span className="lots-owner-dni">
+                            DNI {lot.compradorDni}
+                          </span>
+                        ) : null}
+                      </>
+                    ) : (
+                      "—"
+                    )}
                   </td>
 
                   <td className="lots-element-37">{lot.service}</td>
@@ -1538,15 +1610,14 @@ function Lots({
 
                 <div className="lots-field-wrapper">
                   <Field
-                    label="Valor del lote *"
-                    placeholder="$0"
+                    label="Valor del lote (USD) *"
+                    placeholder="Ej. 18000"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
                     error={errors.price?.message}
-                    {...register("price", {
-                      required: "Ingresá el valor del lote.",
-                      validate: (value) =>
-                        String(value || "").trim().length > 0 ||
-                        "Ingresá el valor del lote.",
-                    })}
+                    value={precioValor}
+                    onChange={handlePriceChange}
+                    onBlur={handlePriceBlur}
                   />
                 </div>
               </div>
@@ -1597,7 +1668,7 @@ function Lots({
                 Cancelar
               </Button>
 
-              <Button type="submit" disabled={isSubmitting || !isValid}>
+              <Button type="submit" disabled={isSubmitting}>
                 {isSubmitting
                   ? "Guardando..."
                   : edit
