@@ -402,9 +402,12 @@ function AuthenticatedApp({ user, logout }) {
       try {
         setLoadError("");
         await Promise.all([reloadLoteos(), reloadManzanas(), reloadLots()]);
-        // Los servicios solo los puede listar el admin; si falla
-        // (otro rol) simplemente quedan vacios y no rompe nada.
-        reloadServicios();
+        // Los servicios solo los puede listar el admin; evitar 403 en consola/red para otros roles.
+        if (role === "ADMIN") {
+          reloadServicios();
+        } else {
+          setServicios([]);
+        }
       } catch (err) {
         if (!cancelled)
           setLoadError(

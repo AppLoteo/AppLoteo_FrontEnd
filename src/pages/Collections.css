@@ -344,6 +344,32 @@
   padding-top: 1.25rem;
 }
 
+/* PAGINACION CUOTAS */
+
+.collections-cuotas-pagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.collections-cuotas-pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collections-cuotas-page {
+  min-width: 3rem;
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted-text);
+}
+
 
 /* PANTALLA DE ÉXITO */
 
@@ -781,6 +807,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  flex-wrap: wrap;
 }
 
 .collections-payment-check {
@@ -788,14 +815,19 @@
   align-items: center;
   gap: 0.5rem;
   cursor: pointer;
+  flex: 1 1 180px;
 }
 
 .collections-medio-importe {
-  width: 130px;
-  padding: 0.35rem 0.6rem;
+  width: 180px;
+  min-width: 160px;
+  max-width: 100%;
+  padding: 0.55rem 0.75rem;
   border: 1px solid #cbd5e1;
   border-radius: 0.4rem;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
+  background: #fff;
+  box-sizing: border-box;
 }
 
 .collections-modal-overlay {

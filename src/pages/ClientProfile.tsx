@@ -8,17 +8,18 @@ import * as api from "../lib/api.ts";
 import { formatDate } from "../lib/date.ts";
 import "./ClientProfile.css";
 
-// Formatea un numero como moneda USD (dólares)
+// Formatea un numero como moneda USD (dólares) con 2 decimales
 const money = (n) => {
   const v = Number(n || 0);
   try {
     return v.toLocaleString("es-AR", {
       style: "currency",
       currency: "USD",
-      maximumFractionDigits: 0,
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
     });
   } catch {
-    return `US$${v}`;
+    return `US$${v.toFixed(2)}`;
   }
 };
 

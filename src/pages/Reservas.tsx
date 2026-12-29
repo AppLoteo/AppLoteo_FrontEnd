@@ -135,7 +135,7 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
   };
 
   const abrirModificar = (reserva: ReservaItem) => {
-    if (reserva.estado === "CANCELADA") return;
+    if (reserva.estado === "CANCELADA" || reserva.estado === "CONVERTIDA" || reserva.estado === "VENCIDA") return;
     setError("");
     setOk("");
     setReservaEditar(reserva);
@@ -181,15 +181,17 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
       >
         <Eye className="reservas-icon" />
       </Button>
-      {puedeModificar && r.estado !== "CANCELADA" ? (
+      {puedeModificar && r.estado !== "CANCELADA" && r.estado !== "CONVERTIDA" ? (
         <Button
           type="button"
           variant="ghost"
           className="reservas-action-icon"
-          title="Modificar reserva"
+          title={r.estado === "VENCIDA" ? "La reserva está vencida y no se puede modificar" : "Modificar reserva"}
           aria-label="Modificar reserva"
+          disabled={r.estado === "VENCIDA"}
           onClick={(event) => {
             event.stopPropagation();
+            if (r.estado === "VENCIDA") return;
             abrirModificar(r);
           }}
         >
@@ -218,13 +220,15 @@ function Reservas({ onReloadLots, onVender, role }: ReservasProps) {
           type="button"
           variant="outline"
           className="reservas-action-vender"
-          title="Vender el lote reservado"
+          title={r.estado === "VENCIDA" ? "La reserva está vencida: renovala o cancelala antes de vender" : "Vender el lote reservado"}
+          disabled={r.estado === "VENCIDA"}
           onClick={(event) => {
             event.stopPropagation();
+            if (r.estado === "VENCIDA") return;
             onVender(r);
           }}
         >
-          Vender
+          {r.estado === "VENCIDA" ? "Vencida" : "Vender"}
         </Button>
       ) : null}
     </div>

@@ -786,7 +786,7 @@ function Lots({
     if (!Number.isFinite(largoNumber) || largoNumber <= 0) {
       setError("largo", {
         type: "manual",
-        message: "El frente debe ser mayor a 0.",
+        message: "El frente debe ser mayor a 0 (no se permiten valores negativos ni cero).",
       });
 
       return;
@@ -795,7 +795,7 @@ function Lots({
     if (!Number.isFinite(anchoNumber) || anchoNumber <= 0) {
       setError("ancho", {
         type: "manual",
-        message: "El fondo debe ser mayor a 0.",
+        message: "El fondo debe ser mayor a 0 (no se permiten valores negativos ni cero).",
       });
 
       return;
