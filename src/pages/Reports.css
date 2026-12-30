@@ -404,7 +404,8 @@
 .reports-table td {
   border-bottom: 1px solid #e2e8f0;
   padding: 0.6rem 0.8rem;
-  text-align: left;
+  text-align: center;
+  vertical-align: middle;
 }
 
 .reports-table th {
@@ -420,9 +421,21 @@
   margin-bottom: 0.75rem;
 }
 
+.reports-deudores-totales {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
 .reports-deudores-total {
   font-size: 0.9rem;
   color: #475569;
+}
+
+.reports-total-row td {
+  background: #f8faf9;
+  border-top: 2px solid #d8e0dc;
 }
 
 .reports-empty {
@@ -453,4 +466,72 @@
   border-radius: 10px;
   background: #fff;
   font: inherit;
+}
+
+.reports-deudores-table-wrap {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  overflow-x: auto;
+  margin-bottom: 0;
+}
+
+.reports-deudores-table {
+  font-size: 0.875rem;
+}
+
+.reports-deudores-table th,
+.reports-deudores-table td {
+  padding: 1rem 0.85rem;
+  white-space: nowrap;
+}
+
+.reports-deudores-table th {
+  background: var(--cream);
+  color: var(--muted-text);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.reports-deudores-table tbody tr {
+  border-bottom: 1px solid var(--line);
+}
+
+.reports-deudores-table tbody tr:last-child {
+  border-bottom: 0;
+}
+
+.reports-deudores-table tbody tr:hover {
+  background: #f6f2e8;
+}
+
+.reports-estado {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reports-estado-aldia {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.reports-estado-impagas {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.reports-estado-moroso {
+  color: #991b1b;
+  background: #fee2e2;
+}
+
+@media (max-width: 1199px) {
+  .reports-deudores-table-wrap {
+    border: 0;
+  }
 }

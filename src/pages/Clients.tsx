@@ -55,6 +55,11 @@ const soloNumeros = (s) => String(s ?? "").replace(/[^0-9]/g, "");
 const CUOTA_PAGADA = (estado) =>
   String(estado || "").toUpperCase() === "PAGADA";
 
+const hoyISO = () => {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+};
+
 function Clients() {
   const [filterNombre, setFilterNombre] = useState("");
   const [filterDni, setFilterDni] = useState("");
@@ -159,8 +164,11 @@ function Clients() {
     let cuotasPagas = 0;
     let cuotasTotales = 0;
     let cuotasPendientes = 0;
+    let cuotasVencidas = 0;
+    let saldoVencido = 0;
     let proxima = null;
     let loteTexto = "";
+    const today = hoyISO();
 
     for (const v of vts) {
       totalPagado += Number(v.anticipo || 0);
@@ -180,6 +188,7 @@ function Clients() {
       for (const c of cs) {
         const importe = Number(c.importe || 0);
         const saldo = Number(c.saldo || 0);
+        const vencida = String(c.fechaVencimiento || "").slice(0, 10) < today;
 
         if (valorCuota === 0 && importe > 0) {
           valorCuota = importe;
@@ -192,6 +201,11 @@ function Clients() {
           cuotasPagas++;
         } else {
           cuotasPendientes++;
+
+          if (vencida && saldo > 0) {
+            cuotasVencidas++;
+            saldoVencido += saldo;
+          }
 
           if (!proxima) proxima = c;
         }
@@ -206,6 +220,8 @@ function Clients() {
       cuotasPagas,
       cuotasTotales,
       cuotasPendientes,
+      cuotasVencidas,
+      saldoVencido,
       proxima,
     };
   };
@@ -219,14 +235,14 @@ function Clients() {
       .trim();
 
   const getEstadoCliente = (resumen) => {
-    const pendientes = resumen.cuotasPendientes;
+    const vencidas = Number(resumen.cuotasVencidas || 0);
 
-    if (pendientes === 0) {
+    if (vencidas <= 2) {
       return { label: "Al día", className: "clients-status-paid" };
     }
 
-    if (pendientes <= 4) {
-      return { label: "Deudor", className: "clients-status-warning" };
+    if (vencidas <= 5) {
+      return { label: "C. Impagas", className: "clients-status-warning" };
     }
 
     return { label: "Moroso", className: "clients-status-overdue" };
@@ -470,7 +486,7 @@ function Clients() {
             >
               <option value="">Todos los estados</option>
               <option value="Al día">Al día</option>
-              <option value="Deudor">Deudor</option>
+              <option value="C. Impagas">C. Impagas</option>
               <option value="Moroso">Moroso</option>
             </select>
           </div>
